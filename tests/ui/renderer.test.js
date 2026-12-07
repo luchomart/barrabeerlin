@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   actualizarInputsStock,
+  desenfocarAlCerrarTeclado,
   leerCantidadInput,
   marcarCategoriaRevisada,
   renderAvisoGuardar,
@@ -135,6 +136,40 @@ describe("renderer", () => {
     expect(input.value).toBe("4");
     expect(onInput).not.toHaveBeenCalled();
 
+    vi.unstubAllGlobals();
+  });
+
+  it("cerrar el teclado del celu con la flecha saca el foco del campo", () => {
+    const viewport = new EventTarget();
+    viewport.height = 800;
+    viewport.scale = 1;
+    vi.stubGlobal("visualViewport", viewport);
+    vi.stubGlobal("matchMedia", (query) => ({ matches: query === "(pointer: coarse)" }));
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    desenfocarAlCerrarTeclado((elemento) => elemento === input);
+
+    const cambiar = (height, scale = 1) => {
+      viewport.height = height;
+      viewport.scale = scale;
+      viewport.dispatchEvent(new Event("resize"));
+    };
+
+    input.focus();
+    cambiar(450); // se abre el teclado: sigue enfocado
+    expect(document.activeElement).toBe(input);
+
+    cambiar(800); // se cierra el teclado: suelta el foco
+    expect(document.activeElement).not.toBe(input);
+
+    // Un zoom que agranda el area visible no cuenta como cerrar el teclado.
+    input.focus();
+    cambiar(400, 2);
+    cambiar(800, 1);
+    expect(document.activeElement).toBe(input);
+
+    input.remove();
     vi.unstubAllGlobals();
   });
 

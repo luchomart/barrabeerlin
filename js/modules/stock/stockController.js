@@ -32,6 +32,7 @@ import {
   renderProductos,
   actualizarInputsStock,
   cerrarTecladoConEnter,
+  desenfocarAlCerrarTeclado,
   leerCantidadInput,
   marcarCategoriaRevisada,
   validarInputCantidad,
@@ -961,6 +962,8 @@ export function initStockApp() {
         document.body.classList.remove("escribiendo");
       }
     });
+
+    desenfocarAlCerrarTeclado(esCampoDeTexto);
   }
 
   function configurarAccesoSupervisor() {

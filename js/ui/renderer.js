@@ -340,6 +340,32 @@ export function cerrarTecladoConEnter(input) {
   });
 }
 
+// En Android, cerrar el teclado con la flecha o el boton "atras" no saca el foco: la fila
+// queda resaltada y el pie con Guardar sigue oculto. Se detecta porque el area visible
+// vuelve a crecer (sin zoom de por medio) y ahi se saca el foco del campo.
+const CRECIMIENTO_TECLADO_PX = 100;
+
+export function desenfocarAlCerrarTeclado(esCampoDeTexto) {
+  const viewport = globalThis.visualViewport;
+  if (!viewport) return;
+
+  let alturaAnterior = viewport.height;
+  let escalaAnterior = viewport.scale;
+
+  viewport.addEventListener("resize", () => {
+    const crecio = viewport.height - alturaAnterior > CRECIMIENTO_TECLADO_PX;
+    const huboZoom = viewport.scale !== escalaAnterior;
+
+    alturaAnterior = viewport.height;
+    escalaAnterior = viewport.scale;
+
+    if (!crecio || huboZoom || !esPantallaTactil()) return;
+
+    const activo = document.activeElement;
+    if (esCampoDeTexto(activo)) activo.blur();
+  });
+}
+
 function esPantallaTactil() {
   return globalThis.matchMedia?.("(pointer: coarse)").matches === true;
 }

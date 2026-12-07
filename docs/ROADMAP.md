@@ -13,11 +13,14 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   La lupa de los dos buscadores tambien lo cierra. Solo en pantallas tactiles: con teclado fisico
   Enter no saca el foco. Decidido: siempre "Listo", no "Siguiente". Tests: 118 unitarios + 32 smoke OK.
   Falta probarlo en el Moto G9 (y ver que el teclado mande Enter: algunos mandan "Unidentified").
+  Tambien en `dev`: cerrar el teclado con la flecha o "atras" ahora saca el foco (antes la fila
+  quedaba resaltada y el pie con Guardar oculto). Se detecta con `visualViewport` (el area visible
+  crece mas de 100 px sin zoom): `desenfocarAlCerrarTeclado` en renderer.js. Tests: 119 + 32 smoke OK.
 - Decisiones 2026-11-23: va en la pantalla de conteo (no en el supervisor); buscador propio en un
   panel, sin tocar el del conteo; solo "Hay / No hay" (sin "queda poco" por ahora); trae el stock
   cada vez que se abre. El dato es el del ultimo conteo (las ventas no descuentan solas).
 - **Proximo paso:** probar en el Moto G9 que "Listo" (cantidad) y la lupa (buscadores) cierren el
-  teclado; si anda, publicar como v0.7.1. Despues, QA en el celu con el personal (`docs/QA_CHECKLIST.md`, "Stock" punto 11 y
+  teclado, y que al bajarlo con la flecha la fila deje de estar resaltada; si anda, publicar como v0.7.1. Despues, QA en el celu con el personal (`docs/QA_CHECKLIST.md`, "Stock" punto 11 y
   "Administracion" puntos 8 y 9), y explicarles que el panel muestra el ultimo conteo.
 - Despues: punto 2 de la revision de decimales: al quitarle los decimales a un producto, su stock
   se recorta (2,5 -> 2) en el proximo guardado del sector sin que nadie lo vea. Recomendada:
