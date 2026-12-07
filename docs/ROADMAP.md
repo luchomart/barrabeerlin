@@ -22,7 +22,9 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   panel, sin tocar el del conteo; solo "Hay / No hay" (sin "queda poco" por ahora); trae el stock
   cada vez que se abre. El dato es el del ultimo conteo (las ventas no descuentan solas).
 - **Proximo paso:** QA en el celu con el personal (`docs/QA_CHECKLIST.md`, "Stock" punto 11 y
-  "Administracion" puntos 8 y 9), y explicarles que el panel muestra el ultimo conteo.
+  "Administracion" puntos 8 y 9), y explicarles que el panel muestra el ultimo conteo. Ver tambien
+  en sus celus (otros teclados, ej. Samsung) que "Listo" cierre el teclado y que la cantidad no
+  acepte cosas raras: solo se probo con Gboard en el Moto G9. Si algo falla, probar por adb (CLAUDE.md).
 - Despues: punto 2 de la revision de decimales: al quitarle los decimales a un producto, su stock
   se recorta (2,5 -> 2) en el proximo guardado del sector sin que nadie lo vea. Recomendada:
   recortar de una en la RPC `admin_permitir_decimales` cuando `permitir = false` (SQL nuevo).
