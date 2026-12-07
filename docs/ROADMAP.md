@@ -8,7 +8,7 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   lado del buscador del conteo: busca en todos los sectores y dice si hay, cuanto y donde, con la
   hora de cada conteo) y los 3 arreglos de decimales de la revision del 2026-11-22.
   Tests: 117 unitarios + 31 smoke OK. Sin SQL nuevo; Supabase sin pendientes.
-- **En `dev` (2026-12-07, sin publicar), probado en el Moto G9 por adb:**
+- **v0.7.1 publicada en `main` (beerlin.online) el 2026-12-07**, probada en el Moto G9 por adb:
   - La tecla del teclado en las cantidades dice "Listo" (tilde) y cierra el teclado; la lupa de
     los dos buscadores tambien. Solo en pantallas tactiles: con teclado fisico Enter no saca el foco.
     Decidido: siempre "Listo", no "Siguiente". Para eso las cantidades enteras pasaron de
@@ -21,7 +21,7 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 - Decisiones 2026-11-23: va en la pantalla de conteo (no en el supervisor); buscador propio en un
   panel, sin tocar el del conteo; solo "Hay / No hay" (sin "queda poco" por ahora); trae el stock
   cada vez que se abre. El dato es el del ultimo conteo (las ventas no descuentan solas).
-- **Proximo paso:** publicar como v0.7.1 (subir `APP_VERSION`, CHANGELOG, merge a `main`). Despues, QA en el celu con el personal (`docs/QA_CHECKLIST.md`, "Stock" punto 11 y
+- **Proximo paso:** QA en el celu con el personal (`docs/QA_CHECKLIST.md`, "Stock" punto 11 y
   "Administracion" puntos 8 y 9), y explicarles que el panel muestra el ultimo conteo.
 - Despues: punto 2 de la revision de decimales: al quitarle los decimales a un producto, su stock
   se recorta (2,5 -> 2) en el proximo guardado del sector sin que nadie lo vea. Recomendada:

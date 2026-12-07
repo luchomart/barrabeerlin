@@ -2,6 +2,18 @@
 
 Historial de cambios de Stock Barra.
 
+## v0.7.1 - 2026-12-07
+
+### Changed
+- Conteo en el celu: la tecla del teclado dice "Listo" y cierra el teclado en las cantidades. La lupa
+  de los buscadores tambien lo cierra. Con teclado fisico Enter no cambia nada.
+- Las cantidades enteras son campos de texto con teclado numerico (antes `type="number"`): en Android
+  Chrome ignoraba "Listo" y la tecla saltaba al producto siguiente.
+
+### Fixed
+- Bajar el teclado con la flecha o "atras" ya no deja la fila resaltada ni el pie con Guardar oculto.
+- No requiere SQL nuevo.
+
 ## v0.7.0 - 2026-11-23
 
 ### Added
