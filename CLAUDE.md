@@ -43,3 +43,9 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
   `node_modules/@playwright/test/index.mjs` y `mockAppServices` de `tests/e2e/support/mockApp.js` (headless: false).
 - Smoke: en un `input type=search` con texto, el primer Escape lo borra y recién el segundo cierra un `<dialog>`.
 - Verificar un deploy: `gh run list --branch main --limit 1` y `curl -s https://beerlin.online/js/config.js | head -1` (muestra `APP_VERSION`).
+- Probar en el celu sin Luciano (Moto G9 por USB): `adb reverse tcp:8091 tcp:8091` + server en
+  `127.0.0.1:8091` (el 8080 suele estar ocupado), abrir con `adb shell am start -a android.intent.action.VIEW -d URL com.android.chrome`.
+  Tocar con `adb shell input tap x y` (y de pantalla = 149 + y CSS * 1.75), bajar teclado con `input keyevent KEYCODE_BACK`.
+  Leer el DOM: `adb forward tcp:9222 localabstract:chrome_devtools_remote` y `Runtime.evaluate` por WebSocket.
+  Accion que Chrome le pide al teclado: `adb shell dumpsys input_method | grep imeOptions` (…05 = Siguiente, …06 = Listo).
+- Cantidades: nunca `type="number"` (Chrome de Android ignora `enterkeyhint` y pone "Siguiente").

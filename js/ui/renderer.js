@@ -232,11 +232,13 @@ export function renderProductos(
       fila.className = "producto-fila";
       // Sin mayusculas ni tildes: "levite" encuentra "Levité".
       fila.dataset.nombre = normalizarTexto(String(producto.nombre || ""));
-      // Los productos con decimales (admin) usan texto + teclado decimal: acepta "1,5" y "1.5".
+      // Los productos con decimales (admin) usan teclado decimal: acepta "1,5" y "1.5".
+      // Todos son type="text": en type="number" Chrome de Android ignora enterkeyhint y la
+      // tecla del teclado pasa al producto siguiente en vez de decir "Listo".
       const conDecimales = producto.permite_decimales === true;
       const atributosInput = conDecimales
         ? 'type="text" inputmode="decimal" data-decimales="1"'
-        : `type="number" inputmode="numeric" min="0" max="${CANTIDAD_MAXIMA}"`;
+        : 'type="text" inputmode="numeric"';
       fila.innerHTML = `
         <span class="producto-nombre">${nombre}</span>
         <span class="cantidad-control">

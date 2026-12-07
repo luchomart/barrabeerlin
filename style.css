@@ -758,12 +758,6 @@ header p {
     color var(--ease-fast);
 }
 
-.producto-fila input[type="number"]::-webkit-inner-spin-button,
-.producto-fila input[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
 /* Con decimales ("12,75") hace falta un poco mas de ancho. */
 .producto-fila .cantidad-control input[data-decimales] {
   width: 76px;

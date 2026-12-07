@@ -121,6 +121,9 @@ describe("renderer", () => {
     };
 
     expect(input.getAttribute("enterkeyhint")).toBe("done");
+    // type="number" haria que Chrome de Android ignore "done" y muestre "Siguiente".
+    expect(input.type).toBe("text");
+    expect(input.inputMode).toBe("numeric");
     input.value = "4";
 
     // Con teclado fisico (o sin matchMedia) Enter no saca el foco.
@@ -193,7 +196,8 @@ describe("renderer", () => {
     expect(fernet.type).toBe("text");
     expect(fernet.inputMode).toBe("decimal");
     expect(fernet.dataset.decimales).toBe("1");
-    expect(gin.type).toBe("number");
+    expect(gin.type).toBe("text");
+    expect(gin.inputMode).toBe("numeric");
     expect(gin.dataset.decimales).toBeUndefined();
 
     fernet.value = "1,5";
