@@ -31,6 +31,7 @@ import {
   renderSectores,
   renderProductos,
   actualizarInputsStock,
+  cerrarTecladoConEnter,
   leerCantidadInput,
   marcarCategoriaRevisada,
   validarInputCantidad,
@@ -798,6 +799,8 @@ export function initStockApp() {
   }
 
   function configurarBuscador() {
+    cerrarTecladoConEnter(buscador);
+
     buscador.addEventListener("input", () => {
       const texto = normalizarTexto(buscador.value);
       const categorias = document.querySelectorAll(".categoria-bloque");
@@ -878,6 +881,8 @@ export function initStockApp() {
     const resultados = document.getElementById("resultados-consulta");
 
     if (!dialogo || !btnAbrir) return;
+
+    cerrarTecladoConEnter(input);
 
     let items = null;
     let pedido = 0;

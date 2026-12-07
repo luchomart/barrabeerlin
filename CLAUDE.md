@@ -36,6 +36,9 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
   `usage` en secuencias a anon/authenticated como hace Supabase.
 - Cantidades: usar `redondearCantidad`/`formatearCantidad` de `js/utils/format.js`, no `Math.round`.
 - Smoke en viewport de celu: el pie con Guardar se oculta con un input enfocado; hacer `blur()` antes de guardar.
+  `press("Enter")` solo lo cierra en un contexto táctil (`hasTouch` + `isMobile`): con teclado físico Enter no saca el foco.
+- Enter en cantidades y buscadores: `cerrarTecladoConEnter` (renderer.js), solo con `(pointer: coarse)`.
+  En Vitest simularlo con `vi.stubGlobal("matchMedia", ...)`.
 - Recorrido visual sin Supabase real: script en el scratchpad que importa `chromium` de
   `node_modules/@playwright/test/index.mjs` y `mockAppServices` de `tests/e2e/support/mockApp.js` (headless: false).
 - Smoke: en un `input type=search` con texto, el primer Escape lo borra y recién el segundo cierra un `<dialog>`.

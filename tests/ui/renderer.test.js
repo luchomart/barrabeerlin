@@ -99,12 +99,43 @@ describe("renderer", () => {
     expect(input.value).toBe("1");
     expect(onInput).toHaveBeenCalledTimes(2);
 
-    // "Listo" en el teclado del celu: Enter saca el foco y cierra el teclado.
+  });
+
+  it("Listo (Enter) cierra el teclado solo en pantallas tactiles y no toca el valor", () => {
+    const onInput = vi.fn();
+    const lista = document.getElementById("lista-productos");
+
+    renderProductos(
+      lista,
+      [{ id: 1, nombre: "Cervezas" }],
+      [{ id: 1, nombre: "IPA", categoria_id: 1 }],
+      onInput,
+    );
+
+    const input = lista.querySelector('input[data-id="1"]');
+    const apretarEnter = () => {
+      const evento = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+      input.dispatchEvent(evento);
+      return evento;
+    };
+
     expect(input.getAttribute("enterkeyhint")).toBe("done");
+    input.value = "4";
+
+    // Con teclado fisico (o sin matchMedia) Enter no saca el foco.
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
     input.focus();
+    expect(apretarEnter().defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(input);
-    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+
+    // En el celu (pantalla tactil) Enter saca el foco y cierra el teclado.
+    vi.stubGlobal("matchMedia", (query) => ({ matches: query === "(pointer: coarse)" }));
+    expect(apretarEnter().defaultPrevented).toBe(true);
     expect(document.activeElement).not.toBe(input);
+    expect(input.value).toBe("4");
+    expect(onInput).not.toHaveBeenCalled();
+
+    vi.unstubAllGlobals();
   });
 
   it("los productos con decimales aceptan coma y suman de a uno", () => {

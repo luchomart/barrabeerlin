@@ -283,13 +283,6 @@ export function renderProductos(
       });
 
       input.addEventListener("keydown", (event) => {
-        // La tecla "Listo" del teclado del celu cierra el teclado (sin esto queda abierto).
-        if (event.key === "Enter") {
-          event.preventDefault();
-          input.blur();
-          return;
-        }
-
         if (event.key === "+" || event.key === "=") {
           event.preventDefault();
 
@@ -315,6 +308,8 @@ export function renderProductos(
         }
       });
 
+      cerrarTecladoConEnter(input);
+
       input.addEventListener("blur", () => {
         if (input.value === "") {
           input.value = valorAnterior;
@@ -331,6 +326,22 @@ export function renderProductos(
 
     listaProductos.appendChild(contenedor);
   });
+}
+
+// La tecla "Listo" (o la lupa) del teclado del celu cierra el teclado: sin esto queda abierto
+// y hay que tocar en otro lado. Solo en pantallas tactiles: con teclado fisico Enter no saca
+// el foco, asi se puede seguir con + / -.
+export function cerrarTecladoConEnter(input) {
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !esPantallaTactil()) return;
+
+    event.preventDefault();
+    input.blur();
+  });
+}
+
+function esPantallaTactil() {
+  return globalThis.matchMedia?.("(pointer: coarse)").matches === true;
 }
 
 export function actualizarInputsStock(data) {
