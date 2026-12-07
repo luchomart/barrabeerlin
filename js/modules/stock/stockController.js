@@ -31,6 +31,8 @@ import {
   renderSectores,
   renderProductos,
   actualizarInputsStock,
+  cerrarTecladoConEnter,
+  desenfocarAlCerrarTeclado,
   leerCantidadInput,
   marcarCategoriaRevisada,
   validarInputCantidad,
@@ -798,6 +800,8 @@ export function initStockApp() {
   }
 
   function configurarBuscador() {
+    cerrarTecladoConEnter(buscador);
+
     buscador.addEventListener("input", () => {
       const texto = normalizarTexto(buscador.value);
       const categorias = document.querySelectorAll(".categoria-bloque");
@@ -879,6 +883,8 @@ export function initStockApp() {
 
     if (!dialogo || !btnAbrir) return;
 
+    cerrarTecladoConEnter(input);
+
     let items = null;
     let pedido = 0;
 
@@ -956,6 +962,8 @@ export function initStockApp() {
         document.body.classList.remove("escribiendo");
       }
     });
+
+    desenfocarAlCerrarTeclado(esCampoDeTexto);
   }
 
   function configurarAccesoSupervisor() {

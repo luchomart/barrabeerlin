@@ -232,16 +232,18 @@ export function renderProductos(
       fila.className = "producto-fila";
       // Sin mayusculas ni tildes: "levite" encuentra "Levité".
       fila.dataset.nombre = normalizarTexto(String(producto.nombre || ""));
-      // Los productos con decimales (admin) usan texto + teclado decimal: acepta "1,5" y "1.5".
+      // Los productos con decimales (admin) usan teclado decimal: acepta "1,5" y "1.5".
+      // Todos son type="text": en type="number" Chrome de Android ignora enterkeyhint y la
+      // tecla del teclado pasa al producto siguiente en vez de decir "Listo".
       const conDecimales = producto.permite_decimales === true;
       const atributosInput = conDecimales
         ? 'type="text" inputmode="decimal" data-decimales="1"'
-        : `type="number" inputmode="numeric" min="0" max="${CANTIDAD_MAXIMA}"`;
+        : 'type="text" inputmode="numeric"';
       fila.innerHTML = `
         <span class="producto-nombre">${nombre}</span>
         <span class="cantidad-control">
           <button type="button" class="btn-cantidad" data-paso="-1" aria-label="Restar uno a ${nombre}">${ICONO_MENOS}</button>
-          <input ${atributosInput} value="0"
+          <input ${atributosInput} value="0" enterkeyhint="done"
             data-id="${escapeHtml(producto.id)}" aria-label="Cantidad de ${nombre}">
           <button type="button" class="btn-cantidad" data-paso="1" aria-label="Sumar uno a ${nombre}">${ICONO_MAS}</button>
         </span>
@@ -308,6 +310,8 @@ export function renderProductos(
         }
       });
 
+      cerrarTecladoConEnter(input);
+
       input.addEventListener("blur", () => {
         if (input.value === "") {
           input.value = valorAnterior;
@@ -324,6 +328,48 @@ export function renderProductos(
 
     listaProductos.appendChild(contenedor);
   });
+}
+
+// La tecla "Listo" (o la lupa) del teclado del celu cierra el teclado: sin esto queda abierto
+// y hay que tocar en otro lado. Solo en pantallas tactiles: con teclado fisico Enter no saca
+// el foco, asi se puede seguir con + / -.
+export function cerrarTecladoConEnter(input) {
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !esPantallaTactil()) return;
+
+    event.preventDefault();
+    input.blur();
+  });
+}
+
+// En Android, cerrar el teclado con la flecha o el boton "atras" no saca el foco: la fila
+// queda resaltada y el pie con Guardar sigue oculto. Se detecta porque el area visible
+// vuelve a crecer (sin zoom de por medio) y ahi se saca el foco del campo.
+const CRECIMIENTO_TECLADO_PX = 100;
+
+export function desenfocarAlCerrarTeclado(esCampoDeTexto) {
+  const viewport = globalThis.visualViewport;
+  if (!viewport) return;
+
+  let alturaAnterior = viewport.height;
+  let escalaAnterior = viewport.scale;
+
+  viewport.addEventListener("resize", () => {
+    const crecio = viewport.height - alturaAnterior > CRECIMIENTO_TECLADO_PX;
+    const huboZoom = viewport.scale !== escalaAnterior;
+
+    alturaAnterior = viewport.height;
+    escalaAnterior = viewport.scale;
+
+    if (!crecio || huboZoom || !esPantallaTactil()) return;
+
+    const activo = document.activeElement;
+    if (esCampoDeTexto(activo)) activo.blur();
+  });
+}
+
+function esPantallaTactil() {
+  return globalThis.matchMedia?.("(pointer: coarse)").matches === true;
 }
 
 export function actualizarInputsStock(data) {

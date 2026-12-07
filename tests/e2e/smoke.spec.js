@@ -248,6 +248,63 @@ test("stock smoke: los botones − y + cambian la cantidad sin teclado", async (
   await expect(input).toHaveAttribute("aria-label", "Cantidad de IPA");
 });
 
+test("stock smoke: Listo / lupa del teclado del celu cierra el teclado (con teclado fisico no)", async ({ browser }) => {
+  const celu = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await celu.newPage();
+  await mockAppServices(page);
+  await page.goto("/");
+
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+  await page.locator(".categoria-titulo").first().click();
+
+  const cantidad = page.locator(".categoria-productos:not(.categoria-cerrada) input").first();
+  await expect(cantidad).toHaveAttribute("enterkeyhint", "done");
+  await cantidad.focus();
+  await cantidad.fill("4");
+  await expect(page.locator("footer")).toBeHidden();
+  await cantidad.press("Enter");
+  await expect(cantidad).not.toBeFocused();
+  await expect(cantidad).toHaveValue("4");
+  await expect(page.locator("footer")).toBeVisible();
+
+  const buscador = page.locator("#buscar-producto");
+  await buscador.fill("coca");
+  await buscador.press("Enter");
+  await expect(buscador).not.toBeFocused();
+  await expect(buscador).toHaveValue("coca");
+
+  await page.click("#btn-consulta-stock");
+  const consulta = page.locator("#buscar-consulta");
+  await expect(consulta).toBeFocused();
+  await consulta.press("Enter");
+  await expect(consulta).not.toBeFocused();
+  await expect(page.locator("#dialogo-consulta")).toBeVisible();
+  await celu.close();
+
+  // Con teclado fisico Enter no saca el foco: se puede seguir con + / -.
+  const pc = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const pagePc = await pc.newPage();
+  await mockAppServices(pagePc);
+  await pagePc.goto("/");
+  await pagePc.selectOption("#select-empleado", { label: "Karen" });
+  await pagePc.selectOption("#select-sector", { label: "Estantes Barra" });
+  await pagePc.locator(".categoria-titulo").first().click();
+
+  const cantidadPc = pagePc.locator(".categoria-productos:not(.categoria-cerrada) input").first();
+  await cantidadPc.focus();
+  await cantidadPc.fill("4");
+  await cantidadPc.press("Enter");
+  await expect(cantidadPc).toBeFocused();
+  await cantidadPc.press("+");
+  await expect(cantidadPc).toHaveValue("5");
+  await pc.close();
+});
+
 test("stock smoke: un producto con decimales acepta coma y se guarda con 2 decimales", async ({ browser }) => {
   // Celu: el input con decimales tiene que abrir el teclado numerico con coma.
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });

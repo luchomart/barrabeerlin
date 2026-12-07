@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   actualizarInputsStock,
+  desenfocarAlCerrarTeclado,
   leerCantidadInput,
   marcarCategoriaRevisada,
   renderAvisoGuardar,
@@ -98,6 +99,81 @@ describe("renderer", () => {
 
     expect(input.value).toBe("1");
     expect(onInput).toHaveBeenCalledTimes(2);
+
+  });
+
+  it("Listo (Enter) cierra el teclado solo en pantallas tactiles y no toca el valor", () => {
+    const onInput = vi.fn();
+    const lista = document.getElementById("lista-productos");
+
+    renderProductos(
+      lista,
+      [{ id: 1, nombre: "Cervezas" }],
+      [{ id: 1, nombre: "IPA", categoria_id: 1 }],
+      onInput,
+    );
+
+    const input = lista.querySelector('input[data-id="1"]');
+    const apretarEnter = () => {
+      const evento = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+      input.dispatchEvent(evento);
+      return evento;
+    };
+
+    expect(input.getAttribute("enterkeyhint")).toBe("done");
+    // type="number" haria que Chrome de Android ignore "done" y muestre "Siguiente".
+    expect(input.type).toBe("text");
+    expect(input.inputMode).toBe("numeric");
+    input.value = "4";
+
+    // Con teclado fisico (o sin matchMedia) Enter no saca el foco.
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    input.focus();
+    expect(apretarEnter().defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(input);
+
+    // En el celu (pantalla tactil) Enter saca el foco y cierra el teclado.
+    vi.stubGlobal("matchMedia", (query) => ({ matches: query === "(pointer: coarse)" }));
+    expect(apretarEnter().defaultPrevented).toBe(true);
+    expect(document.activeElement).not.toBe(input);
+    expect(input.value).toBe("4");
+    expect(onInput).not.toHaveBeenCalled();
+
+    vi.unstubAllGlobals();
+  });
+
+  it("cerrar el teclado del celu con la flecha saca el foco del campo", () => {
+    const viewport = new EventTarget();
+    viewport.height = 800;
+    viewport.scale = 1;
+    vi.stubGlobal("visualViewport", viewport);
+    vi.stubGlobal("matchMedia", (query) => ({ matches: query === "(pointer: coarse)" }));
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    desenfocarAlCerrarTeclado((elemento) => elemento === input);
+
+    const cambiar = (height, scale = 1) => {
+      viewport.height = height;
+      viewport.scale = scale;
+      viewport.dispatchEvent(new Event("resize"));
+    };
+
+    input.focus();
+    cambiar(450); // se abre el teclado: sigue enfocado
+    expect(document.activeElement).toBe(input);
+
+    cambiar(800); // se cierra el teclado: suelta el foco
+    expect(document.activeElement).not.toBe(input);
+
+    // Un zoom que agranda el area visible no cuenta como cerrar el teclado.
+    input.focus();
+    cambiar(400, 2);
+    cambiar(800, 1);
+    expect(document.activeElement).toBe(input);
+
+    input.remove();
+    vi.unstubAllGlobals();
   });
 
   it("los productos con decimales aceptan coma y suman de a uno", () => {
@@ -120,7 +196,8 @@ describe("renderer", () => {
     expect(fernet.type).toBe("text");
     expect(fernet.inputMode).toBe("decimal");
     expect(fernet.dataset.decimales).toBe("1");
-    expect(gin.type).toBe("number");
+    expect(gin.type).toBe("text");
+    expect(gin.inputMode).toBe("numeric");
     expect(gin.dataset.decimales).toBeUndefined();
 
     fernet.value = "1,5";
