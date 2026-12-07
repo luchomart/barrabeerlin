@@ -241,7 +241,7 @@ export function renderProductos(
         <span class="producto-nombre">${nombre}</span>
         <span class="cantidad-control">
           <button type="button" class="btn-cantidad" data-paso="-1" aria-label="Restar uno a ${nombre}">${ICONO_MENOS}</button>
-          <input ${atributosInput} value="0"
+          <input ${atributosInput} value="0" enterkeyhint="done"
             data-id="${escapeHtml(producto.id)}" aria-label="Cantidad de ${nombre}">
           <button type="button" class="btn-cantidad" data-paso="1" aria-label="Sumar uno a ${nombre}">${ICONO_MAS}</button>
         </span>
@@ -283,6 +283,13 @@ export function renderProductos(
       });
 
       input.addEventListener("keydown", (event) => {
+        // La tecla "Listo" del teclado del celu cierra el teclado (sin esto queda abierto).
+        if (event.key === "Enter") {
+          event.preventDefault();
+          input.blur();
+          return;
+        }
+
         if (event.key === "+" || event.key === "=") {
           event.preventDefault();
 

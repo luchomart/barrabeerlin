@@ -288,8 +288,11 @@ test("stock smoke: un producto con decimales acepta coma y se guarda con 2 decim
 
   await gin.fill("1,255");
   await jameson.fill("4");
-  // Con el teclado abierto el pie se oculta: se cierra antes de guardar.
-  await jameson.blur();
+  // Con el teclado abierto el pie se oculta: "Listo" (Enter) lo cierra antes de guardar.
+  await expect(jameson).toHaveAttribute("enterkeyhint", "done");
+  await jameson.press("Enter");
+  await expect(jameson).not.toBeFocused();
+  await expect(jameson).toHaveValue("4");
   await guardarConteo(page);
   await expect(page.locator("#comprobante-conteo")).toContainText("guardado");
 

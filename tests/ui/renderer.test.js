@@ -98,6 +98,13 @@ describe("renderer", () => {
 
     expect(input.value).toBe("1");
     expect(onInput).toHaveBeenCalledTimes(2);
+
+    // "Listo" en el teclado del celu: Enter saca el foco y cierra el teclado.
+    expect(input.getAttribute("enterkeyhint")).toBe("done");
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(document.activeElement).not.toBe(input);
   });
 
   it("los productos con decimales aceptan coma y suman de a uno", () => {

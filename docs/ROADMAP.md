@@ -8,6 +8,9 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   lado del buscador del conteo: busca en todos los sectores y dice si hay, cuanto y donde, con la
   hora de cada conteo) y los 3 arreglos de decimales de la revision del 2026-11-22.
   Tests: 117 unitarios + 31 smoke OK. Sin SQL nuevo; Supabase sin pendientes.
+- **En `dev` (2026-12-07, sin publicar):** la tecla Enter del teclado del celu en las cantidades
+  dice "Listo" (`enterkeyhint="done"`) y cierra el teclado (antes habia que tocar en otro lado).
+  Tests: 117 unitarios + 31 smoke OK. Falta probarlo en el celu.
 - Decisiones 2026-11-23: va en la pantalla de conteo (no en el supervisor); buscador propio en un
   panel, sin tocar el del conteo; solo "Hay / No hay" (sin "queda poco" por ahora); trae el stock
   cada vez que se abre. El dato es el del ultimo conteo (las ventas no descuentan solas).
