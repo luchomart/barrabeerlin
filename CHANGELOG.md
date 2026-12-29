@@ -2,7 +2,7 @@
 
 Historial de cambios de Stock Barra.
 
-## Sin publicar (v0.8.0)
+## v0.8.0 - 2026-12-29
 
 ### Changed
 - Conteo: las cantidades arrancan vacias, se cuenta siempre desde 0. Lo que queda vacio se guarda como 0.

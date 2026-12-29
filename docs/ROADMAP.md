@@ -4,11 +4,11 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 
 ## Donde quedamos (2026-12-29)
 
-- **Etapa 1 hecha en `dev`, sin publicar (sera v0.8.0):** contar siempre desde 0, avisos para no olvidarse
-  de guardar, "Corregir" y "¿Hay en stock?" sin cantidades. Ver CHANGELOG.
-  Tests: 122 unitarios + 39 smoke OK. Sin SQL nuevo.
-- **Proximo paso:** probarla en el celu (`docs/QA_CHECKLIST.md`, "Stock" y "Sin internet") y publicarla.
-  Al publicar, recargar la pagina en todos los celus: una pestaña vieja sigue guardando como antes.
+- **v0.8.0 publicada en `main` (beerlin.online) el 2026-12-29 (etapa 1):** contar siempre desde 0, avisos
+  para no olvidarse de guardar, "Corregir" y "¿Hay en stock?" sin cantidades. Ver CHANGELOG. Sin SQL nuevo.
+  Tests: 122 unitarios + 39 smoke OK. Probada en el Moto G9 por adb con datos simulados.
+- **Proximo paso:** recargar la pagina en todos los celus (una pestaña vieja sigue guardando como antes) y
+  ver como les va a los chicos un par de noches. Despues, etapa 2. Sin probar: Samsung, iPhone y señal mala real.
 - Plan aprobado (cada etapa se prueba antes de seguir):
   1. Contar desde 0 y no olvidarse de guardar (hecha).
   2. Usar la app sin internet: service worker, copia del catalogo, `supabase-js` dentro del proyecto y
