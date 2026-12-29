@@ -50,3 +50,5 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
   Leer el DOM: `adb forward tcp:9222 localabstract:chrome_devtools_remote` y `Runtime.evaluate` por WebSocket.
   Accion que Chrome le pide al teclado: `adb shell dumpsys input_method | grep imeOptions` (…05 = Siguiente, …06 = Listo).
 - Cantidades: nunca `type="number"` (Chrome de Android ignora `enterkeyhint` y pone "Siguiente").
+- Probar guardados en el celu sin tocar Supabase real: server local en `127.0.0.1:8091` que devuelva los mocks de
+  `mockAppServices` (pasarle un `page` falso con `route` que junte los `body`) en lugar de `js/services/*.js`.

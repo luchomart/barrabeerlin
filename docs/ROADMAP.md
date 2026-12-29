@@ -9,7 +9,7 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   Tests: 122 unitarios + 39 smoke OK. Probada en el Moto G9 por adb con datos simulados.
 - **Proximo paso:** recargar la pagina en todos los celus (una pestaña vieja sigue guardando como antes) y
   ver como les va a los chicos un par de noches. Despues, etapa 2. Sin probar: Samsung, iPhone y señal mala real.
-- Plan aprobado (cada etapa se prueba antes de seguir):
+- Plan aprobado, con el detalle en `docs/PLAN_CONTEO.md` (cada etapa se prueba antes de seguir):
   1. Contar desde 0 y no olvidarse de guardar (hecha).
   2. Usar la app sin internet: service worker, copia del catalogo, `supabase-js` dentro del proyecto y
      limite de 10 s al guardar con señal mala. En la camara se corta la señal.
@@ -21,7 +21,11 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   6. "Cargar con foto": pregunta de a uno los numeros dudosos, con el recorte de la foto. Nunca guarda sola.
   - Mas adelante: elegir productos y orden por sector (SQL nuevo). Conviene verlo antes de la planilla.
 - Decisiones 2026-12-29: el stock lo cuenta casi siempre una sola persona, entre las 23:59 y las 2; los
-  encargados ven todas las cantidades y los empleados no.
+  encargados ven todas las cantidades y los empleados no; nada de IA paga para leer las fotos.
+- Decisiones de la etapa 1: se saco el aviso de categorias sin abrir (saltaba casi siempre) y "Cambiar sin
+  guardar" existe para el que eligio mal el sector.
+- Siguen pendientes de antes: recorte de stock al quitar decimales (SQL nuevo) y borrar los 4 productos
+  duplicados sin categoria (ids 19, 32, 33, 34). Detalle abajo.
 
 ### Antes (2026-12-07)
 
