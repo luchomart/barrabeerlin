@@ -2,7 +2,28 @@
 
 Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 
-## Donde quedamos (2026-12-07)
+## Donde quedamos (2026-12-29)
+
+- **Etapa 1 hecha en `dev`, sin publicar (sera v0.8.0):** contar siempre desde 0, avisos para no olvidarse
+  de guardar, "Corregir" y "¿Hay en stock?" sin cantidades. Ver CHANGELOG.
+  Tests: 122 unitarios + 39 smoke OK. Sin SQL nuevo.
+- **Proximo paso:** probarla en el celu (`docs/QA_CHECKLIST.md`, "Stock" y "Sin internet") y publicarla.
+  Al publicar, recargar la pagina en todos los celus: una pestaña vieja sigue guardando como antes.
+- Plan aprobado (cada etapa se prueba antes de seguir):
+  1. Contar desde 0 y no olvidarse de guardar (hecha).
+  2. Usar la app sin internet: service worker, copia del catalogo, `supabase-js` dentro del proyecto y
+     limite de 10 s al guardar con señal mala. En la camara se corta la señal.
+  3. Panel de encargados: stock actual con cantidades por sector, ultimo que conto cada uno, y
+     "Contado / Pendiente" por jornada de 8 a 8 (hoy corta a medianoche, cuando estan contando).
+  4. Planilla A4 desde encargados, con las reglas impresas, marcas en las esquinas y QR.
+  5. Prueba de lectura gratis: un modelo chico en el propio celu, sin tokens. Se sigue si a lo sumo 1 de
+     cada 200 productos queda mal leido sin marcar. Plan B: Gemini gratuito.
+  6. "Cargar con foto": pregunta de a uno los numeros dudosos, con el recorte de la foto. Nunca guarda sola.
+  - Mas adelante: elegir productos y orden por sector (SQL nuevo). Conviene verlo antes de la planilla.
+- Decisiones 2026-12-29: el stock lo cuenta casi siempre una sola persona, entre las 23:59 y las 2; los
+  encargados ven todas las cantidades y los empleados no.
+
+### Antes (2026-12-07)
 
 - **v0.7.0 publicada en `main` (beerlin.online) el 2026-11-24.** Trae "¿Hay en stock?" (boton al
   lado del buscador del conteo: busca en todos los sectores y dice si hay, cuanto y donde, con la

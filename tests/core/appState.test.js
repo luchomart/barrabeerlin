@@ -6,7 +6,6 @@ describe("appState", () => {
   beforeEach(() => {
     appState.empleado = "";
     appState.sector = "";
-    appState.sectorAnterior = "";
     appState.cambiosPendientes = false;
     appState.productos = [];
     appState.categorias = [];
@@ -40,22 +39,16 @@ describe("appState", () => {
     expect(appState.cambiosPendientes).toBe(true);
   });
 
-  it("mantiene rollback y reset de sector", () => {
+  it("cambia y resetea el sector", () => {
     appState.setSector("1");
     appState.setSector("2");
 
     expect(appState.sector).toBe("2");
-    expect(appState.sectorAnterior).toBe("1");
-
-    appState.rollbackSector();
-
-    expect(appState.sector).toBe("1");
 
     appState.setCambiosPendientes(true);
     appState.resetSector();
 
     expect(appState.sector).toBe("");
-    expect(appState.sectorAnterior).toBe("");
     expect(appState.cambiosPendientes).toBe(false);
   });
 });

@@ -60,7 +60,7 @@ function leerInputCantidad(input) {
   return Number.isFinite(valor) ? valor : 0;
 }
 
-// Marca en rojo un input con texto que no es un numero (vacio no cuenta: se restaura solo).
+// Marca en rojo un input con texto que no es un numero (vacio se entiende: es 0).
 // Devuelve true si el valor se entiende.
 export function validarInputCantidad(input) {
   const invalido = input.value.trim() !== "" && Number.isNaN(leerCantidadInput(input));
@@ -243,14 +243,13 @@ export function renderProductos(
         <span class="producto-nombre">${nombre}</span>
         <span class="cantidad-control">
           <button type="button" class="btn-cantidad" data-paso="-1" aria-label="Restar uno a ${nombre}">${ICONO_MENOS}</button>
-          <input ${atributosInput} value="0" enterkeyhint="done"
+          <input ${atributosInput} value="" placeholder="–" autocomplete="off" enterkeyhint="done"
             data-id="${escapeHtml(producto.id)}" aria-label="Cantidad de ${nombre}">
           <button type="button" class="btn-cantidad" data-paso="1" aria-label="Sumar uno a ${nombre}">${ICONO_MAS}</button>
         </span>
       `;
 
       const input = fila.querySelector("input");
-      let valorAnterior = input.value;
 
       fila.querySelectorAll(".btn-cantidad").forEach((boton) => {
         boton.addEventListener("click", () => {
@@ -271,8 +270,6 @@ export function renderProductos(
       });
 
       input.addEventListener("focus", () => {
-        valorAnterior = input.value;
-
         setTimeout(() => {
           input.select();
         }, 0);
@@ -313,10 +310,6 @@ export function renderProductos(
       cerrarTecladoConEnter(input);
 
       input.addEventListener("blur", () => {
-        if (input.value === "") {
-          input.value = valorAnterior;
-        }
-
         validarInputCantidad(input);
       });
 
@@ -370,22 +363,6 @@ export function desenfocarAlCerrarTeclado(esCampoDeTexto) {
 
 function esPantallaTactil() {
   return globalThis.matchMedia?.("(pointer: coarse)").matches === true;
-}
-
-export function actualizarInputsStock(data) {
-  const mapa = {};
-
-  (Array.isArray(data) ? data : []).forEach((registro) => {
-    mapa[registro.producto_id] = registro.cantidad;
-  });
-
-  document.querySelectorAll("#lista-productos input").forEach((input) => {
-    const productoId = input.dataset.id;
-
-    input.value = valorInputCantidad(input, redondearCantidad(mapa[productoId] ?? 0));
-    input.classList.remove("input-modificado");
-    validarInputCantidad(input);
-  });
 }
 
 // Aviso de la pantalla de conteo. tipo: "ok" | "info" | "pendiente" | "error". Sin texto, se oculta.
@@ -470,12 +447,51 @@ export function renderComprobante(elemento, datos = null) {
     }
     <div class="comprobante-acciones">
       <button type="button" data-accion="whatsapp">Enviar stock por WhatsApp</button>
+      <button type="button" data-accion="corregir">Corregir</button>
       <span class="comprobante-siguiente">Para seguir, elegí otro sector.</span>
     </div>
   `;
 }
 
-// Panel "¿Hay en stock?". estado: "inicio" | "cargando" | "error" | "resultados".
+// Pregunta en un cartel que tapa la pantalla. acciones: [{ accion, texto, principal }].
+// Devuelve la accion elegida, o null si se cierra sin elegir (boton "atras" o Escape).
+export function preguntar(dialogo, { titulo, texto = "", lista = [], acciones = [] }) {
+  dialogo.innerHTML = `
+    <h2 id="pregunta-titulo">${escapeHtml(titulo)}</h2>
+    ${texto ? `<p>${escapeHtml(texto)}</p>` : ""}
+    ${
+      lista.length
+        ? `<ul class="pregunta-lista">${lista.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+        : ""
+    }
+    <div class="pregunta-acciones">
+      ${acciones
+        .map(
+          ({ accion, texto: etiqueta, principal }) =>
+            `<button type="button" data-accion="${escapeHtml(accion)}"${
+              principal ? ' class="pregunta-principal"' : ""
+            }>${escapeHtml(etiqueta)}</button>`,
+        )
+        .join("")}
+    </div>
+  `;
+
+  return new Promise((resolve) => {
+    let elegida = null;
+
+    dialogo.querySelectorAll("button[data-accion]").forEach((boton) => {
+      boton.addEventListener("click", () => {
+        elegida = boton.dataset.accion;
+        dialogo.close();
+      });
+    });
+    dialogo.addEventListener("close", () => resolve(elegida), { once: true });
+    dialogo.showModal();
+  });
+}
+
+// Panel "¿Hay en stock?" de los empleados: dice si hay y donde, sin cantidades (para que no
+// copien el conteo anterior). estado: "inicio" | "cargando" | "error" | "resultados".
 export function renderConsultaStock(
   elemento,
   { estado = "inicio", texto = "", resultados = [], cantidad = 0, ahora = new Date() } = {},
@@ -518,7 +534,7 @@ export function renderConsultaStock(
             .map((s) => {
               const fecha = formatearFechaConteo(s.fecha, ahora);
 
-              return `<li>${escapeHtml(s.sector)}: <b>${escapeHtml(formatearCantidad(s.cantidad))}</b>${
+              return `<li>${escapeHtml(s.sector)}${
                 fecha ? ` <span class="consulta-fecha">· ${escapeHtml(fecha)}</span>` : ""
               }</li>`;
             })
@@ -534,7 +550,7 @@ export function renderConsultaStock(
           <div class="consulta-item-cabecera">
             <span class="consulta-nombre">${escapeHtml(item.nombre)}</span>
             <span class="consulta-estado consulta-${hay ? "hay" : "no-hay"}">${
-              hay ? `Hay ${escapeHtml(formatearCantidad(item.total))}` : "No hay"
+              hay ? "Hay" : "No hay"
             }</span>
           </div>
           <ul class="consulta-sectores">${detalle}</ul>

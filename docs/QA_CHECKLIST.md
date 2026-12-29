@@ -13,26 +13,29 @@ Usar esta lista corta antes de publicar cambios a produccion.
 
 1. Abrir `index.html`.
 2. Verificar que carguen empleado, sector y buscador.
-3. Seleccionar empleado + sector y confirmar que aparezcan productos y "0 de N categorias revisadas".
+3. Seleccionar empleado + sector y confirmar que aparezcan productos con las cantidades vacias y
+   "0 de N categorias revisadas".
 4. Cambiar cantidades con el teclado y con los botones − / +: se marcan en amarillo y la categoria
-   queda con "Revisada".
-5. Cambiar de sector con cambios sin guardar: no pregunta nada, avisa que quedo como borrador, y al
-   volver al sector aparece lo contado.
-6. Tocar `Guardar` sin abrir todas las categorias: aviso con `Revisar` y `Guardar igual`.
+   queda con "Revisada". En el pie aparece "Sin guardar: sector, N productos".
+5. Cambiar de sector con cambios sin guardar: pregunta `Guardar`, `Seguir contando` o `Cambiar sin
+   guardar`. Con la ultima, al volver al sector aparece lo contado.
+6. Tocar `Guardar` dejando vacio algo que antes tenia stock: "Quedan en 0 y antes habia" con la lista.
+   `Revisar` lleva al primero. Sin cargar nada: "No cargaste ninguna cantidad".
 7. Guardar: el boton dice "Guardando…" y despues queda el comprobante (sector, hora, empleado,
-   cantidad de productos) con `Enviar stock por WhatsApp`.
-8. Probar `Copiar` (el boton cambia a "Copiado") y `WhatsApp`.
+   cantidad de productos) con `Enviar stock por WhatsApp` y `Corregir`, que reabre lo guardado.
+8. Probar `Copiar` (el boton cambia a "Copiado") y `WhatsApp`. Con algo sin guardar, preguntan antes.
 9. Elegir primero el sector y despues el empleado: tienen que aparecer los productos.
 10. Indicador del header: "En linea"; con modo avion "Sin conexion"; con pendientes "N sin enviar".
 11. `¿Hay en stock?` (sin elegir empleado ni sector): buscar una bebida que haya en dos sectores ->
-    "Hay N" con el detalle por sector y hora; una en 0 -> "No hay". Si antes se escribio algo en el
+    "Hay" con los sectores y la hora, sin cantidades; una en 0 -> "No hay". Si antes se escribio algo en el
     buscador, el panel arranca con ese texto. `Cerrar` o tocar afuera lo cierran. Con modo avion:
     "No se pudo consultar el stock" y `Reintentar`.
 
 ## Sin internet (en el celular)
 
-1. Elegir empleado + sector, cambiar una cantidad y recargar la pagina: se recupera lo tipeado
-   (aviso azul "Se recupero el conteo sin guardar").
+1. Elegir empleado + sector, cambiar una cantidad y cerrar Chrome desde las apps recientes. Al volver
+   a abrir: "No guardaste ..." con `Guardar ahora` y `Seguir contando`, y lo tipeado sigue ahi.
+   Lo mismo al volver a la app despues de mas de 1 minuto.
 2. Activar modo avion, tocar `Guardar`: comprobante amarillo "quedó guardado en este celular" y aviso
    amarillo de pendiente.
 3. Desactivar modo avion con la pagina abierta: en segundos aparece "Se envio el conteo pendiente" y

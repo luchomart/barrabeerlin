@@ -2,6 +2,26 @@
 
 Historial de cambios de Stock Barra.
 
+## Sin publicar (v0.8.0)
+
+### Changed
+- Conteo: las cantidades arrancan vacias, se cuenta siempre desde 0. Lo que queda vacio se guarda como 0.
+  Antes aparecia el stock viejo y lo que nadie tocaba se volvia a guardar.
+- Al guardar, si un producto queda en 0 y antes habia, se pregunta con la lista ("Revisar" o "Guardar igual").
+  Reemplaza al aviso de categorias sin abrir. Un conteo totalmente vacio pide una confirmacion aparte.
+- "¿Hay en stock?" de los empleados dice si hay y en que sector, sin cantidades.
+
+### Added
+- Avisos para no olvidarse de guardar: cartel fijo "Sin guardar", pregunta al cambiar de sector o mandar el
+  stock, aviso del navegador al cerrar la pestaña y pregunta al volver a la app.
+- "Corregir" en el comprobante: reabre lo recien guardado para arreglar un numero.
+
+### Fixed
+- "WhatsApp" y "Copiar" mandaban el stock anterior si habia un conteo sin guardar o sin enviar: ahora avisan.
+- Un borrador de mas de 6 horas ya no vuelve solo como si fuera de hoy: ofrece empezar de cero. Los
+  borradores de versiones anteriores se descartan.
+- No requiere SQL nuevo.
+
 ## v0.7.1 - 2026-12-07
 
 ### Changed

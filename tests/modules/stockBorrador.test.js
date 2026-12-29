@@ -4,6 +4,7 @@ import {
   agregarPendiente,
   borrarBorrador,
   enviarPendientes,
+  esBorradorViejo,
   esErrorDeRed,
   guardarBorrador,
   guardarEmpleadosCache,
@@ -12,6 +13,7 @@ import {
   leerEmpleadosCache,
   leerUltimoBorrador,
   leerPendientes,
+  quitarPendientesDelSector,
 } from "../../js/modules/stock/stockBorrador.js";
 
 function crearStorage() {
@@ -96,6 +98,31 @@ describe("stockBorrador", () => {
     agregarPendiente({ registros: [{ a: 2 }], sector_id: 2, sector_nombre: "Cocina" }, storage);
 
     expect(leerPendientes(storage).map((p) => p.sector_nombre)).toEqual(["Camara", "Cocina"]);
+  });
+
+  it("un conteo nuevo del mismo sector reemplaza al que esperaba", () => {
+    agregarPendiente({ registros: [{ a: 1 }], sector_id: 1 }, storage);
+    agregarPendiente({ registros: [{ a: 2 }], sector_id: 2 }, storage);
+    agregarPendiente({ registros: [{ a: 3 }], sector_id: 1 }, storage);
+
+    expect(leerPendientes(storage).map((p) => p.registros[0].a)).toEqual([2, 3]);
+
+    quitarPendientesDelSector(2, storage);
+    expect(leerPendientes(storage).map((p) => p.registros[0].a)).toEqual([3]);
+  });
+
+  it("descarta los borradores de versiones anteriores y reconoce los de otra noche", () => {
+    storage.setItem(
+      "stock-borradores",
+      JSON.stringify({ 1: { sector_id: "1", cantidades: { 101: "6" }, actualizado: "2026-12-29" } }),
+    );
+    expect(leerBorrador(1, storage)).toBeNull();
+    expect(leerUltimoBorrador(storage)).toBeNull();
+
+    const ahora = Date.parse("2026-12-30T02:00:00Z");
+    expect(esBorradorViejo({ actualizado: "2026-12-29T23:59:00Z" }, ahora)).toBe(false);
+    expect(esBorradorViejo({ actualizado: "2026-12-29T02:00:00Z" }, ahora)).toBe(true);
+    expect(esBorradorViejo({}, ahora)).toBe(true);
   });
 
   it("guarda la copia de empleados solo con id y nombre", () => {
