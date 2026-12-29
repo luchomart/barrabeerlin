@@ -25,7 +25,8 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
   Para simular sin red: `globalThis.__mockSinRed = true` (mockApp.js).
 - Playwright MCP solo guarda capturas en `.playwright-mcp/` (ignorada): sacarlas al terminar.
 - WhatsApp: abrir con `https://api.whatsapp.com/send?text=`. `wa.me` redirige y cambia los emojis por "�".
-- Smoke: para guardar usar el helper `guardarConteo(page)` (confirma "Guardar igual" si aparece el aviso).
+- Smoke: para guardar usar el helper `guardarConteo(page)` (confirma "Guardar igual" si pregunta por lo que queda en 0) y
+  `responder(page, accion)` para los carteles de `#dialogo-pregunta`.
 - Mock: `globalThis.__mockCatalogo` reemplaza el catalogo entero: pasar `productos`, `categorias` y `empleados`.
 - Ver la app en el celu: Luciano corre `python3 -m http.server 8080 --bind 0.0.0.0` (a Claude se lo
   bloquea el permiso) y abre `http://192.168.1.8:8080`. Usa Supabase real: no guardar conteos de prueba.

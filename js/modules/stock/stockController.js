@@ -30,15 +30,15 @@ import {
   renderEstadoConexion,
   renderSectores,
   renderProductos,
-  actualizarInputsStock,
   cerrarTecladoConEnter,
   desenfocarAlCerrarTeclado,
   leerCantidadInput,
   marcarCategoriaRevisada,
+  preguntar,
   validarInputCantidad,
   valorInputCantidad,
 } from "../../ui/renderer.js";
-import { normalizarTexto } from "../../utils/format.js";
+import { formatearCantidad, formatearFechaConteo, normalizarTexto } from "../../utils/format.js";
 import {
   buildCatalogoRenderizable,
   buildCatalogoStockTotal,
@@ -48,6 +48,7 @@ import {
   agregarPendiente,
   borrarBorrador,
   enviarPendientes,
+  esBorradorViejo,
   esErrorDeRed,
   guardarBorrador,
   guardarEmpleadosCache,
@@ -55,10 +56,16 @@ import {
   leerEmpleadosCache,
   leerUltimoBorrador,
   leerPendientes,
+  quitarPendientesDelSector,
 } from "./stockBorrador.js";
 
 import { buildStockData, formatWhatsappText } from "./stockFormatter.js";
 import { buildConsultaStock, buscarEnConsulta } from "./stockConsulta.js";
+
+// Al guardar, cuanto se espera el stock anterior si todavia no llego.
+const ESPERA_STOCK_ANTERIOR_MS = 4000;
+// Al volver a la app despues de este rato con algo sin guardar, se pregunta que hacer.
+const AUSENCIA_PARA_PREGUNTAR_MS = 60000;
 
 const BARRILES = PRODUCTOS_BARRILES_CAMARA.map((nombre) =>
   normalizarTexto(nombre),
@@ -74,6 +81,8 @@ export function initStockApp() {
   const avisoGuardar = document.getElementById("aviso-guardar");
   const progresoConteo = document.getElementById("progreso-conteo");
   const comprobante = document.getElementById("comprobante-conteo");
+  const sinGuardar = document.getElementById("sin-guardar");
+  const dialogoPregunta = document.getElementById("dialogo-pregunta");
   const estadoConexion = document.getElementById("estado-conexion");
 
   const btnGuardar = document.getElementById("btn-guardar");
@@ -83,6 +92,11 @@ export function initStockApp() {
   let contadorToques = 0;
   let snapshotGuardado = false;
   let ultimoEnvioWhatsapp = 0;
+  // { sector, promesa } con lo que habia antes de este conteo.
+  let stockAnterior = null;
+  // Lo ultimo que se guardo en este celular, para "Corregir". Se pierde al empezar otro conteo.
+  let ultimoGuardado = null;
+  let ocultaDesde = null;
   // Sector cuyos productos y stock ya estan en pantalla (null si no hay ninguno).
   let sectorRenderizado = null;
   let guardando = false;
@@ -177,22 +191,6 @@ export function initStockApp() {
   function manejarCategoriaAbierta() {
     ocultarAvisoGuardar();
     actualizarProgreso();
-  }
-
-  function revisarPrimeraPendiente() {
-    ocultarAvisoGuardar();
-
-    const bloque = categoriasSinRevisar()[0];
-    const titulo = bloque?.querySelector(".categoria-titulo");
-
-    if (!titulo) return;
-
-    if (!titulo.classList.contains("categoria-abierta")) {
-      titulo.click();
-    }
-
-    bloque.scrollIntoView({ block: "start" });
-    titulo.focus({ preventScroll: true });
   }
 
   // Confirmacion breve en el propio boton (reemplaza al alert).
@@ -340,12 +338,13 @@ export function initStockApp() {
   }
 
   function manejarCambioInput(input) {
-    input.classList.add("input-modificado");
+    input.classList.toggle("input-modificado", input.value.trim() !== "");
     marcarCategoriaRevisada(input.closest(".categoria-bloque"));
-    appState.setCambiosPendientes(true);
+    appState.setCambiosPendientes(inputsCargados().length > 0);
     actualizarBorrador();
     ocultarAvisoGuardar();
     actualizarProgreso();
+    actualizarSinGuardar();
   }
 
   // Guarda en el celular lo tipeado en el sector actual (sobrevive a cierres y recargas).
@@ -366,7 +365,7 @@ export function initStockApp() {
     });
   }
 
-  // Pone encima del stock de Supabase lo que habia quedado sin guardar en este sector.
+  // Completa las cantidades con lo que habia quedado sin guardar en este sector.
   function aplicarBorrador() {
     const borrador = leerBorrador(appState.sector);
 
@@ -465,23 +464,64 @@ export function initStockApp() {
     return cantidad;
   }
 
-  // Devuelve false si mientras cargaba se eligio otro sector (la respuesta se descarta).
-  async function cargarStockSector(sector) {
-    const data = await getInventarioSector(sector);
+  // Stock que habia antes de este conteo. No se muestra al contar (se cuenta desde 0): solo
+  // sirve para avisar, al guardar, que productos pasan a 0. Se pide de fondo y no frena nada.
+  function pedirStockAnterior(sector) {
+    stockAnterior = {
+      sector,
+      promesa: getInventarioSector(sector).then(
+        (filas) =>
+          new Map(
+            (Array.isArray(filas) ? filas : []).map((fila) => [
+              String(fila.producto_id),
+              Number(fila.cantidad) || 0,
+            ]),
+          ),
+        (error) => {
+          console.error(error);
+          return null;
+        },
+      ),
+    };
 
-    if (sector !== appState.sector) return false;
-
-    actualizarInputsStock(data);
-    appState.setCambiosPendientes(false);
-    resetSnapshotGuardado();
-
-    return true;
+    return stockAnterior.promesa;
   }
 
-  async function renderizarYCargar() {
-    if (!validarSeleccion()) return;
+  // Map producto -> cantidad, o null si no se pudo traer (sin conexion o señal muy lenta).
+  async function leerStockAnterior(sector) {
+    const limite = new Promise((resolve) => {
+      setTimeout(() => resolve(null), ESPERA_STOCK_ANTERIOR_MS);
+    });
+    const cargar = async () =>
+      (stockAnterior?.sector === sector ? await stockAnterior.promesa : null) ??
+      (await pedirStockAnterior(sector));
 
+    return Promise.race([cargar(), limite]);
+  }
+
+  function inputsCargados() {
+    return [...listaProductos.querySelectorAll("input[data-id]")].filter(
+      (input) => input.value.trim() !== "",
+    );
+  }
+
+  function textoProductos(cantidad) {
+    return `${cantidad} ${cantidad === 1 ? "producto" : "productos"}`;
+  }
+
+  // Cartel fijo del pie: lo contado que todavia no se guardo.
+  function actualizarSinGuardar() {
+    const visible = appState.cambiosPendientes && sectorRenderizado === appState.sector;
+
+    sinGuardar.hidden = !visible;
+    sinGuardar.textContent = visible
+      ? `Sin guardar: ${obtenerNombreSectorSeleccionado()}, ${textoProductos(inputsCargados().length)}`
+      : "";
+  }
+
+  function renderizarSector() {
     sectorRenderizado = null;
+    ultimoGuardado = null;
     renderComprobante(comprobante, null);
     ocultarAvisoGuardar();
 
@@ -494,27 +534,93 @@ export function initStockApp() {
       manejarCambioInput,
       manejarCategoriaAbierta,
     );
-    actualizarProgreso();
 
-    const sector = appState.sector;
+    sectorRenderizado = appState.sector;
+    appState.setCambiosPendientes(false);
+    resetSnapshotGuardado();
+    pedirStockAnterior(appState.sector);
+  }
 
-    if (!(await cargarStockSector(sector))) return;
+  // Muestra el sector con las cantidades vacias (se cuenta desde 0) y, si habia un conteo sin
+  // guardar, lo recupera. alAbrir: se acaba de abrir la app, se pregunta que hacer con el.
+  async function renderizarYCargar({ alAbrir = false } = {}) {
+    if (!validarSeleccion()) return;
 
-    sectorRenderizado = sector;
+    renderizarSector();
 
     const recuperado = aplicarBorrador();
 
     actualizarProgreso();
+    actualizarSinGuardar();
 
-    if (recuperado) {
-      mostrarAviso(
-        "info",
-        `Se recuperó el conteo sin guardar de ${recuperado.sector_nombre || "este sector"}` +
-          ` (${formatearHora(recuperado.actualizado)}). Revisalo y tocá Guardar.`,
-      );
+    if (!recuperado) return;
+
+    if (alAbrir || esBorradorViejo(recuperado)) {
+      await preguntarSinGuardar();
+      return;
     }
 
-    return true;
+    mostrarAviso(
+      "info",
+      `Se recuperó el conteo sin guardar de ${recuperado.sector_nombre || "este sector"}` +
+        ` (${formatearHora(recuperado.actualizado)}). Revisalo y tocá Guardar.`,
+    );
+  }
+
+  // "No guardaste Camara": al abrir la app o volver a ella con un conteo sin guardar.
+  async function preguntarSinGuardar() {
+    const borrador = leerBorrador(appState.sector);
+
+    if (!borrador || dialogoPregunta.open || guardando) return;
+
+    const viejo = esBorradorViejo(borrador);
+    const cargados = inputsCargados().length;
+    const cuando = formatearFechaConteo(borrador.actualizado);
+    const accion = await preguntar(dialogoPregunta, {
+      titulo: `No guardaste ${borrador.sector_nombre || "el conteo"}`,
+      texto:
+        `${borrador.empleado || "Alguien"} cargó ${textoProductos(cargados)}` +
+        `${cuando ? ` (${cuando})` : ""} y todavía no ${cargados === 1 ? "está" : "están"} en el stock.` +
+        (viejo ? " Es de hace varias horas: si vas a contar de nuevo, empezá de cero." : ""),
+      acciones: viejo
+        ? [
+            { accion: "cero", texto: "Empezar de cero", principal: true },
+            { accion: "seguir", texto: "Seguir contando" },
+          ]
+        : [
+            { accion: "guardar", texto: "Guardar ahora", principal: true },
+            { accion: "seguir", texto: "Seguir contando" },
+          ],
+    });
+
+    if (accion === "guardar") await guardar();
+
+    if (accion === "cero") {
+      borrarBorrador(borrador.sector_id);
+      await renderizarYCargar();
+    }
+  }
+
+  // Antes de salir del sector o mandar el stock con algo sin guardar.
+  // Devuelve "guardado", "sin-guardar" (sigue igual, queda el borrador) o null (no seguir).
+  async function resolverSinGuardar({ texto, sinGuardar: textoSinGuardar }) {
+    if (!appState.cambiosPendientes || sectorRenderizado !== appState.sector) return "guardado";
+    if (dialogoPregunta.open || guardando) return null;
+
+    const accion = await preguntar(dialogoPregunta, {
+      titulo: `${obtenerNombreSectorSeleccionado()} está sin guardar`,
+      texto,
+      acciones: [
+        { accion: "guardar", texto: "Guardar", principal: true },
+        { accion: "seguir", texto: "Seguir contando" },
+        ...(textoSinGuardar ? [{ accion: "sin-guardar", texto: textoSinGuardar }] : []),
+      ],
+    });
+
+    if (accion === "sin-guardar") return "sin-guardar";
+    if (accion !== "guardar") return null;
+
+    return (await guardar()) ? "guardado" : null;
   }
 
   // Deja la pantalla lista para el proximo conteo, con el comprobante del que se guardo.
@@ -523,6 +629,7 @@ export function initStockApp() {
     sectorRenderizado = null;
     appState.resetSector();
     reflejarSectorActual();
+    actualizarSinGuardar();
     listaProductos.style.display = "none";
     buscador.value = "";
     ocultarAvisoGuardar();
@@ -538,74 +645,140 @@ export function initStockApp() {
     btnGuardar.setAttribute("aria-busy", String(activo));
   }
 
-  async function guardar({ confirmado = false } = {}) {
-    if (guardando) return;
+  function irAProducto(input) {
+    const titulo = input.closest(".categoria-bloque")?.querySelector(".categoria-titulo");
 
-    const inputs = document.querySelectorAll("#lista-productos input");
+    if (buscador.value) {
+      buscador.value = "";
+      buscador.dispatchEvent(new Event("input"));
+    }
 
-    if (!inputs.length || sectorRenderizado !== appState.sector) {
+    if (titulo && !titulo.classList.contains("categoria-abierta")) titulo.click();
+
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ block: "center" });
+  }
+
+  function nombreProducto(input) {
+    return (
+      input.closest(".producto-fila")?.querySelector(".producto-nombre")?.textContent.trim() ||
+      "un producto"
+    );
+  }
+
+  // Lo que queda vacio se guarda como 0: si antes habia, se pregunta. true = guardar.
+  async function confirmarCeros(inputs, anterior) {
+    const vacios = inputs.filter((input) => input.value.trim() === "");
+    const sectorNombre = obtenerNombreSectorSeleccionado();
+    const guardarIgual = { accion: "guardar-igual", texto: "Guardar igual" };
+
+    if (vacios.length === inputs.length) {
+      const accion = await preguntar(dialogoPregunta, {
+        titulo: "No cargaste ninguna cantidad",
+        texto: `Si guardás así, todo ${sectorNombre} queda en 0.`,
+        acciones: [
+          { accion: "seguir", texto: "Seguir contando", principal: true },
+          { accion: "guardar-igual", texto: "Guardar todo en 0" },
+        ],
+      });
+
+      return accion === "guardar-igual";
+    }
+
+    if (!vacios.length) return true;
+
+    if (!anterior) {
+      const accion = await preguntar(dialogoPregunta, {
+        titulo: `${textoProductos(vacios.length)} sin cantidad`,
+        texto:
+          "Se guardan en 0. Ahora no se puede comparar con el conteo anterior porque no hay " +
+          "buena conexión: fijate que no te falte ninguno.",
+        acciones: [{ accion: "revisar", texto: "Revisar", principal: true }, guardarIgual],
+      });
+
+      return accion === "guardar-igual";
+    }
+
+    const enCero = vacios.filter((input) => anterior.get(input.dataset.id) > 0);
+
+    if (!enCero.length) return true;
+
+    const accion = await preguntar(dialogoPregunta, {
+      titulo: "Quedan en 0 y antes había",
+      texto: `No cargaste ${enCero.length === 1 ? "este producto" : "estos productos"} en ${sectorNombre}. Si ya no hay, guardá igual.`,
+      lista: enCero.map(
+        (input) =>
+          `${nombreProducto(input)} (${formatearCantidad(anterior.get(input.dataset.id))})`,
+      ),
+      acciones: [{ accion: "revisar", texto: "Revisar", principal: true }, guardarIgual],
+    });
+
+    if (accion === "revisar") irAProducto(enCero[0]);
+
+    return accion === "guardar-igual";
+  }
+
+  // Devuelve true si el conteo quedo guardado (en Supabase o en la cola de este celular).
+  async function guardar() {
+    if (guardando || dialogoPregunta.open) return false;
+
+    const sector = appState.sector;
+    const inputs = [...listaProductos.querySelectorAll("input[data-id]")];
+
+    if (!inputs.length || sectorRenderizado !== sector) {
       renderAvisoGuardar(avisoGuardar, {
         tipo: "atencion",
         texto: "Todavía se están cargando los productos del sector. Esperá un momento.",
       });
-      return;
+      return false;
     }
+
+    ocultarAvisoGuardar();
+    marcarGuardando(true);
+
+    const anterior = await leerStockAnterior(sector);
+
+    marcarGuardando(false);
+
+    // Mientras se esperaba se pudo elegir otro sector.
+    if (sectorRenderizado !== sector || appState.sector !== sector) return false;
 
     // Un numero ilegible ("2,,5") no se guarda como 0: se marca y se lleva hasta el.
-    const invalido = [...inputs].filter((input) => !validarInputCantidad(input))[0];
+    const invalido = inputs.filter((input) => !validarInputCantidad(input))[0];
 
     if (invalido) {
-      const titulo = invalido.closest(".categoria-bloque")?.querySelector(".categoria-titulo");
-
-      if (titulo && !titulo.classList.contains("categoria-abierta")) titulo.click();
-
-      const nombre = invalido.closest(".producto-fila")?.querySelector(".producto-nombre")
-        ?.textContent.trim();
-
+      // Primero ir al producto: abrir su categoria oculta el aviso.
+      irAProducto(invalido);
       renderAvisoGuardar(avisoGuardar, {
         tipo: "atencion",
-        texto: `No se entiende la cantidad de ${nombre || "un producto"} («${invalido.value}»). Corregila para guardar.`,
+        texto: `No se entiende la cantidad de ${nombreProducto(invalido)} («${invalido.value}»). Corregila para guardar.`,
       });
-      invalido.focus();
-      invalido.scrollIntoView({ block: "center" });
-      return;
+      return false;
     }
 
-    // Guardar manda todo el sector: si hay categorias sin abrir, se avisa antes.
-    const sinRevisar = categoriasSinRevisar();
+    if (!(await confirmarCeros(inputs, anterior))) return false;
 
-    if (!confirmado && sinRevisar.length) {
-      const nombres = sinRevisar
-        .map((bloque) => bloque.querySelector(".categoria-nombre")?.textContent.trim())
-        .filter(Boolean);
-
-      renderAvisoGuardar(avisoGuardar, {
-        tipo: "atencion",
-        texto:
-          `${nombres.length === 1 ? "No abriste" : `No abriste ${nombres.length} categorías:`} ` +
-          `${nombres.join(", ")}. Se guardan con la cantidad que ya tenían.`,
-        acciones: [
-          { accion: "revisar", texto: "Revisar" },
-          { accion: "guardar-igual", texto: "Guardar igual", principal: true },
-        ],
-      });
-      return;
-    }
+    const cantidades = Object.fromEntries(
+      inputsCargados().map((input) => [input.dataset.id, input.value]),
+    );
+    const guardado = {
+      sector_id: sector,
+      sector_nombre: obtenerNombreSectorSeleccionado(),
+      empleado: appState.empleado,
+      cantidades,
+    };
+    const contados = Object.keys(cantidades).length;
 
     const registros = [];
     const ultimaActualizacion = new Date().toISOString();
     const sectorNombre = obtenerNombreSectorSeleccionado();
     const empleado = appState.empleado;
 
-    ocultarAvisoGuardar();
     marcarGuardando(true);
 
     try {
-
       inputs.forEach((input) => {
         const cantidad = normalizarCantidad(input);
-
-        input.value = valorInputCantidad(input, cantidad);
 
         registros.push({
           producto_id: input.dataset.id,
@@ -619,14 +792,19 @@ export function initStockApp() {
       await guardarInventario(registros);
 
       borrarBorrador(appState.sector);
+      quitarPendientesDelSector(appState.sector);
+      actualizarAvisoPendientes();
       marcarGuardando(false);
       finalizarConteo({
         tipo: "ok",
         sector: sectorNombre,
         hora: formatearHora(ultimaActualizacion),
         empleado,
-        productos: registros.length,
+        productos: contados,
       });
+      ultimoGuardado = guardado;
+
+      return true;
     } catch (error) {
       console.error(error);
 
@@ -651,10 +829,11 @@ export function initStockApp() {
           sector: pendiente.sector_nombre,
           hora: formatearHora(ultimaActualizacion),
           empleado,
-          productos: registros.length,
+          productos: contados,
         });
+        ultimoGuardado = guardado;
         actualizarAvisoPendientes();
-        return;
+        return true;
       }
 
       // Lo tipeado sigue en pantalla y en el borrador: se puede reintentar.
@@ -662,6 +841,8 @@ export function initStockApp() {
         tipo: "error",
         texto: "No se pudo guardar el conteo. Lo cargado no se perdió: tocá Guardar de nuevo.",
       });
+
+      return false;
     } finally {
       if (guardando) marcarGuardando(false);
     }
@@ -720,63 +901,94 @@ export function initStockApp() {
   }
 
   async function manejarCambioEmpleado() {
-    try {
-      appState.setEmpleado(obtenerEmpleadoSeleccionado());
-      guardarEmpleadoLocal();
-
-      if (!validarSeleccion()) return;
-
-      // Cambiar de empleado con el sector ya cargado no recarga (no se pierden cambios).
-      if (sectorRenderizado === appState.sector) {
-        return;
-      }
-
-      await renderizarYCargar();
-    } catch (error) {
-      console.error(error);
-      mostrarAviso(
-        "error",
-        "No se pudo cargar el stock del sector. Revisá la conexión y elegilo de nuevo.",
-      );
-    }
-  }
-
-  async function manejarCambioSector() {
-    const sectorSeleccionado = obtenerSectorSeleccionado();
-
-    appState.setSector(sectorSeleccionado);
-
-    // Lo contado en el sector anterior queda como borrador: no se pierde.
-    const quedoBorrador =
-      appState.cambiosPendientes && leerBorrador(appState.sectorAnterior)
-        ? nombreSector(appState.sectorAnterior)
-        : "";
+    appState.setEmpleado(obtenerEmpleadoSeleccionado());
+    guardarEmpleadoLocal();
 
     if (!validarSeleccion()) return;
 
-    try {
-      const cargado = await renderizarYCargar();
+    // Cambiar de empleado con el sector ya cargado no recarga (no se pierden cambios).
+    if (sectorRenderizado === appState.sector) {
+      actualizarBorrador();
+      return;
+    }
 
-      if (cargado && quedoBorrador && avisoStock.hidden !== false) {
-        mostrarAviso(
-          "info",
-          `Lo que contaste en ${quedoBorrador} quedó guardado como borrador: volvé a ese sector para seguir.`,
-        );
-      }
-    } catch (error) {
-      console.error(error);
-      mostrarAviso(
-        "error",
-        "No se pudo cargar el stock del sector. Revisá la conexión y elegilo de nuevo.",
-      );
+    await renderizarYCargar();
+  }
 
-      appState.rollbackSector();
+  async function manejarCambioSector() {
+    const sectorNuevo = obtenerSectorSeleccionado();
+    const sectorAnterior = appState.sector;
+    const nombreAnterior = nombreSector(sectorAnterior);
+    const habiaCambios = appState.cambiosPendientes && sectorRenderizado === sectorAnterior;
+
+    // Hasta que se resuelva lo que quedo sin guardar, se sigue en el sector anterior.
+    if (habiaCambios) {
       reflejarSectorActual();
 
-      if (validarSeleccion()) {
-        await renderizarYCargar();
-      }
+      const resultado = await resolverSinGuardar({
+        texto: `Guardalo antes de pasar a ${nombreSector(sectorNuevo)}.`,
+        sinGuardar: "Cambiar sin guardar",
+      });
+
+      if (!resultado) return;
+
+      // "Cambiar sin guardar" lo deja como borrador: vuelve al elegir de nuevo ese sector.
+      mostrarAviso(
+        resultado === "guardado" ? "ok" : "info",
+        resultado === "guardado"
+          ? `${nombreAnterior} guardado.`
+          : `Lo que contaste en ${nombreAnterior} NO se guardó: volvé a ese sector para terminarlo.`,
+      );
     }
+
+    appState.setSector(sectorNuevo);
+    reflejarSectorActual();
+    await renderizarYCargar();
+  }
+
+  // El stock total sale de lo guardado: con un conteo sin guardar o sin enviar iria viejo.
+  async function listoParaCompartir() {
+    const resultado = await resolverSinGuardar({
+      texto: "El stock total todavía no incluye lo que estás contando.",
+    });
+
+    if (!resultado) return false;
+
+    const pendientes = leerPendientes();
+
+    if (!pendientes.length) return true;
+    if (dialogoPregunta.open) return false;
+
+    const accion = await preguntar(dialogoPregunta, {
+      titulo: "Hay conteos sin enviar",
+      texto: "El stock total no los incluye hasta que vuelva internet:",
+      lista: pendientes.map((item) => item.sector_nombre || "Un sector"),
+      acciones: [
+        { accion: "esperar", texto: "Esperar", principal: true },
+        { accion: "igual", texto: "Seguir igual" },
+      ],
+    });
+
+    return accion === "igual";
+  }
+
+  // Reabre lo que se acaba de guardar para arreglar un numero sin contar todo de nuevo.
+  async function corregirUltimo() {
+    if (!ultimoGuardado) return;
+
+    const { empleado, sector_id: sectorId } = ultimoGuardado;
+
+    guardarBorrador(ultimoGuardado);
+    appState.setEmpleado(empleado);
+    selectEmpleado.value = empleado;
+    guardarEmpleadoLocal();
+    appState.setSector(sectorId);
+    reflejarSectorActual();
+
+    if (!validarSeleccion()) return;
+
+    await renderizarYCargar();
+    mostrarAviso("info", "Corregí lo que haga falta y tocá Guardar de nuevo.");
   }
 
   async function compartirStock(abrirWhatsapp) {
@@ -1022,19 +1234,12 @@ export function initStockApp() {
     // Sin empleado elegido, el borrador se aplica cuando lo elijan.
     if (!validarSeleccion()) return;
 
-    try {
-      await renderizarYCargar();
-    } catch (error) {
-      // El borrador queda guardado para el proximo intento.
-      console.error(error);
-      sectorRenderizado = null;
-      appState.resetSector();
-      reflejarSectorActual();
-      validarSeleccion();
-    }
+    await renderizarYCargar({ alAbrir: true });
   }
 
   async function init() {
+    let cargado = false;
+
     try {
       errorCarga = false;
       listaProductos.style.display = "none";
@@ -1074,7 +1279,7 @@ export function initStockApp() {
         );
       }
 
-      await restaurarBorrador();
+      cargado = true;
     } catch (error) {
       console.error(error);
       errorCarga = true;
@@ -1089,6 +1294,9 @@ export function initStockApp() {
     }
 
     procesarPendientes();
+
+    // Al final: puede quedar esperando una respuesta y no tiene que frenar lo anterior.
+    if (cargado) await restaurarBorrador();
   }
 
   window.addEventListener("online", () => {
@@ -1100,16 +1308,34 @@ export function initStockApp() {
 
   btnGuardar.addEventListener("click", () => guardar());
 
-  avisoGuardar.addEventListener("click", (event) => {
-    const accion = event.target.closest("button[data-accion]")?.dataset.accion;
+  // El navegador muestra su propio aviso (el texto no se puede cambiar). No aparece si se
+  // cierra Chrome desde las apps recientes: para eso esta el cartel al volver.
+  window.addEventListener("beforeunload", (event) => {
+    if (appState.cambiosPendientes) event.preventDefault();
+  });
 
-    if (accion === "guardar-igual") guardar({ confirmado: true });
-    if (accion === "revisar") revisarPrimeraPendiente();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      ocultaDesde = Date.now();
+      return;
+    }
+
+    const ausencia = ocultaDesde === null ? 0 : Date.now() - ocultaDesde;
+
+    ocultaDesde = null;
+
+    if (ausencia >= AUSENCIA_PARA_PREGUNTAR_MS && appState.cambiosPendientes) {
+      preguntarSinGuardar();
+    }
   });
 
   comprobante.addEventListener("click", (event) => {
     if (event.target.closest('button[data-accion="whatsapp"]')) {
       btnWppStock.click();
+    }
+
+    if (event.target.closest('button[data-accion="corregir"]')) {
+      corregirUltimo();
     }
   });
 
@@ -1121,6 +1347,8 @@ export function initStockApp() {
   });
 
   btnCopiarStock.addEventListener("click", async () => {
+    if (!(await listoParaCompartir())) return;
+
     try {
       await compartirStock(false);
     } catch (error) {
@@ -1136,6 +1364,8 @@ export function initStockApp() {
     if (!debounceWhatsapp()) {
       return;
     }
+
+    if (!(await listoParaCompartir())) return;
 
     try {
       const { categorias, productos } = buildCatalogoStockTotal(

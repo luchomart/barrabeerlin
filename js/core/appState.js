@@ -1,7 +1,6 @@
 export const appState = {
   empleado: "",
   sector: "",
-  sectorAnterior: "",
   cambiosPendientes: false,
   productos: [],
   categorias: [],
@@ -18,17 +17,11 @@ export const appState = {
   },
 
   setSector(sectorId = "") {
-    this.sectorAnterior = this.sector;
     this.sector = sectorId;
-  },
-
-  rollbackSector() {
-    this.sector = this.sectorAnterior;
   },
 
   resetSector() {
     this.sector = "";
-    this.sectorAnterior = "";
     this.cambiosPendientes = false;
   },
 

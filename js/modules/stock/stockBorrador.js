@@ -9,6 +9,11 @@ const CLAVE_BORRADORES = "stock-borradores";
 const CLAVE_PENDIENTES = "stock-pendientes";
 const CLAVE_EMPLEADOS = "stock-empleados";
 
+// Version 2 (v0.8.0): se cuenta desde 0. Los borradores anteriores solo guardaban lo que se
+// habia cambiado sobre el stock viejo: usarlos ahora dejaria en 0 todo lo demas, se descartan.
+const VERSION_BORRADOR = 2;
+const HORAS_BORRADOR_VIEJO = 6;
+
 function almacenPorDefecto() {
   try {
     return globalThis.localStorage ?? null;
@@ -53,9 +58,17 @@ function leerTodosLosBorradores(storage) {
     : {};
 }
 
+// Un borrador de otra noche: conviene preguntar antes de seguirlo.
+export function esBorradorViejo(borrador, ahora = Date.now()) {
+  const fecha = Date.parse(borrador?.actualizado);
+
+  return Number.isNaN(fecha) || ahora - fecha > HORAS_BORRADOR_VIEJO * 60 * 60 * 1000;
+}
+
 function esBorradorValido(borrador) {
   return Boolean(
-    borrador?.sector_id &&
+    borrador?.version === VERSION_BORRADOR &&
+      borrador.sector_id &&
       borrador.cantidades &&
       typeof borrador.cantidades === "object" &&
       Object.keys(borrador.cantidades).length,
@@ -93,6 +106,7 @@ export function guardarBorrador(
     {
       ...leerTodosLosBorradores(storage),
       [String(sector_id)]: {
+        version: VERSION_BORRADOR,
         sector_id: String(sector_id),
         sector_nombre,
         empleado,
@@ -126,6 +140,7 @@ export function leerPendientes(storage = almacenPorDefecto()) {
     : [];
 }
 
+// Un conteo nuevo del mismo sector reemplaza al que estaba esperando (ej. "Corregir").
 export function agregarPendiente(
   { registros = [], sector_id, sector_nombre = "", empleado = "", creado } = {},
   storage = almacenPorDefecto(),
@@ -141,7 +156,10 @@ export function agregarPendiente(
 
   const guardado = escribir(
     CLAVE_PENDIENTES,
-    [...leerPendientes(storage), pendiente],
+    [
+      ...leerPendientes(storage).filter((item) => String(item.sector_id) !== pendiente.sector_id),
+      pendiente,
+    ],
     storage,
   );
 
@@ -152,6 +170,13 @@ export function quitarPendiente(id, storage = almacenPorDefecto()) {
   const restantes = leerPendientes(storage).filter((item) => item.id !== id);
 
   return escribir(CLAVE_PENDIENTES, restantes.length ? restantes : null, storage);
+}
+
+// Al guardar un sector con conexion, lo que esperaba de ese sector ya quedo viejo.
+export function quitarPendientesDelSector(sectorId, storage = almacenPorDefecto()) {
+  leerPendientes(storage)
+    .filter((item) => String(item.sector_id) === String(sectorId))
+    .forEach((item) => quitarPendiente(item.id, storage));
 }
 
 // ---------- Copia de la lista de empleados ----------

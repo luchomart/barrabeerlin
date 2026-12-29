@@ -14,15 +14,24 @@ function aceptarDialogos(page) {
   return mensajes;
 }
 
-// Toca Guardar y, si avisa que hay categorias sin abrir, confirma "Guardar igual".
+// Toca Guardar y, si pregunta por lo que queda en 0, confirma "Guardar igual".
 async function guardarConteo(page) {
   await page.click("#btn-guardar");
 
-  const guardarIgual = page.locator('#aviso-guardar [data-accion="guardar-igual"]');
+  const guardarIgual = page.locator('#dialogo-pregunta [data-accion="guardar-igual"]');
+
+  await expect(
+    guardarIgual.or(page.locator("#comprobante-conteo:not([hidden])")).first(),
+  ).toBeVisible();
 
   if (await guardarIgual.isVisible()) {
     await guardarIgual.click();
   }
+}
+
+// Responde el cartel que tapa la pantalla.
+async function responder(page, accion) {
+  await page.click(`#dialogo-pregunta [data-accion="${accion}"]`);
 }
 
 function filaProducto(page, productoId) {
@@ -44,8 +53,9 @@ test("stock smoke: Camara muestra barriles y otros sectores no", async ({ page }
 
   await expect(filaProducto(page, 101)).toBeVisible();
   await expect(filaProducto(page, 108)).toBeVisible();
-  await expect(page.locator('input[data-id="101"]')).toHaveValue("4");
-  await expect(page.locator('input[data-id="108"]')).toHaveValue("2");
+  // Se cuenta desde 0: no aparecen las cantidades del conteo anterior.
+  await expect(page.locator('input[data-id="101"]')).toHaveValue("");
+  await expect(page.locator('input[data-id="108"]')).toHaveValue("");
 
   await page.selectOption("#select-sector", { label: "Estantes Barra" });
 
@@ -61,7 +71,7 @@ test("stock smoke: elegir el sector antes que el empleado igual carga los produc
   await page.selectOption("#select-empleado", { label: "Karen" });
 
   await expect(page.locator(".categoria-bloque", { hasText: "Barriles (sin pinchar)" })).toHaveCount(1);
-  await expect(page.locator('input[data-id="101"]')).toHaveValue("4");
+  await expect(page.locator('input[data-id="101"]')).toHaveValue("");
 
   // Cambiar de empleado con el sector cargado no borra lo que se estaba contando.
   await page
@@ -181,7 +191,19 @@ test("stock smoke: cambiar de sector conserva lo contado como borrador", async (
   await page.locator('input[data-id="101"]').fill("7");
 
   await page.selectOption("#select-sector", { label: "Estantes Barra" });
-  await expect(page.locator("#aviso-stock")).toContainText("Camara quedó guardado como borrador");
+  const pregunta = page.locator("#dialogo-pregunta");
+  await expect(pregunta).toContainText("Camara está sin guardar");
+
+  // "Seguir contando" deja todo como estaba.
+  await responder(page, "seguir");
+  await expect(page.locator("#select-sector")).toHaveValue("1");
+  await expect(page.locator('input[data-id="101"]')).toHaveValue("7");
+
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+  await responder(page, "sin-guardar");
+  await expect(page.locator("#select-sector")).toHaveValue("2");
+  await expect(page.locator("#aviso-stock")).toContainText("Lo que contaste en Camara NO se guardó");
+  await expect(page.locator("#sin-guardar")).toBeHidden();
 
   await page.selectOption("#select-sector", { label: "Camara" });
   await expect(page.locator('input[data-id="101"]')).toHaveValue("7");
@@ -189,7 +211,7 @@ test("stock smoke: cambiar de sector conserva lo contado como borrador", async (
   await expect(page.locator("#aviso-stock")).toContainText("Se recuperó el conteo sin guardar de Camara");
 });
 
-test("stock smoke: progreso por categoria y aviso antes de guardar sin revisar todo", async ({ page }) => {
+test("stock smoke: progreso por categoria y aviso de lo que queda en 0 y antes habia", async ({ page }) => {
   await mockAppServices(page);
   await page.goto("/");
 
@@ -207,21 +229,40 @@ test("stock smoke: progreso por categoria y aviso antes de guardar sin revisar t
   await expect(primera.locator(".categoria-estado")).toBeVisible();
   await expect(progreso).toHaveText(`1 de ${total} categorías revisadas`);
 
-  // Guardar con categorias sin abrir avisa y no guarda todavia.
+  // Se carga solo Gin: el resto de lo que habia queda en 0 y se avisa antes de guardar.
+  await page.fill("#buscar-producto", "gin");
+  await page.locator('input[data-id="301"]').fill("5");
+  await expect(page.locator("#sin-guardar")).toHaveText("Sin guardar: Estantes Barra, 1 producto");
+
   await page.click("#btn-guardar");
-  await expect(page.locator("#aviso-guardar")).toContainText("Se guardan con la cantidad que ya tenían");
+  const pregunta = page.locator("#dialogo-pregunta");
+  await expect(pregunta).toContainText("Quedan en 0 y antes había");
+  await expect(pregunta.locator("li")).toHaveText([
+    "Chivas Regal Mizunara (1)",
+    "Chivas 18 (1)",
+    "Jony Walker Black (2)",
+    "Jony Walker Red (2)",
+    "Jameson (1)",
+    "Coca Cola (8)",
+  ]);
   expect(await page.evaluate(() => globalThis.__mockUltimoGuardado)).toBeUndefined();
 
-  // "Revisar" abre la siguiente sin revisar.
-  await page.click('#aviso-guardar [data-accion="revisar"]');
-  await expect(page.locator("#aviso-guardar")).toBeHidden();
-  await expect(progreso).toHaveText(
-    total === 2 ? `Revisaste las ${total} categorías` : `2 de ${total} categorías revisadas`,
-  );
+  // "Revisar" lleva al primero de la lista, aunque el buscador lo tuviera oculto.
+  await responder(page, "revisar");
+  await expect(page.locator('input[data-id="302"]')).toBeFocused();
+  await expect(page.locator('input[data-id="302"]')).toBeInViewport();
 
   await guardarConteo(page);
   await expect(page.locator("#comprobante-conteo")).toContainText("Estantes Barra guardado");
-  expect(Array.isArray(await page.evaluate(() => globalThis.__mockUltimoGuardado))).toBe(true);
+  await expect(page.locator("#comprobante-conteo")).toContainText("1 producto");
+  await expect(page.locator("#sin-guardar")).toBeHidden();
+
+  // Lo vacio se guarda como 0, tambien lo que nunca se toco.
+  const guardado = await page.evaluate(() => globalThis.__mockUltimoGuardado);
+  const cantidad = (id) => guardado.find((item) => String(item.producto_id) === id).cantidad;
+  expect(cantidad("301")).toBe(5);
+  expect(cantidad("201")).toBe(0);
+  expect(cantidad("202")).toBe(0);
 });
 
 test("stock smoke: los botones − y + cambian la cantidad sin teclado", async ({ page }) => {
@@ -237,14 +278,14 @@ test("stock smoke: los botones − y + cambian la cantidad sin teclado", async (
   const fila = filaProducto(page, 101);
   const input = page.locator('input[data-id="101"]');
 
-  await expect(input).toHaveValue("4");
+  await expect(input).toHaveValue("");
   await fila.locator('[data-paso="1"]').click();
   await fila.locator('[data-paso="1"]').click();
-  await expect(input).toHaveValue("6");
+  await expect(input).toHaveValue("2");
   await expect(input).toHaveClass(/input-modificado/);
 
   await fila.locator('[data-paso="-1"]').click();
-  await expect(input).toHaveValue("5");
+  await expect(input).toHaveValue("1");
   await expect(input).toHaveAttribute("aria-label", "Cantidad de IPA");
 });
 
@@ -336,10 +377,11 @@ test("stock smoke: un producto con decimales acepta coma y se guarda con 2 decim
   const gin = page.locator('input[data-id="301"]');
   const jameson = page.locator('input[data-id="306"]');
 
-  await expect(gin).toHaveValue("2,5");
+  await expect(gin).toHaveValue("");
   await expect(gin).toHaveAttribute("inputmode", "decimal");
   await expect(jameson).toHaveAttribute("inputmode", "numeric");
 
+  await gin.fill("2,5");
   await filaProducto(page, 301).locator('[data-paso="1"]').click();
   await expect(gin).toHaveValue("3,5");
 
@@ -419,6 +461,7 @@ test("stock smoke: el borrador se adapta si el producto cambio de decimales a en
         "stock-borradores",
         JSON.stringify({
           2: {
+            version: 2,
             sector_id: "2",
             sector_nombre: "Estantes Barra",
             empleado: "Karen",
@@ -436,6 +479,7 @@ test("stock smoke: el borrador se adapta si el producto cambio de decimales a en
   await expect(page.locator("#select-sector")).toHaveValue("2");
   await expect(jameson).toHaveValue("2");
   await expect(jameson).toHaveClass(/input-modificado/);
+  await expect(page.locator("#dialogo-pregunta")).toContainText("No guardaste Estantes Barra");
 });
 
 test("stock smoke: WhatsApp genera snapshot y abre URL mockeada", async ({ page }) => {
@@ -746,10 +790,15 @@ test("stock smoke: lo tipeado se recupera si se recarga la pagina", async ({ pag
   await expect(page.locator("#select-empleado")).toHaveValue("Karen");
   await expect(page.locator('input[data-id="101"]')).toHaveValue("12");
   await expect(page.locator('input[data-id="101"]')).toHaveClass(/input-modificado/);
-  await expect(page.locator("#aviso-stock")).toContainText("Se recuperó el conteo sin guardar de Camara");
 
-  // Guardar bien borra el borrador.
-  await guardarConteo(page);
+  // Al volver a abrir la app pregunta que hacer con lo que quedo sin guardar.
+  const pregunta = page.locator("#dialogo-pregunta");
+  await expect(pregunta).toContainText("No guardaste Camara");
+  await expect(pregunta).toContainText("Karen cargó 1 producto");
+
+  // "Guardar ahora" guarda (con el mismo aviso de lo que queda en 0) y borra el borrador.
+  await responder(page, "guardar");
+  await responder(page, "guardar-igual");
   await expect(page.locator("#select-sector")).toHaveValue("");
   expect(await page.evaluate(() => localStorage.getItem("stock-borradores"))).toBeNull();
 });
@@ -770,14 +819,16 @@ test("stock smoke: si se cambia rapido de sector, la carga vieja no pisa al sect
   await expect(page.locator("#select-sector")).not.toHaveValue("1");
   await expect(page.locator(".categoria-bloque", { hasText: "Barriles (sin pinchar)" })).toHaveCount(0);
 
-  await guardarConteo(page);
+  // El aviso compara con el sector actual: Coca Cola tiene 6 en Camara y 8 en Estantes Barra.
+  await page.fill("#buscar-producto", "gin");
+  await page.locator('input[data-id="301"]').fill("3");
+  await page.click("#btn-guardar");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("Coca Cola (8)");
+  await responder(page, "guardar-igual");
   await expect(page.locator("#comprobante-conteo")).toContainText("Estantes Barra guardado");
 
   const guardado = await page.evaluate(() => globalThis.__mockUltimoGuardado);
-  // El producto 201 tiene 6 en Camara y 8 en Estantes Barra.
-  const fila201 = guardado.find((fila) => String(fila.producto_id) === "201");
-  expect(fila201.sector_id).toBe("2");
-  expect(fila201.cantidad).toBe(8);
+  expect(guardado.every((fila) => fila.sector_id === "2")).toBe(true);
 });
 
 test("supervisor smoke: admin agrega y elimina empleados, categorias y productos", async ({ page }) => {
@@ -941,9 +992,9 @@ test("stock smoke: ¿Hay en stock? busca en todos los sectores", async ({ page }
 
   await page.fill("#buscar-consulta", "coca");
   const coca = dialogo.locator(".consulta-item", { hasText: "Coca Cola" });
-  await expect(coca.locator(".consulta-estado")).toHaveText("Hay 14");
-  await expect(coca).toContainText("Estantes Barra: 8");
-  await expect(coca).toContainText("Camara: 6");
+  await expect(coca.locator(".consulta-estado")).toHaveText("Hay");
+  // Dice donde, sin cantidades (las ve el encargado).
+  await expect(coca.locator("li")).toHaveText([/^Estantes Barra · hoy/, /^Camara · hoy/]);
 
   await page.fill("#buscar-consulta", "stout");
   await expect(dialogo.locator(".consulta-item .consulta-estado")).toHaveText("No hay");
@@ -965,7 +1016,7 @@ test("stock smoke: ¿Hay en stock? arranca con lo buscado y avisa sin internet",
   await page.click("#btn-consulta-stock");
 
   await expect(page.locator("#buscar-consulta")).toHaveValue("red ipa");
-  await expect(page.locator("#dialogo-consulta .consulta-estado")).toHaveText("Hay 2");
+  await expect(page.locator("#dialogo-consulta .consulta-estado")).toHaveText("Hay");
   // En un campo de busqueda el primer Escape borra el texto y el segundo cierra.
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
@@ -981,5 +1032,173 @@ test("stock smoke: ¿Hay en stock? arranca con lo buscado y avisa sin internet",
     globalThis.__mockSinRed = false;
   });
   await page.click('[data-accion="reintentar-consulta"]');
-  await expect(page.locator("#dialogo-consulta .consulta-estado")).toHaveText("Hay 2");
+  await expect(page.locator("#dialogo-consulta .consulta-estado")).toHaveText("Hay");
+});
+
+test("stock smoke: un conteo vacio pide confirmacion aparte", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+
+  await page.click("#btn-guardar");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("No cargaste ninguna cantidad");
+  await responder(page, "seguir");
+  expect(await page.evaluate(() => globalThis.__mockUltimoGuardado)).toBeUndefined();
+
+  // Lo cargado como 0 cuenta como cargado: solo avisa por lo que quedo vacio.
+  await page.fill("#buscar-producto", "ipa");
+  await page.locator('input[data-id="101"]').fill("0");
+  await page.click("#btn-guardar");
+  await expect(page.locator("#dialogo-pregunta li")).toHaveText(["Red Ipa (2)", "Coca Cola (6)"]);
+});
+
+test("stock smoke: sin conexion no compara, lo dice y deja guardar", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.evaluate(() => {
+    globalThis.__mockSinRed = true;
+  });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await page.fill("#buscar-producto", "red ipa");
+  await page.locator('input[data-id="108"]').fill("3");
+  await page.click("#btn-guardar");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("no se puede comparar");
+  await responder(page, "guardar-igual");
+  await expect(page.locator("#comprobante-conteo")).toContainText("quedó guardado en este celular");
+});
+
+test("stock smoke: Corregir reabre lo guardado y reemplaza al que esperaba internet", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await page.fill("#buscar-producto", "ipa");
+  await page.locator('input[data-id="101"]').fill("4");
+  await page.locator('input[data-id="108"]').fill("20");
+  await page.evaluate(() => {
+    globalThis.__mockSinRed = true;
+  });
+  await guardarConteo(page);
+  await expect(page.locator("#estado-conexion")).toHaveText("1 sin enviar");
+
+  await page.click('#comprobante-conteo [data-accion="corregir"]');
+  await expect(page.locator("#select-sector")).toHaveValue("1");
+  await expect(page.locator('input[data-id="101"]')).toHaveValue("4");
+  await expect(page.locator('input[data-id="108"]')).toHaveValue("20");
+  await expect(page.locator('input[data-id="201"]')).toHaveValue("");
+
+  await page.fill("#buscar-producto", "red ipa");
+  await page.locator('input[data-id="108"]').fill("2");
+  await guardarConteo(page);
+  await expect(page.locator("#comprobante-conteo")).toContainText("Camara");
+  await expect(page.locator("#estado-conexion")).toHaveText("1 sin enviar");
+
+  const pendientes = await page.evaluate(() => JSON.parse(localStorage.getItem("stock-pendientes")));
+  expect(pendientes).toHaveLength(1);
+  expect(pendientes[0].registros.find((r) => r.producto_id === "108").cantidad).toBe(2);
+});
+
+test("stock smoke: WhatsApp con algo sin guardar pide guardar antes", async ({ page }) => {
+  await mockAppServices(page);
+  await page.addInitScript(() => {
+    globalThis.__openedUrls = [];
+    globalThis.open = (url) => globalThis.__openedUrls.push(url);
+  });
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await page.fill("#buscar-producto", "red ipa");
+  await page.locator('input[data-id="108"]').fill("3");
+
+  await page.click("#btn-wpp-stock");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("Camara está sin guardar");
+  expect(await page.evaluate(() => globalThis.__openedUrls.length)).toBe(0);
+
+  await responder(page, "guardar");
+  await responder(page, "guardar-igual");
+  await expect.poll(() => page.evaluate(() => globalThis.__openedUrls.length)).toBe(1);
+  expect(Array.isArray(await page.evaluate(() => globalThis.__mockUltimoGuardado))).toBe(true);
+});
+
+test("stock smoke: guardar al cambiar de sector sigue con el sector elegido", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await page.fill("#buscar-producto", "red ipa");
+  await page.locator('input[data-id="108"]').fill("3");
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+  await responder(page, "guardar");
+  await responder(page, "guardar-igual");
+
+  await expect(page.locator("#aviso-stock")).toContainText("Camara guardado.");
+  await expect(page.locator("#select-sector")).toHaveValue("2");
+  await expect(page.locator(".categoria-bloque").first()).toBeVisible();
+  const guardado = await page.evaluate(() => globalThis.__mockUltimoGuardado);
+  expect(guardado.every((fila) => fila.sector_id === "1")).toBe(true);
+});
+
+test("stock smoke: al volver a la app despues de un rato avisa que falta guardar", async ({ page }) => {
+  await page.clock.install();
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await page.fill("#buscar-producto", "red ipa");
+  await page.locator('input[data-id="108"]').fill("3");
+
+  const salirYVolver = async (tiempo) => {
+    const cambiar = (estado) =>
+      page.evaluate((valor) => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, value: valor });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, estado);
+    await cambiar("hidden");
+    await page.clock.fastForward(tiempo);
+    await cambiar("visible");
+  };
+  const pregunta = page.locator("#dialogo-pregunta");
+
+  // Una salida corta (contestar un mensaje) no molesta.
+  await salirYVolver("00:20");
+  await expect(pregunta).toBeHidden();
+
+  await salirYVolver("05:00");
+  await expect(pregunta).toContainText("No guardaste Camara");
+  await responder(page, "seguir");
+  await expect(page.locator('input[data-id="108"]')).toHaveValue("3");
+
+  // Al otro dia ofrece empezar de cero.
+  await salirYVolver("20:00:00");
+  await responder(page, "cero");
+  await expect(page.locator('input[data-id="108"]')).toHaveValue("");
+  await expect(page.locator("#sin-guardar")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("stock-borradores"))).toBeNull();
+});
+
+test("stock smoke: cerrar la pestaña con algo sin guardar dispara el aviso del navegador", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+
+  const tipos = [];
+  page.on("dialog", async (dialog) => {
+    tipos.push(dialog.type());
+    await dialog.accept();
+  });
+
+  await page.fill("#buscar-producto", "red ipa");
+  await page.locator('input[data-id="108"]').fill("3");
+  await page.reload();
+  expect(tipos).toEqual(["beforeunload"]);
+
+  // Ya guardado, no molesta.
+  await responder(page, "guardar");
+  await responder(page, "guardar-igual");
+  await expect(page.locator("#comprobante-conteo")).toBeVisible();
+  await page.reload();
+  expect(tipos).toHaveLength(1);
 });

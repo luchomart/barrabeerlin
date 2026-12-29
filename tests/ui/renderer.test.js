@@ -3,10 +3,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  actualizarInputsStock,
   desenfocarAlCerrarTeclado,
   leerCantidadInput,
   marcarCategoriaRevisada,
+  preguntar,
   renderAvisoGuardar,
   renderComprobante,
   renderConsultaStock,
@@ -97,7 +97,8 @@ describe("renderer", () => {
     input.value = "";
     input.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
 
-    expect(input.value).toBe("1");
+    // Vacio queda vacio: es "no hay", no vuelve al numero anterior.
+    expect(input.value).toBe("");
     expect(onInput).toHaveBeenCalledTimes(2);
 
   });
@@ -211,12 +212,6 @@ describe("renderer", () => {
     fernet.closest(".producto-fila").querySelector('[data-paso="-1"]').click();
     expect(fernet.value).toBe("0");
 
-    actualizarInputsStock([
-      { producto_id: 1, cantidad: 2.25 },
-      { producto_id: 2, cantidad: 4 },
-    ]);
-    expect(fernet.value).toBe("2,25");
-    expect(gin.value).toBe("4");
   });
 
   it("renderiza options de sectores con placeholder inicial", () => {
@@ -235,25 +230,43 @@ describe("renderer", () => {
     expect(options[2].textContent).toBe("Estantes Barra");
   });
 
-  it("actualiza inputs de stock y limpia clases modificadas", () => {
+  it("las cantidades arrancan vacias: se cuenta desde 0", () => {
     const lista = document.getElementById("lista-productos");
 
-    lista.innerHTML = `
-      <input data-id="1" value="0" class="input-modificado">
-      <input data-id="2" value="0" class="input-modificado">
-    `;
+    renderProductos(
+      lista,
+      [{ id: 1, nombre: "Cervezas" }],
+      [{ id: 1, nombre: "IPA", categoria_id: 1 }],
+      vi.fn(),
+    );
 
-    actualizarInputsStock([
-      { producto_id: 1, cantidad: 7 },
-      { producto_id: 2, cantidad: 3 },
-    ]);
+    expect(lista.querySelector("input").value).toBe("");
+  });
 
-    const inputs = lista.querySelectorAll("input");
+  it("preguntar muestra la lista escapada y devuelve la accion elegida o null", async () => {
+    const dialogo = document.createElement("dialog");
+    // jsdom no implementa showModal/close.
+    dialogo.showModal = vi.fn();
+    dialogo.close = () => dialogo.dispatchEvent(new Event("close"));
 
-    expect(inputs[0].value).toBe("7");
-    expect(inputs[1].value).toBe("3");
-    expect(inputs[0].classList.contains("input-modificado")).toBe(false);
-    expect(inputs[1].classList.contains("input-modificado")).toBe(false);
+    const opciones = {
+      titulo: "Quedan en 0 y antes había",
+      lista: ["<b>Gin</b> (3)"],
+      acciones: [
+        { accion: "revisar", texto: "Revisar" },
+        { accion: "guardar-igual", texto: "Guardar igual", principal: true },
+      ],
+    };
+
+    const respuesta = preguntar(dialogo, opciones);
+    expect(dialogo.showModal).toHaveBeenCalled();
+    expect(dialogo.querySelector("li").textContent).toBe("<b>Gin</b> (3)");
+    dialogo.querySelector('[data-accion="guardar-igual"]').click();
+    expect(await respuesta).toBe("guardar-igual");
+
+    const cerrado = preguntar(dialogo, opciones);
+    dialogo.close();
+    expect(await cerrado).toBeNull();
   });
 
   it("renderiza loader y error del supervisor", () => {
@@ -530,6 +543,7 @@ describe("renderer", () => {
     expect(input.getAttribute("aria-label")).toBe("Cantidad de IPA");
     expect(mas.getAttribute("aria-label")).toBe("Sumar uno a IPA");
 
+    input.value = "0";
     menos.click();
     expect(input.value).toBe("0");
     expect(onInput).not.toHaveBeenCalled();
@@ -574,6 +588,7 @@ describe("renderer", () => {
     expect(el.textContent).toContain("Estantes Barra guardado");
     expect(el.textContent).toContain("21:43 · Karen · 16 productos");
     expect(el.querySelector('[data-accion="whatsapp"]')).not.toBeNull();
+    expect(el.querySelector('[data-accion="corregir"]')).not.toBeNull();
 
     renderComprobante(el, { tipo: "pendiente", sector: "<b>Camara</b>", productos: 1 });
 
@@ -705,8 +720,10 @@ describe("cantidades ilegibles", () => {
     const items = el.querySelectorAll(".consulta-item");
     expect(items).toHaveLength(2);
     expect(el.querySelector("img")).toBeNull();
-    expect(items[0].textContent).toContain("Hay 2,5");
-    expect(items[0].textContent).toContain("Camara: 2,5 · hoy 21:40");
+    // Sin cantidades: el empleado no tiene de donde copiar el conteo anterior.
+    expect(items[0].textContent).toContain("Hay");
+    expect(items[0].textContent).toContain("Camara · hoy 21:40");
+    expect(items[0].textContent).not.toContain("2,5");
     expect(items[1].textContent).toContain("No hay");
     expect(items[1].textContent).toContain("Último conteo: ayer 20:00");
     expect(el.textContent).toContain("Y 1 más");
