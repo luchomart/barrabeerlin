@@ -112,7 +112,7 @@ Revisado con una consulta de solo lectura a `pg_proc`, `pg_policies` y permisos.
 - Aplicado por Luciano el 2026-11-17; la consulta de verificacion dio `sin_anon = true`.
 - La prueba en produccion movio a Vinos los 4 productos sin categoria (duplicados: 19, 32, 33, 34).
   Se revirtio con `docs/sql/revertir-prueba-mover-2026-11-17.sql` (verificado: los 4 con
-  `categoria_id` y `orden` en null). Siguen siendo los unicos productos sin categoria.
+  `categoria_id` y `orden` en null). Al 2026-12-29 ya no existen y ningun producto queda sin categoria.
 
 ## Productos sin aviso de stock en 0 (v0.4.3, aplicado 2026-11-17)
 

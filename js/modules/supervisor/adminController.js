@@ -303,7 +303,7 @@ export function initAdminPanel({ section, contenido, button } = {}) {
     if (accion === "quitar-decimales") {
       const confirmar = confirm(
         `¿Contar "${nombre}" solo en enteros?\n\n` +
-          "Si hoy tiene stock con decimales, al guardar el próximo conteo se recorta (2,5 pasa a 2).",
+          "El stock de hoy no cambia: queda como está hasta el próximo conteo de cada sector.",
       );
 
       if (!confirmar) return;

@@ -24,8 +24,14 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   encargados ven todas las cantidades y los empleados no; nada de IA paga para leer las fotos.
 - Decisiones de la etapa 1: se saco el aviso de categorias sin abrir (saltaba casi siempre) y "Cambiar sin
   guardar" existe para el que eligio mal el sector.
-- Siguen pendientes de antes: recorte de stock al quitar decimales (SQL nuevo) y borrar los 4 productos
-  duplicados sin categoria (ids 19, 32, 33, 34). Detalle abajo.
+- Pendientes de antes, cerrados el 2026-12-29 (en `dev`, sin publicar; sin SQL nuevo):
+  - Recorte de stock al quitar decimales: ya no pasa desde v0.8.0 (se cuenta desde 0 y el stock viejo no
+    se vuelve a guardar). Se corrigio el cartel de "quitar decimales" y el singular de "categorias".
+  - Los 4 duplicados sin categoria (19, 32, 33, 34) ya no estan en la base (verificado en solo lectura).
+  - Ya hay 8 productos marcados con decimales (todos de Produccion).
+- Pendiente (Luciano pregunta en el bar): si "Black label" (104) y "Jony Walker Black" (124), y "Red label"
+  (103) y "Jony Walker Red" (126), son el mismo producto repetido. Los 4 estan en 0. Si lo son, borrar los
+  que sobran desde el admin (borra tambien su historial).
 
 ### Antes (2026-12-07)
 

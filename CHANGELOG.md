@@ -2,6 +2,14 @@
 
 Historial de cambios de Stock Barra.
 
+## Sin publicar
+
+### Fixed
+- Admin: al quitar los decimales de un producto, el cartel ya no dice que el stock se recorta (desde v0.8.0
+  no pasa: queda igual hasta el proximo conteo).
+- Conteo: con una sola categoria dice "Revisaste la única categoría".
+- No requiere SQL nuevo.
+
 ## v0.8.0 - 2026-12-29
 
 ### Changed

@@ -180,7 +180,9 @@ export function initStockApp() {
     progresoConteo.hidden = false;
     progresoConteo.classList.toggle("progreso-completo", completo);
     progresoConteo.textContent = completo
-      ? `Revisaste las ${total} categorías`
+      ? total === 1
+        ? "Revisaste la única categoría"
+        : `Revisaste las ${total} categorías`
       : `${revisadas} de ${total} categorías revisadas`;
   }
 
