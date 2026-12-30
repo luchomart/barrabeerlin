@@ -64,3 +64,9 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 - Mostrarle la app a Luciano en la PC: Claude si puede servir en `127.0.0.1` (lo bloqueado es `0.0.0.0`). Usa datos reales.
 - Pestaña nueva en encargados: boton `data-pestana` en `supervisor.html`, titulo en `TITULOS_ADMIN` y `.admin-vista` en
   `adminRenderer.js`. Si la vista lleva `display` propio, sumarla a la regla `[hidden]` de `style.css`.
+- Smoke en viewport de celu (menos de 900 px): con empleado y sector elegidos los `<select>` y "Llegó mercadería" quedan
+  ocultos; tocar antes `#btn-cambiar-seleccion`.
+- Smoke que falla cada tanto: leer `test-results/*/error-context.md` ANTES de repetir (cada corrida lo borra). Las dos veces
+  que paso (2026-12-30) era una falla real de tiempos en la app, no del test.
+- Celu por adb: con un conteo sin guardar, cambiar de pagina abre "¿Deseas abandonar el sitio?" y cuelga el script de
+  DevTools. Al terminar, `localStorage.clear()` y cerrar la pestaña. Si esta bloqueado con clave, lo desbloquea Luciano.

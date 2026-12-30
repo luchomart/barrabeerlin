@@ -1,6 +1,6 @@
 # Roadmap - Stock Barra
 
-Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
+Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
 
 ## Donde quedamos (2026-12-30)
 
@@ -19,7 +19,10 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   una pregunta abierta justo al cerrarse otra quedaba sin responder.
 - **Al retomar:** etapa 3 (panel de encargados). Antes, avisarles a los chicos de "El resto está en 0" y de que
   "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
-  La etapa 3 entra como una pestaña mas.
+  La etapa 3 entra como una pestaña mas: stock con cantidades por sector, ultimo que conto, "Contado / Pendiente" por
+  jornada de 8 a 8 e ingresos de mercaderia. Empezar por la propuesta y si hace falta SQL nuevo.
+- Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app, decir "Encargados" en
+  lugar de "Supervisor", y el dia (no solo la hora) en "Últimos conteos".
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
 - **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.12.0 (sirve desde v0.11.0); 2) recien ahi marcar
