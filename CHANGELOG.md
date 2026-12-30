@@ -4,9 +4,12 @@ Historial de cambios de Stock Barra.
 
 ## Sin publicar
 
-Requiere `docs/sql/contar-siempre-v0.10.0.sql` para marcar productos (sin el SQL, todo se cuenta siempre).
+Requiere `docs/sql/contar-siempre-v0.10.0.sql` para marcar productos (sin el SQL, todo se cuenta siempre) y
+`docs/sql/mercaderia-v0.11.0.sql` para "Llegó mercadería" (sin el SQL, avisa que no está activada).
 
 ### Added
+- Conteo: "Llegó mercadería" suma lo que llego a un sector sin tocar el resto. Necesita internet; si se corta al
+  enviar, reintentar nunca suma dos veces. Queda anotado que llego, cuando y quien lo cargo.
 - Encargados: "No hace falta contarlos siempre", por categoria entera o de a un producto (ej. vinos). Si quedan
   vacios al contar conservan su stock, y se ve cuando se conto cada uno por ultima vez.
 - La app abre y deja contar todos los sectores sin internet. Los conteos quedan en el celular y se envian solos

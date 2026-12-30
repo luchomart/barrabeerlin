@@ -66,6 +66,7 @@ import {
 } from "./stockBorrador.js";
 
 import { buildStockData, formatWhatsappText } from "./stockFormatter.js";
+import { configurarMercaderia } from "./stockMercaderia.js";
 import { buildConsultaStock, buscarEnConsulta } from "./stockConsulta.js";
 
 // Al guardar, cuanto se espera el stock anterior si todavia no llego.
@@ -1230,6 +1231,50 @@ export function initStockApp() {
     input.addEventListener("input", mostrar);
   }
 
+  function datosParaMercaderia() {
+    const { categorias, productos } = buildCatalogoStockTotal(
+      appState.categorias,
+      appState.productos,
+    );
+
+    return {
+      productos: productos.filter((producto) =>
+        categorias.some(({ id }) => String(id) === String(producto.categoria_id)),
+      ),
+      idsBarriles: new Set(
+        productos
+          .filter(({ categoria_id: id }) => id === CATEGORIA_VIRTUAL_BARRILES.id)
+          .map(({ id }) => String(id)),
+      ),
+      sectores: appState.sectores,
+      sector: appState.sector,
+      empleados: [...selectEmpleado.options].map(({ value }) => value).filter(Boolean),
+      empleado: appState.empleado,
+    };
+  }
+
+  // Un conteo anterior sin enviar pisaria lo que se sume ahora: tiene que salir primero.
+  async function enviarPendientesDelSector(sectorId) {
+    await procesarPendientes();
+
+    return !leerPendientes().some((item) => String(item.sector_id) === String(sectorId));
+  }
+
+  function avisarMercaderiaSumada({ sector_id: sectorId, sector_nombre: sectorNombre, productos }) {
+    const contando = appState.cambiosPendientes && String(sectorRenderizado) === String(sectorId);
+
+    mostrarAviso(
+      "ok",
+      `Se sumó la mercadería a ${sectorNombre}: ${textoProductos(Object.keys(productos).length)}.` +
+        (contando ? " Estás contando ese sector: contá también lo que llegó." : ""),
+    );
+    resetSnapshotGuardado();
+    getInventarioDetalle().then(guardarStockVisto).catch(console.error);
+
+    // Lo que habia antes cambio: que el aviso de "antes habia" lo tenga en cuenta.
+    if (String(sectorRenderizado) === String(sectorId)) pedirStockAnterior(appState.sector);
+  }
+
   // Mientras se escribe (buscador o cantidad) el pie fijo se oculta en el celu para que
   // el teclado no tape los productos. Vuelve al salir del campo.
   function configurarModoEscritura() {
@@ -1540,6 +1585,12 @@ export function initStockApp() {
 
   configurarBuscador();
   configurarConsultaStock();
+  configurarMercaderia({
+    dialogoPregunta,
+    obtenerDatos: datosParaMercaderia,
+    antesDeSumar: enviarPendientesDelSector,
+    alSumar: avisarMercaderiaSumada,
+  });
   configurarModoEscritura();
   configurarAccesoSupervisor();
 

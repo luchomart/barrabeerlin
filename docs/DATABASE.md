@@ -158,3 +158,15 @@ Revisado con una consulta de solo lectura a `pg_proc`, `pg_policies` y permisos.
   `authenticated`, exige `is_supervisor()`. Solo cambia esa columna.
 - La app anda antes y despues de aplicarlo: sin la columna, todos se cuentan siempre.
 - Probado en PGlite imitando roles y esquema: 13 casos OK (incluye permisos y rollback).
+
+## Llego mercaderia (v0.11.0, SIN APLICAR)
+
+`docs/sql/mercaderia-v0.11.0.sql`:
+
+- Tabla `ingresos_stock` (ingreso_id, producto_id, sector_id, cantidad, empleado, fecha). Solo la lee el supervisor;
+  nadie la escribe directo.
+- RPC `sumar_stock(ingreso_id, sector_id, empleado, productos)`: `SECURITY DEFINER`, ejecutable por `anon` y
+  `authenticated` (los empleados no inician sesion). Solo suma a `inventario.cantidad` en un sector y anota el
+  ingreso. El mismo `ingreso_id` no suma dos veces.
+- No cambia `ultima_actualizacion` ni `empleado` de `inventario`: recibir no es contar.
+- Probado en PGlite imitando roles y esquema: 22 casos OK (incluye permisos y rollback).

@@ -1097,6 +1097,100 @@ test("stock smoke: lo que no se cuenta siempre conserva su stock si queda vacio"
   ]);
 });
 
+async function abrirMercaderia(page, { sector = "Camara" } = {}) {
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.click("#btn-mercaderia");
+  await expect(page.locator("#mercaderia-empleado")).toHaveValue("Karen");
+  await page.selectOption("#mercaderia-sector", { label: sector });
+}
+
+test("stock smoke: Llego mercaderia suma solo lo cargado", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await abrirMercaderia(page);
+
+  const filas = page.locator("#mercaderia-productos .producto-fila:visible");
+  await expect(filas).toHaveCount(0);
+  await page.click("#btn-sumar-mercaderia");
+  await expect(page.locator("#mercaderia-aviso")).toContainText("Cargá cuánto llegó");
+
+  await page.fill("#buscar-mercaderia", "coca");
+  await expect(filas).toHaveCount(1);
+  await page.locator('#mercaderia-productos input[data-id="201"]').fill("24");
+  // Lo cargado sigue a la vista al buscar otro.
+  await page.fill("#buscar-mercaderia", "jameson");
+  await expect(filas).toHaveCount(2);
+  await page.locator('#mercaderia-productos input[data-id="306"]').fill("2");
+
+  await page.click("#btn-sumar-mercaderia");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("Coca Cola: +24");
+  await responder(page, "sumar");
+  await expect(page.locator("#dialogo-mercaderia")).toBeHidden();
+  await expect(page.locator("#aviso-stock")).toContainText("Se sumó la mercadería a Camara: 2 productos.");
+
+  const ingresos = await page.evaluate(() => [...globalThis.__mockIngresos.values()]);
+  expect(ingresos).toHaveLength(1);
+  expect(ingresos[0]).toMatchObject({ sector_id: "1", empleado: "Karen", productos: { 201: 24, 306: 2 } });
+  expect(ingresos[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  // No guarda un conteo: el resto del sector no cambia.
+  expect(await page.evaluate(() => globalThis.__mockUltimoGuardado)).toBeUndefined();
+  expect(await page.evaluate(() => localStorage.getItem("stock-ingreso"))).toBeNull();
+});
+
+test("stock smoke: si se corta la señal al sumar, reintentar no suma dos veces", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await abrirMercaderia(page);
+  await page.fill("#buscar-mercaderia", "coca");
+  await page.locator('#mercaderia-productos input[data-id="201"]').fill("24");
+  await page.evaluate(() => {
+    globalThis.__mockCorteAlSumar = true;
+  });
+  await page.click("#btn-sumar-mercaderia");
+  await responder(page, "sumar");
+
+  const panel = page.locator("#mercaderia-sin-confirmar");
+  await expect(panel).toContainText("no sabemos si se llegó a sumar");
+  await expect(page.locator("#btn-sumar-mercaderia")).toBeHidden();
+
+  // Cerrar y volver a abrir no lo pierde ni deja cargarlo de nuevo.
+  await page.click("#btn-cerrar-mercaderia");
+  await page.click("#btn-mercaderia");
+  await expect(panel).toContainText("Coca Cola: +24");
+  await expect(page.locator("#mercaderia-formulario")).toBeHidden();
+
+  await page.evaluate(() => {
+    globalThis.__mockCorteAlSumar = false;
+  });
+  await panel.locator('[data-accion="reintentar-ingreso"]').click();
+  await expect(page.locator("#aviso-stock")).toContainText("Se sumó la mercadería a Camara: 1 producto.");
+  expect(await page.evaluate(() => globalThis.__mockIngresos.size)).toBe(1);
+});
+
+test("stock smoke: la mercaderia espera a que salga un conteo pendiente y cuida los barriles", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await abrirMercaderia(page, { sector: "Estantes Barra" });
+  await page.fill("#buscar-mercaderia", "red ipa");
+  await page.locator('#mercaderia-productos input[data-id="108"]').fill("1");
+  await page.click("#btn-sumar-mercaderia");
+  await expect(page.locator("#mercaderia-aviso")).toContainText("Los barriles se cuentan en Cámara");
+
+  await page.selectOption("#mercaderia-sector", { label: "Camara" });
+  await page.evaluate(() => {
+    globalThis.__mockSinRed = true;
+    localStorage.setItem(
+      "stock-pendientes",
+      JSON.stringify([{ id: "a", sector_id: "1", sector_nombre: "Camara", registros: [], creado: new Date().toISOString() }]),
+    );
+  });
+  await page.click("#btn-sumar-mercaderia");
+  await responder(page, "sumar");
+  await expect(page.locator("#mercaderia-aviso")).toContainText("Hay un conteo de Camara sin enviar");
+  expect(await page.evaluate(() => globalThis.__mockIngresos)).toBeUndefined();
+  await expect(page.locator('#mercaderia-productos input[data-id="108"]')).toHaveValue("1");
+});
+
 test("stock smoke: un conteo vacio pide confirmacion aparte", async ({ page }) => {
   await mockAppServices(page);
   await page.goto("/");

@@ -11,12 +11,14 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   y emergencia: `docs/SIN_INTERNET.md`. Tests: 130 unitarios + 45 smoke OK, y probada en Chromium con Supabase real
   en solo lectura. Falta: probarla en el Moto G9 y en un iPhone, y publicarla como v0.9.0 (cambiar
   `APP_VERSION` y correr `npm run sw`).
-- **Problema visto el 2026-12-29:** llego mercaderia, cargaron solo ese producto en Camara y guardaron: los otros
-  101 quedaron en 0 (desde v0.8.0 lo vacio vale 0). Falta un "Llego mercaderia" que sume sin tocar el resto (sin aprobar).
+- **"Llegó mercadería", hecho en `dev`, sin publicar.** Nace de un caso real del 2026-12-29: cargaron solo lo que
+  llego a Camara y los otros 101 productos quedaron en 0. SQL **pendiente de aplicar**:
+  `docs/sql/mercaderia-v0.11.0.sql` (probado en PGlite, 22 casos). Limite conocido: un conteo hecho sin internet en
+  OTRO celular antes del ingreso, y enviado despues, lo pisa. Falta mostrar los ingresos en encargados (etapa 3).
 - **Productos que no hace falta contar siempre, hecho en `dev`, sin publicar.** El encargado marca categorias o
-  productos (vinos, champagnes); vacios conservan su stock. Tests: 132 unitarios + 46 smoke OK.
+  productos (vinos, champagnes); vacios conservan su stock. Tests (todo junto): 134 unitarios + 49 smoke OK.
   SQL **pendiente de aplicar**: `docs/sql/contar-siempre-v0.10.0.sql` (probado en PGlite, 13 casos).
-  Orden: 1) SQL, 2) publicar, 3) que todos los celus tengan la version nueva, 4) recien ahi marcar productos
+  Orden: 1) los dos SQL, 2) publicar, 3) que todos los celus tengan la version nueva, 4) recien ahi marcar productos
   (un celu con la version vieja los guardaria en 0).
 - **Proximo paso:** recargar la pagina en todos los celus (una pestaña vieja sigue guardando como antes) y
   ver como les va a los chicos un par de noches. Despues, etapa 2. Sin probar: Samsung, iPhone y señal mala real.

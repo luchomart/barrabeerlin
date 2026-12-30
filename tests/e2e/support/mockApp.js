@@ -244,6 +244,20 @@ function buildInventarioServiceMock(options = {}) {
       return [];
     }
 
+    // __mockCorteAlSumar: Supabase lo suma pero la respuesta no llega (mala señal).
+    export async function sumarStock(ingreso) {
+      fallarSiSinRed();
+
+      const sumados = (globalThis.__mockIngresos ??= new Map());
+      const status = sumados.has(ingreso.id) ? "repetido" : "sumado";
+
+      sumados.set(ingreso.id, ingreso);
+
+      if (globalThis.__mockCorteAlSumar) throw new Error("Failed to fetch: sin respuesta");
+
+      return { status };
+    }
+
     export async function getInventarioTotal() {
       return inventarioTotal;
     }

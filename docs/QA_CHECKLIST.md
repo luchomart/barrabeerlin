@@ -31,6 +31,9 @@ Usar esta lista corta antes de publicar cambios a produccion.
     buscador, el panel arranca con ese texto. `Cerrar` o tocar afuera lo cierran. Con modo avion:
     "No se pudo consultar el stock" y `Reintentar`.
 
+12. `Llegó mercadería`: elegir sector, buscar un producto, cargar cuantos llegaron y `Sumar al stock`. En
+    encargados el total subio esa cantidad y los demas productos del sector no cambiaron.
+
 ## Sin internet (en el celular)
 
 1. Elegir empleado + sector, cambiar una cantidad y cerrar Chrome desde las apps recientes. Al volver

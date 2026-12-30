@@ -309,6 +309,26 @@ export async function guardarInventario(registros) {
   if (error) throw error;
 }
 
+// Suma mercaderia a un sector. El mismo ingreso.id enviado dos veces se suma una sola.
+export async function sumarStock({ id, sector_id: sectorId, empleado, productos }) {
+  const { data, error } = await conLimite(
+    db.rpc("sumar_stock", {
+      ingreso_id: id,
+      sector_id: Number(sectorId),
+      empleado,
+      productos,
+    }),
+  );
+
+  if (error) {
+    throw esRpcNoDisponible(error)
+      ? new Error("Esta función todavía no está activada. Avisale al encargado.")
+      : error;
+  }
+
+  return data;
+}
+
 export async function getInventarioTotal() {
   const { data, error } = await conLimite(
     db.from("inventario").select("producto_id, cantidad"),

@@ -518,7 +518,8 @@ header p {
 }
 
 #buscar-producto,
-#buscar-consulta {
+#buscar-consulta,
+#buscar-mercaderia {
   width: 100%;
   min-height: 46px;
   padding: 0 14px 0 40px;
@@ -535,13 +536,15 @@ header p {
 }
 
 #buscar-producto::placeholder,
-#buscar-consulta::placeholder {
+#buscar-consulta::placeholder,
+#buscar-mercaderia::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
 
 #buscar-producto:focus,
-#buscar-consulta:focus {
+#buscar-consulta:focus,
+#buscar-mercaderia:focus {
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--green-bg);
   background: var(--bg-overlay);
@@ -694,6 +697,48 @@ header p {
 /* =====================================================
    FILAS DE PRODUCTOS
 ===================================================== */
+
+.btn-mercaderia {
+  grid-column: 1 / -1;
+}
+
+.mercaderia-formulario,
+#mercaderia-sin-confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: 0;
+}
+
+.mercaderia-formulario[hidden],
+#mercaderia-sin-confirmar[hidden],
+#mercaderia-productos .producto-fila[hidden] {
+  display: none;
+}
+
+.mercaderia-config {
+  padding: 0;
+  border: 0;
+}
+
+.btn-sumar {
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--green);
+  color: #06130c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-sumar[hidden] {
+  display: none;
+}
+
+.btn-sumar:disabled {
+  opacity: 0.6;
+}
 
 .nota-opcionales {
   margin: 20px 0 10px;
