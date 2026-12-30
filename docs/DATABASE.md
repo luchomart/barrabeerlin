@@ -148,7 +148,7 @@ Revisado con una consulta de solo lectura a `pg_proc`, `pg_policies` y permisos.
 - Aplicado por Luciano el 2026-11-22. Verificacion: `inventario_numeric`, `snapshots_numeric`,
   `columna_ok`, `rpcs_sin_anon` y `snapshot_sigue_para_anon` en true; `productos_con_decimales = 0`.
 
-## Productos que no se cuentan siempre (v0.10.0, SIN APLICAR)
+## Productos que no se cuentan siempre (v0.10.0, aplicado 2026-12-30)
 
 `docs/sql/contar-siempre-v0.10.0.sql`:
 
@@ -159,7 +159,7 @@ Revisado con una consulta de solo lectura a `pg_proc`, `pg_policies` y permisos.
 - La app anda antes y despues de aplicarlo: sin la columna, todos se cuentan siempre.
 - Probado en PGlite imitando roles y esquema: 13 casos OK (incluye permisos y rollback).
 
-## Llego mercaderia (v0.11.0, SIN APLICAR)
+## Llego mercaderia (v0.11.0, aplicado 2026-12-30)
 
 `docs/sql/mercaderia-v0.11.0.sql`:
 

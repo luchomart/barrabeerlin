@@ -13,13 +13,13 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   mercaderia), con datos simulados. Falta: probarla en un iPhone y publicarla como v0.9.0 (cambiar
   `APP_VERSION` y correr `npm run sw`).
 - **"Llegó mercadería", hecho en `dev`, sin publicar.** Nace de un caso real del 2026-12-29: cargaron solo lo que
-  llego a Camara y los otros 101 productos quedaron en 0. SQL **pendiente de aplicar**:
+  llego a Camara y los otros 101 productos quedaron en 0. SQL aplicado por Luciano el 2026-12-30:
   `docs/sql/mercaderia-v0.11.0.sql` (probado en PGlite, 22 casos). Limite conocido: un conteo hecho sin internet en
   OTRO celular antes del ingreso, y enviado despues, lo pisa. Falta mostrar los ingresos en encargados (etapa 3).
 - **Productos que no hace falta contar siempre, hecho en `dev`, sin publicar.** El encargado marca categorias o
   productos (vinos, champagnes); vacios conservan su stock. Tests (todo junto): 134 unitarios + 49 smoke OK.
-  SQL **pendiente de aplicar**: `docs/sql/contar-siempre-v0.10.0.sql` (probado en PGlite, 13 casos).
-  Orden: 1) los dos SQL, 2) publicar, 3) que todos los celus tengan la version nueva, 4) recien ahi marcar productos
+  SQL aplicado por Luciano el 2026-12-30: `docs/sql/contar-siempre-v0.10.0.sql` (probado en PGlite, 13 casos).
+  Orden: 1) los dos SQL (hecho), 2) publicar, 3) que todos los celus tengan la version nueva, 4) recien ahi marcar productos
   (un celu con la version vieja los guardaria en 0).
 - **Proximo paso:** recargar la pagina en todos los celus (una pestaña vieja sigue guardando como antes) y
   ver como les va a los chicos un par de noches. Despues, etapa 2. Sin probar: Samsung, iPhone y señal mala real.

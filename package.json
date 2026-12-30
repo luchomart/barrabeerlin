@@ -9,6 +9,7 @@
     "test:smoke": "playwright test",
     "test:smoke:stable": "playwright test --workers=1",
     "sw": "node scripts/generar-sw.mjs",
+    "sql": "node scripts/generar-sql-html.mjs",
     "test:all": "npm test && npm run test:smoke"
   },
   "engines": {

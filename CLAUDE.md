@@ -17,7 +17,9 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 - Trabajar en `dev` (push permitido). Nunca push/merge a `main` sin pedido explícito: GitHub Pages publica `main` en beerlin.online.
 - Supabase de producción: no ejecutar SQL ni cambiar datos/políticas/Auth sin pedido explícito.
   **Todo cambio en Supabase se le pasa a Luciano como SQL listo para pegar en el SQL Editor**
-  (completo, con verificación y rollback), y se versiona en `docs/sql/`.
+  (completo, con verificación y rollback). Va en `docs/sql/pendientes/`: no pegarlo en el chat.
+  Correr `npm run sql` y abrirle `docs/sql/pendientes/pegar.html` (botón «Copiar» por archivo; lo que tiene que dar sale
+  del comentario `-- Verificacion:`). Cuando confirma, se mueve a `docs/sql/`, se actualizan las menciones y se regenera.
 - Estado real de Supabase: ver la sección "Estado real" de `docs/DATABASE.md` (revisado 2026-11-16).
 - El repo es **público**: nada de secretos ni datos personales. Solo la clave `anon` va en el frontend.
 - Proyecto independiente de `distribuidora/`: no mezclar código ni arquitectura.
