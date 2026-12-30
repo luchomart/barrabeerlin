@@ -4,10 +4,9 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 
 ## Donde quedamos (2026-12-30)
 
-- **En `dev`, sin publicar: encargados con pestañas, y vista de PC en encargados y en el conteo.** Sin SQL. Pedido
-  de Luciano: en la PC se veia como en el celu y habia que scrollear mucho. Lo miro en la PC y le gusto. En el
-  conteo es solo CSS desde 900 px.
-- **En `dev`, sin publicar: pasada de diseño con `impeccable` (2026-12-30).** Sin SQL. Cinco cambios:
+- **v0.12.0 publicada en `main` (beerlin.online) el 2026-12-30.** Sin SQL. Junta encargados con pestañas, la vista de PC
+  (encargados y conteo) y la pasada de diseño de abajo.
+- **Pasada de diseño con `impeccable`, cinco cambios:**
   1. La categoria muestra "3 de 8" y dice "Completa" solo con todo cargado (antes "Revisada" con solo abrirla).
      "El resto está en 0" completa lo vacio y pregunta en el momento por lo que antes tenia stock.
   2. "¿Hay en stock?" dice "Sin contar" para lo que nunca se conto.
@@ -18,12 +17,12 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   salio que el buscador de encargados suba al escribir (el teclado tapaba todos los resultados).
   De paso, dos fallas viejas de tiempos: salir enseguida de una cantidad volvia a meter el foco (y ocultaba Guardar), y
   una pregunta abierta justo al cerrarse otra quedaba sin responder.
-- **Al retomar:** publicar como v0.12.0 cuando lo pida, y avisarles a los chicos de "El resto está en 0" y de que
+- **Al retomar:** etapa 3 (panel de encargados). Antes, avisarles a los chicos de "El resto está en 0" y de que
   "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
   La etapa 3 entra como una pestaña mas.
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
-- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.11.0; 2) recien ahi marcar
+- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.12.0 (sirve desde v0.11.0); 2) recien ahi marcar
   vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Despues, etapa 3 (panel de encargados),
   que ahora tambien muestra los ingresos (`ingresos_stock`: que llego, cuando y quien lo cargo).
 - **Camara:** se guardo de nuevo el 2026-12-30 a las 00:42 y quedo con 46 productos con stock (verificado en solo
