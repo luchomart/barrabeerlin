@@ -1,4 +1,5 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+// Dentro del proyecto y con version fija: la app abre sin internet y no depende de otra pagina.
+import { createClient } from "../vendor/supabase.js";
 
 import { SUPABASE_KEY, SUPABASE_URL } from "../config.js";
 

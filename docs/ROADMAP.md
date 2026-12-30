@@ -7,6 +7,14 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 - **v0.8.0 publicada en `main` (beerlin.online) el 2026-12-29 (etapa 1):** contar siempre desde 0, avisos
   para no olvidarse de guardar, "Corregir" y "¿Hay en stock?" sin cantidades. Ver CHANGELOG. Sin SQL nuevo.
   Tests: 122 unitarios + 39 smoke OK. Probada en el Moto G9 por adb con datos simulados.
+- **Etapa 2 (usar la app sin internet) hecha en `dev`, sin publicar.** Sin SQL. Como funciona, actualizaciones
+  y emergencia: `docs/SIN_INTERNET.md`. Tests: 130 unitarios + 45 smoke OK, y probada en Chromium con Supabase real
+  en solo lectura. Falta: probarla en el Moto G9 y en un iPhone, y publicarla como v0.9.0 (cambiar
+  `APP_VERSION` y correr `npm run sw`).
+- **Problema visto el 2026-12-29:** llego mercaderia, cargaron solo ese producto en Camara y guardaron: los otros
+  101 quedaron en 0 (desde v0.8.0 lo vacio vale 0). Falta un "Llego mercaderia" que sume sin tocar el resto (sin aprobar).
+- Pedido de Luciano, aprobado el 2026-12-29: que el encargado elija productos que no hace falta
+  contar siempre (vinos, champagnes) y que conserven su stock en vez de quedar en 0. Lleva SQL.
 - **Proximo paso:** recargar la pagina en todos los celus (una pestaña vieja sigue guardando como antes) y
   ver como les va a los chicos un par de noches. Despues, etapa 2. Sin probar: Samsung, iPhone y señal mala real.
 - Plan aprobado, con el detalle en `docs/PLAN_CONTEO.md` (cada etapa se prueba antes de seguir):

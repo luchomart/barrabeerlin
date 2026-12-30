@@ -4,10 +4,13 @@
 // - Pendientes: si "Guardar" falla por falta de conexion, el conteo queda en una
 //   cola local y se reenvia cuando vuelve internet.
 // - Empleados: copia de la ultima lista cargada, por si falla la carga.
+// - Catalogo y stock visto: ultima copia que bajo este celular, para contar sin internet.
 
 const CLAVE_BORRADORES = "stock-borradores";
 const CLAVE_PENDIENTES = "stock-pendientes";
 const CLAVE_EMPLEADOS = "stock-empleados";
+const CLAVE_CATALOGO = "stock-catalogo";
+const CLAVE_STOCK_VISTO = "stock-visto";
 
 // Version 2 (v0.8.0): se cuenta desde 0. Los borradores anteriores solo guardaban lo que se
 // habia cambiado sobre el stock viejo: usarlos ahora dejaria en 0 todo lo demas, se descartan.
@@ -197,6 +200,69 @@ export function leerEmpleadosCache(storage = almacenPorDefecto()) {
   return Array.isArray(empleados) ? empleados.filter((e) => e?.nombre) : [];
 }
 
+// ---------- Copia del catalogo ----------
+
+export function guardarCatalogoCache(
+  { sectores, productos, categorias } = {},
+  storage = almacenPorDefecto(),
+) {
+  // Una lista vacia no sirve para contar: no pisa una copia buena.
+  if (![sectores, productos, categorias].every((lista) => Array.isArray(lista) && lista.length)) {
+    return false;
+  }
+
+  return escribir(
+    CLAVE_CATALOGO,
+    { fecha: new Date().toISOString(), sectores, productos, categorias },
+    storage,
+  );
+}
+
+export function leerCatalogoCache(storage = almacenPorDefecto()) {
+  const copia = leer(CLAVE_CATALOGO, storage);
+
+  return [copia?.sectores, copia?.productos, copia?.categorias].every(
+    (lista) => Array.isArray(lista) && lista.length,
+  )
+    ? copia
+    : null;
+}
+
+// ---------- Ultimo stock que vio este celular ----------
+
+function leerTodoElStockVisto(storage) {
+  const visto = leer(CLAVE_STOCK_VISTO, storage);
+
+  return visto && typeof visto === "object" && !Array.isArray(visto) ? visto : {};
+}
+
+// filas: las de `inventario`, de un sector o de varios. Reemplaza cada sector que aparece.
+export function guardarStockVisto(filas, storage = almacenPorDefecto()) {
+  if (!Array.isArray(filas) || !filas.length) return false;
+
+  const fecha = new Date().toISOString();
+  const nuevos = {};
+
+  filas.forEach((fila) => {
+    if (!fila?.sector_id || !fila.producto_id) return;
+
+    const sector = (nuevos[String(fila.sector_id)] ??= { fecha, cantidades: {} });
+
+    sector.cantidades[String(fila.producto_id)] = Number(fila.cantidad) || 0;
+  });
+
+  return escribir(CLAVE_STOCK_VISTO, { ...leerTodoElStockVisto(storage), ...nuevos }, storage);
+}
+
+// { fecha, cantidades: Map producto -> cantidad } o null.
+export function leerStockVisto(sectorId, storage = almacenPorDefecto()) {
+  const sector = leerTodoElStockVisto(storage)[String(sectorId)];
+
+  return sector?.cantidades && typeof sector.cantidades === "object"
+    ? { fecha: sector.fecha, cantidades: new Map(Object.entries(sector.cantidades)) }
+    : null;
+}
+
 // ---------- Reglas ----------
 
 // Supabase no lanza excepciones de red: devuelve un error con el mensaje del fetch
@@ -210,6 +276,31 @@ export function esErrorDeRed(error, online = globalThis.navigator?.onLine) {
   return /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(
     mensaje,
   );
+}
+
+// El conteo tiene algo que la base no acepta: reintentar tal cual no lo arregla.
+// Cualquier otra cosa (Supabase caido, sesion vencida) puede pasar sola: se reintenta.
+function esErrorDeDatos(error) {
+  return (
+    /^2[23]/.test(String(error?.code || "")) ||
+    /violates .*constraint/i.test(String(error?.message || ""))
+  );
+}
+
+// Contando sin internet pueden haber borrado un producto: se envia el resto del conteo.
+export async function guardarSinBorrados(registros, guardarInventario, getProductos) {
+  try {
+    await guardarInventario(registros);
+  } catch (error) {
+    if (!getProductos || !esErrorDeDatos(error) || esErrorDeRed(error)) throw error;
+
+    const existentes = new Set((await getProductos()).map(({ id }) => String(id)));
+    const vigentes = registros.filter(({ producto_id: id }) => existentes.has(String(id)));
+
+    if (!vigentes.length || vigentes.length === registros.length) throw error;
+
+    await guardarInventario(vigentes);
+  }
 }
 
 // true si el sector ya tiene un conteo guardado despues de `creado`.
@@ -230,6 +321,7 @@ export function hayConteoMasNuevo(filasSector = [], creado) {
 export async function enviarPendientes({
   getInventarioSector,
   guardarInventario,
+  getProductos,
   storage = almacenPorDefecto(),
 } = {}) {
   const resultado = { enviados: [], descartados: [], fallidos: [], error: null };
@@ -241,7 +333,7 @@ export async function enviarPendientes({
       if (hayConteoMasNuevo(filas, pendiente.creado)) {
         resultado.descartados.push(pendiente);
       } else {
-        await guardarInventario(pendiente.registros);
+        await guardarSinBorrados(pendiente.registros, guardarInventario, getProductos);
         resultado.enviados.push(pendiente);
       }
 
@@ -253,8 +345,13 @@ export async function enviarPendientes({
         break;
       }
 
-      // Otro error (ej. borraron un producto del conteo): reintentar no lo arregla,
-      // asi que sale de la cola para no trabar a los demas y se avisa.
+      // Supabase con problemas: queda en la cola y se sigue con los demas.
+      if (!esErrorDeDatos(error)) {
+        resultado.error = error;
+        continue;
+      }
+
+      // Reintentar no lo arregla: sale de la cola para no molestar siempre y se avisa.
       quitarPendiente(pendiente.id, storage);
       resultado.fallidos.push({ ...pendiente, motivo: error?.message || String(error) });
     }

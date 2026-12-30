@@ -1,0 +1,4 @@
+# sw.js verifica cada archivo byte a byte: los fines de linea no pueden cambiar.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary

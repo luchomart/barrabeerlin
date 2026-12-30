@@ -506,7 +506,7 @@ export function renderConsultaStock(
   if (estado === "error") {
     elemento.innerHTML = `
       <div class="error-carga">
-        <span>No se pudo consultar el stock. Revisá la conexión.</span>
+        <span>No se pudo consultar el stock. Necesita internet: revisá la conexión.</span>
         <button type="button" data-accion="reintentar-consulta" class="btn-texto">Reintentar</button>
       </div>
     `;
@@ -573,7 +573,7 @@ export function renderErrorCarga(elemento, texto) {
   elemento.innerHTML = `
     <div class="error-carga" role="alert">
       <strong>${escapeHtml(texto)}</strong>
-      <p>Revisá la conexión del celular y volvé a intentar.</p>
+      <p>Revisá la conexión del celular y volvé a intentar. La primera vez hace falta internet.</p>
       <button type="button" id="btn-reintentar-carga">Reintentar</button>
     </div>
   `;

@@ -134,7 +134,13 @@ function buildCatalogoServiceMock(options = {}) {
     };
     const catalogo = globalThis.__mockCatalogo;
 
+    function fallarSiSinRed() {
+      if (globalThis.__mockSinRed) throw { message: "TypeError: Failed to fetch" };
+    }
+
     export async function getSectores() {
+      fallarSiSinRed();
+
       if (${JSON.stringify(failSectores)}) {
         throw new Error("mock getSectores error");
       }
@@ -143,6 +149,8 @@ function buildCatalogoServiceMock(options = {}) {
     }
 
     export async function getProductos() {
+      fallarSiSinRed();
+
       if (${JSON.stringify(failProductos)}) {
         throw new Error("mock getProductos error");
       }
@@ -151,6 +159,8 @@ function buildCatalogoServiceMock(options = {}) {
     }
 
     export async function getCategorias() {
+      fallarSiSinRed();
+
       if (${JSON.stringify(failCategorias)}) {
         throw new Error("mock getCategorias error");
       }
@@ -159,6 +169,8 @@ function buildCatalogoServiceMock(options = {}) {
     }
 
     export async function getEmpleados() {
+      fallarSiSinRed();
+
       if (${JSON.stringify(failEmpleados)}) {
         throw new Error("mock getEmpleados error");
       }

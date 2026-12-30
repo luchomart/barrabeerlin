@@ -18,7 +18,7 @@ function aceptarDialogos(page) {
 async function guardarConteo(page) {
   await page.click("#btn-guardar");
 
-  const guardarIgual = page.locator('#dialogo-pregunta [data-accion="guardar-igual"]');
+  const guardarIgual = page.locator('#dialogo-pregunta[open] [data-accion="guardar-igual"]');
 
   await expect(
     guardarIgual.or(page.locator("#comprobante-conteo:not([hidden])")).first(),
@@ -1053,6 +1053,24 @@ test("stock smoke: un conteo vacio pide confirmacion aparte", async ({ page }) =
   await expect(page.locator("#dialogo-pregunta li")).toHaveText(["Red Ipa (2)", "Coca Cola (6)"]);
 });
 
+test("stock smoke: sin conexion compara con lo ultimo que vio el celular", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.waitForFunction(() => localStorage.getItem("stock-visto"));
+  await page.evaluate(() => {
+    globalThis.__mockSinRed = true;
+  });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await page.fill("#buscar-producto", "red ipa");
+  await page.locator('input[data-id="108"]').fill("3");
+  await page.click("#btn-guardar");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("lo último que vio este celular (hoy");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("IPA (4)");
+  await responder(page, "guardar-igual");
+  await expect(page.locator("#comprobante-conteo")).toContainText("quedó guardado en este celular");
+});
+
 test("stock smoke: sin conexion no compara, lo dice y deja guardar", async ({ page }) => {
   await mockAppServices(page);
   await page.goto("/");
@@ -1063,6 +1081,8 @@ test("stock smoke: sin conexion no compara, lo dice y deja guardar", async ({ pa
   await page.selectOption("#select-sector", { label: "Camara" });
   await page.fill("#buscar-producto", "red ipa");
   await page.locator('input[data-id="108"]').fill("3");
+  // Un celular que nunca vio el stock de este sector.
+  await page.evaluate(() => localStorage.removeItem("stock-visto"));
   await page.click("#btn-guardar");
   await expect(page.locator("#dialogo-pregunta")).toContainText("no se puede comparar");
   await responder(page, "guardar-igual");

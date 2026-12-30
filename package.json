@@ -8,6 +8,7 @@
     "test:coverage": "vitest run --coverage",
     "test:smoke": "playwright test",
     "test:smoke:stable": "playwright test --workers=1",
+    "sw": "node scripts/generar-sw.mjs",
     "test:all": "npm test && npm run test:smoke"
   },
   "engines": {

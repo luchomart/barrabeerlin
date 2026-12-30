@@ -8,6 +8,7 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 
 ## Stack y comandos
 - HTML + CSS + JS vanilla, Supabase (`supabase-js`), GitHub Pages. Tests: Vitest + jsdom + Playwright.
+- **Despues de tocar cualquier archivo de la app (html, css, js, fonts, icons): `npm run sw`** y commitear `sw.js`. Ver `docs/SIN_INTERNET.md`.
 - `npm ci` · `npm test` (unitarios) · smoke en Linux: `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium npm run test:smoke`.
 - Probar SQL nuevo antes de pasarlo: PGlite (`npm i @electric-sql/pglite` en una carpeta temporal) imitando
   roles `anon`/`authenticated` y el esquema real. En esta PC no hay Postgres ni Docker.
