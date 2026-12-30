@@ -4,7 +4,10 @@ import {
   getProductos,
 } from "../../services/catalogoService.js";
 
-import { getSupervisorInventarioConSectores } from "../../services/inventarioService.js";
+import {
+  getInventarioDetalle,
+  getSupervisorInventarioConSectores,
+} from "../../services/inventarioService.js";
 
 import { formatearCantidad, redondearCantidad } from "../../utils/format.js";
 
@@ -13,6 +16,7 @@ import {
   agregarEmpleado,
   agregarProducto,
   cambiarAvisoSinStock,
+  cambiarContarSiempre,
   cambiarDecimales,
   eliminarCategoria,
   eliminarEmpleado,
@@ -43,6 +47,18 @@ export function construirStockPorProducto(inventario = []) {
 
     acumulado[id].unidades = redondearCantidad(acumulado[id].unidades + cantidad);
     acumulado[id].sectores += 1;
+
+    return acumulado;
+  }, {});
+}
+
+// Fecha del ultimo conteo de cada producto, en cualquier sector.
+export function construirUltimoConteo(inventario = []) {
+  return (Array.isArray(inventario) ? inventario : []).reduce((acumulado, fila) => {
+    const id = String(fila?.producto_id ?? "");
+    const fecha = fila?.ultima_actualizacion;
+
+    if (id && fecha && !(Date.parse(fecha) <= Date.parse(acumulado[id]))) acumulado[id] = fecha;
 
     return acumulado;
   }, {});
@@ -104,12 +120,19 @@ export function initAdminPanel({ section, contenido, button } = {}) {
       },
     );
 
+    // Solo informativo: si falla, no se muestran las fechas.
+    const conteoPromesa = getInventarioDetalle().then(construirUltimoConteo, (error) => {
+      console.error(error);
+      return {};
+    });
+
     try {
-      const [empleados, categorias, productos, stockPorProducto] = await Promise.all([
+      const [empleados, categorias, productos, stockPorProducto, ultimoConteo] = await Promise.all([
         getEmpleados(),
         getCategorias(),
         getProductos(),
         stockPromesa,
+        conteoPromesa,
       ]);
 
       if (numeroCarga !== ultimaCarga) return cargaActual;
@@ -120,6 +143,7 @@ export function initAdminPanel({ section, contenido, button } = {}) {
         categorias,
         productos,
         stockPorProducto: stockPorProducto || {},
+        ultimoConteo,
       };
       renderAdminPanel(contenido, datos);
       return true;
@@ -219,6 +243,23 @@ export function initAdminPanel({ section, contenido, button } = {}) {
       return;
     }
 
+    if (form.dataset.form === "no-contar") {
+      const opcion = form.elements.producto_ids.selectedOptions[0];
+
+      if (!opcion?.value) {
+        renderAdminMensaje(contenido, { tipo: "error", texto: "Elegí una categoría o un producto." });
+        return;
+      }
+
+      const nombreElegido = opcion.dataset.nombre;
+
+      await ejecutar(
+        () => cambiarContarSiempre(opcion.value.split(","), false),
+        `"${nombreElegido}" ya no hace falta contarlo siempre: si queda vacío, conserva su stock.`,
+      );
+      return;
+    }
+
     if (form.dataset.form === "decimales") {
       const productoId = formData.get("producto_id");
       const producto = (datos?.productos || []).find(
@@ -300,10 +341,24 @@ export function initAdminPanel({ section, contenido, button } = {}) {
       return;
     }
 
+    if (accion === "volver-a-contar") {
+      const confirmar = confirm(
+        `¿Volver a contar siempre "${nombre}"?\n\nDesde el próximo conteo, lo que quede vacío se guarda en 0.`,
+      );
+
+      if (!confirmar) return;
+
+      await ejecutar(
+        () => cambiarContarSiempre(boton.dataset.ids.split(","), true),
+        `"${nombre}" vuelve a contarse siempre.`,
+      );
+      return;
+    }
+
     if (accion === "quitar-decimales") {
       const confirmar = confirm(
         `¿Contar "${nombre}" solo en enteros?\n\n` +
-          "Si hoy tiene stock con decimales, al guardar el próximo conteo se recorta (2,5 pasa a 2).",
+          "El stock de hoy no cambia: queda como está hasta el próximo conteo de cada sector.",
       );
 
       if (!confirmar) return;

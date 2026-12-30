@@ -112,7 +112,7 @@ Revisado con una consulta de solo lectura a `pg_proc`, `pg_policies` y permisos.
 - Aplicado por Luciano el 2026-11-17; la consulta de verificacion dio `sin_anon = true`.
 - La prueba en produccion movio a Vinos los 4 productos sin categoria (duplicados: 19, 32, 33, 34).
   Se revirtio con `docs/sql/revertir-prueba-mover-2026-11-17.sql` (verificado: los 4 con
-  `categoria_id` y `orden` en null). Siguen siendo los unicos productos sin categoria.
+  `categoria_id` y `orden` en null). Al 2026-12-29 ya no existen y ningun producto queda sin categoria.
 
 ## Productos sin aviso de stock en 0 (v0.4.3, aplicado 2026-11-17)
 
@@ -147,3 +147,26 @@ Revisado con una consulta de solo lectura a `pg_proc`, `pg_policies` y permisos.
 - Probado en PGlite imitando roles y esquema: 17 casos OK (incluye permisos y el rollback).
 - Aplicado por Luciano el 2026-11-22. Verificacion: `inventario_numeric`, `snapshots_numeric`,
   `columna_ok`, `rpcs_sin_anon` y `snapshot_sigue_para_anon` en true; `productos_con_decimales = 0`.
+
+## Productos que no se cuentan siempre (v0.10.0, aplicado 2026-12-30)
+
+`docs/sql/contar-siempre-v0.10.0.sql`:
+
+- Columna `productos.contar_siempre` (boolean, default true). En false, si el producto queda vacio al contar no se
+  envia y conserva su stock.
+- RPC `admin_contar_siempre(producto_ids, contar)`, para uno o varios productos: `SECURITY DEFINER`, solo
+  `authenticated`, exige `is_supervisor()`. Solo cambia esa columna.
+- La app anda antes y despues de aplicarlo: sin la columna, todos se cuentan siempre.
+- Probado en PGlite imitando roles y esquema: 13 casos OK (incluye permisos y rollback).
+
+## Llego mercaderia (v0.11.0, aplicado 2026-12-30)
+
+`docs/sql/mercaderia-v0.11.0.sql`:
+
+- Tabla `ingresos_stock` (ingreso_id, producto_id, sector_id, cantidad, empleado, fecha). Solo la lee el supervisor;
+  nadie la escribe directo.
+- RPC `sumar_stock(ingreso_id, sector_id, empleado, productos)`: `SECURITY DEFINER`, ejecutable por `anon` y
+  `authenticated` (los empleados no inician sesion). Solo suma a `inventario.cantidad` en un sector y anota el
+  ingreso. El mismo `ingreso_id` no suma dos veces.
+- No cambia `ultima_actualizacion` ni `empleado` de `inventario`: recibir no es contar.
+- Probado en PGlite imitando roles y esquema: 22 casos OK (incluye permisos y rollback).

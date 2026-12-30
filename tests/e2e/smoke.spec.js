@@ -18,7 +18,7 @@ function aceptarDialogos(page) {
 async function guardarConteo(page) {
   await page.click("#btn-guardar");
 
-  const guardarIgual = page.locator('#dialogo-pregunta [data-accion="guardar-igual"]');
+  const guardarIgual = page.locator('#dialogo-pregunta[open] [data-accion="guardar-igual"]');
 
   await expect(
     guardarIgual.or(page.locator("#comprobante-conteo:not([hidden])")).first(),
@@ -947,6 +947,20 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   expect(textoQuitar).toContain('¿Contar "Gin" solo en enteros?');
   await expect(bloqueDecimales).toContainText("Todos los productos se cuentan en enteros.");
 
+  // No hace falta contarlos siempre: la categoria entera y despues uno solo.
+  const bloqueNoContar = admin.locator('[data-bloque="no-contar"]');
+  await expect(bloqueNoContar).toContainText("Todos los productos se cuentan siempre.");
+  await bloqueNoContar.locator("select").selectOption({ label: "Todo Destilados, licores y aperitivos (6)" });
+  await bloqueNoContar.locator('button[type="submit"]').click();
+  await expect(mensaje).toContainText('"Destilados, licores y aperitivos" ya no hace falta contarlo siempre');
+  await bloqueNoContar.locator("summary").click();
+  await expect(bloqueNoContar.locator(".admin-item")).toHaveCount(6);
+  await expect(bloqueNoContar.locator(".admin-item").first()).toContainText("contado hoy");
+  page.once("dialog", (dialog) => dialog.accept());
+  await bloqueNoContar.locator('[aria-label="Volver a contar siempre Gin"]').click();
+  await expect(mensaje).toHaveText('"Gin" vuelve a contarse siempre.');
+  await expect(bloqueNoContar.locator(".admin-item")).toHaveCount(5);
+
   const llamadas = await page.evaluate(() => globalThis.__mockAdminLlamadas.map((l) => l.nombre));
   expect(llamadas).toEqual([
     "agregarEmpleado",
@@ -960,6 +974,8 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
     "cambiarAvisoSinStock",
     "cambiarDecimales",
     "cambiarDecimales",
+    "cambiarContarSiempre",
+    "cambiarContarSiempre",
   ]);
 });
 
@@ -1035,6 +1051,150 @@ test("stock smoke: ¿Hay en stock? arranca con lo buscado y avisa sin internet",
   await expect(page.locator("#dialogo-consulta .consulta-estado")).toHaveText("Hay");
 });
 
+test("stock smoke: lo que no se cuenta siempre conserva su stock si queda vacio", async ({ page }) => {
+  await mockAppServices(page);
+  await page.addInitScript(() => {
+    globalThis.__mockCatalogo = {
+      categorias: [{ id: 1, nombre: "Gaseosas" }, { id: 7, nombre: "Vinos" }],
+      productos: [
+        { id: 201, nombre: "Coca Cola", categoria_id: 1, orden: 1 },
+        { id: 301, nombre: "Malbec", categoria_id: 7, orden: 2, contar_siempre: false },
+        { id: 302, nombre: "Torrontes", categoria_id: 7, orden: 3, contar_siempre: false },
+        { id: 303, nombre: "Vino de la casa", categoria_id: 7, orden: 4 },
+      ],
+      empleados: [{ id: 1, nombre: "Karen" }],
+    };
+  });
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+
+  // Van aparte, al final, y no suman al progreso.
+  await expect(page.locator(".categoria-bloque")).toHaveCount(3);
+  await expect(page.locator(".categoria-bloque").last()).toHaveClass(/categoria-opcional/);
+  await expect(page.locator(".nota-opcionales")).toContainText("siguen como estaban");
+  await expect(page.locator("#progreso-conteo")).toHaveText("0 de 2 categorías revisadas");
+
+  await page.locator(".categoria-titulo").first().click();
+  await page.locator('input[data-id="201"]').fill("5");
+  await page.locator(".categoria-titulo").last().click();
+  await page.locator('input[data-id="302"]').fill("0");
+  await page.locator('input[data-id="302"]').blur();
+  await page.click("#btn-guardar");
+
+  // Antes habia Malbec (3) y Vino de la casa (1): solo avisa del que pasa a 0.
+  const cartel = page.locator("#dialogo-pregunta");
+  await expect(cartel).toContainText("Vino de la casa (1)");
+  await expect(cartel).not.toContainText("Malbec");
+  await responder(page, "guardar-igual");
+  await expect(page.locator("#comprobante-conteo")).toBeVisible();
+
+  const guardado = await page.evaluate(() => globalThis.__mockUltimoGuardado);
+  expect(guardado.map((r) => [r.producto_id, r.cantidad])).toEqual([
+    ["201", 5],
+    ["303", 0],
+    ["302", 0],
+  ]);
+});
+
+async function abrirMercaderia(page, { sector = "Camara" } = {}) {
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.click("#btn-mercaderia");
+  await expect(page.locator("#mercaderia-empleado")).toHaveValue("Karen");
+  await page.selectOption("#mercaderia-sector", { label: sector });
+}
+
+test("stock smoke: Llego mercaderia suma solo lo cargado", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await abrirMercaderia(page);
+
+  const filas = page.locator("#mercaderia-productos .producto-fila:visible");
+  await expect(filas).toHaveCount(0);
+  await page.click("#btn-sumar-mercaderia");
+  await expect(page.locator("#mercaderia-aviso")).toContainText("Cargá cuánto llegó");
+
+  await page.fill("#buscar-mercaderia", "coca");
+  await expect(filas).toHaveCount(1);
+  await page.locator('#mercaderia-productos input[data-id="201"]').fill("24");
+  // Lo cargado sigue a la vista al buscar otro.
+  await page.fill("#buscar-mercaderia", "jameson");
+  await expect(filas).toHaveCount(2);
+  // Lo buscado queda arriba: abajo lo taparia el teclado del celu.
+  const alto = (id) =>
+    page.locator(`#mercaderia-productos input[data-id="${id}"]`).boundingBox().then(({ y }) => y);
+  expect(await alto(306)).toBeLessThan(await alto(201));
+  await page.locator('#mercaderia-productos input[data-id="306"]').fill("2");
+
+  await page.click("#btn-sumar-mercaderia");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("Coca Cola: +24");
+  await responder(page, "sumar");
+  await expect(page.locator("#dialogo-mercaderia")).toBeHidden();
+  await expect(page.locator("#aviso-stock")).toContainText("Se sumó la mercadería a Camara: 2 productos.");
+
+  const ingresos = await page.evaluate(() => [...globalThis.__mockIngresos.values()]);
+  expect(ingresos).toHaveLength(1);
+  expect(ingresos[0]).toMatchObject({ sector_id: "1", empleado: "Karen", productos: { 201: 24, 306: 2 } });
+  expect(ingresos[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  // No guarda un conteo: el resto del sector no cambia.
+  expect(await page.evaluate(() => globalThis.__mockUltimoGuardado)).toBeUndefined();
+  expect(await page.evaluate(() => localStorage.getItem("stock-ingreso"))).toBeNull();
+});
+
+test("stock smoke: si se corta la señal al sumar, reintentar no suma dos veces", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await abrirMercaderia(page);
+  await page.fill("#buscar-mercaderia", "coca");
+  await page.locator('#mercaderia-productos input[data-id="201"]').fill("24");
+  await page.evaluate(() => {
+    globalThis.__mockCorteAlSumar = true;
+  });
+  await page.click("#btn-sumar-mercaderia");
+  await responder(page, "sumar");
+
+  const panel = page.locator("#mercaderia-sin-confirmar");
+  await expect(panel).toContainText("no sabemos si se llegó a sumar");
+  await expect(page.locator("#btn-sumar-mercaderia")).toBeHidden();
+
+  // Cerrar y volver a abrir no lo pierde ni deja cargarlo de nuevo.
+  await page.click("#btn-cerrar-mercaderia");
+  await page.click("#btn-mercaderia");
+  await expect(panel).toContainText("Coca Cola: +24");
+  await expect(page.locator("#mercaderia-formulario")).toBeHidden();
+
+  await page.evaluate(() => {
+    globalThis.__mockCorteAlSumar = false;
+  });
+  await panel.locator('[data-accion="reintentar-ingreso"]').click();
+  await expect(page.locator("#aviso-stock")).toContainText("Se sumó la mercadería a Camara: 1 producto.");
+  expect(await page.evaluate(() => globalThis.__mockIngresos.size)).toBe(1);
+});
+
+test("stock smoke: la mercaderia espera a que salga un conteo pendiente y cuida los barriles", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await abrirMercaderia(page, { sector: "Estantes Barra" });
+  await page.fill("#buscar-mercaderia", "red ipa");
+  await page.locator('#mercaderia-productos input[data-id="108"]').fill("1");
+  await page.click("#btn-sumar-mercaderia");
+  await expect(page.locator("#mercaderia-aviso")).toContainText("Los barriles se cuentan en Cámara");
+
+  await page.selectOption("#mercaderia-sector", { label: "Camara" });
+  await page.evaluate(() => {
+    globalThis.__mockSinRed = true;
+    localStorage.setItem(
+      "stock-pendientes",
+      JSON.stringify([{ id: "a", sector_id: "1", sector_nombre: "Camara", registros: [], creado: new Date().toISOString() }]),
+    );
+  });
+  await page.click("#btn-sumar-mercaderia");
+  await responder(page, "sumar");
+  await expect(page.locator("#mercaderia-aviso")).toContainText("Hay un conteo de Camara sin enviar");
+  expect(await page.evaluate(() => globalThis.__mockIngresos)).toBeUndefined();
+  await expect(page.locator('#mercaderia-productos input[data-id="108"]')).toHaveValue("1");
+});
+
 test("stock smoke: un conteo vacio pide confirmacion aparte", async ({ page }) => {
   await mockAppServices(page);
   await page.goto("/");
@@ -1053,6 +1213,24 @@ test("stock smoke: un conteo vacio pide confirmacion aparte", async ({ page }) =
   await expect(page.locator("#dialogo-pregunta li")).toHaveText(["Red Ipa (2)", "Coca Cola (6)"]);
 });
 
+test("stock smoke: sin conexion compara con lo ultimo que vio el celular", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.waitForFunction(() => localStorage.getItem("stock-visto"));
+  await page.evaluate(() => {
+    globalThis.__mockSinRed = true;
+  });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await page.fill("#buscar-producto", "red ipa");
+  await page.locator('input[data-id="108"]').fill("3");
+  await page.click("#btn-guardar");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("lo último que vio este celular (hoy");
+  await expect(page.locator("#dialogo-pregunta")).toContainText("IPA (4)");
+  await responder(page, "guardar-igual");
+  await expect(page.locator("#comprobante-conteo")).toContainText("quedó guardado en este celular");
+});
+
 test("stock smoke: sin conexion no compara, lo dice y deja guardar", async ({ page }) => {
   await mockAppServices(page);
   await page.goto("/");
@@ -1063,6 +1241,8 @@ test("stock smoke: sin conexion no compara, lo dice y deja guardar", async ({ pa
   await page.selectOption("#select-sector", { label: "Camara" });
   await page.fill("#buscar-producto", "red ipa");
   await page.locator('input[data-id="108"]').fill("3");
+  // Un celular que nunca vio el stock de este sector.
+  await page.evaluate(() => localStorage.removeItem("stock-visto"));
   await page.click("#btn-guardar");
   await expect(page.locator("#dialogo-pregunta")).toContainText("no se puede comparar");
   await responder(page, "guardar-igual");

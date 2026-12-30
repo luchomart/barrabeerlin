@@ -1,3 +1,4 @@
+import { conLimite } from "../utils/red.js";
 import { supabase } from "./supabaseClient.js";
 
 const db = supabase;
@@ -7,7 +8,9 @@ const db = supabase;
 // =============================
 
 export async function getSectores() {
-  const { data, error } = await db.from("sectores").select("*").order("nombre");
+  const { data, error } = await conLimite(
+    db.from("sectores").select("*").order("nombre"),
+  );
 
   if (error) throw error;
 
@@ -19,7 +22,9 @@ export async function getSectores() {
 // =============================
 
 export async function getProductos() {
-  const { data, error } = await db.from("productos").select("*").order("orden");
+  const { data, error } = await conLimite(
+    db.from("productos").select("*").order("orden"),
+  );
 
   if (error) throw error;
 
@@ -31,10 +36,9 @@ export async function getProductos() {
 // =============================
 
 export async function getCategorias() {
-  const { data, error } = await db
-    .from("categorias")
-    .select("*")
-    .order("nombre");
+  const { data, error } = await conLimite(
+    db.from("categorias").select("*").order("nombre"),
+  );
 
   if (error) throw error;
 
@@ -46,10 +50,9 @@ export async function getCategorias() {
 // =============================
 
 export async function getEmpleados() {
-  const { data, error } = await db
-    .from("empleados")
-    .select("id, nombre")
-    .order("id");
+  const { data, error } = await conLimite(
+    db.from("empleados").select("id, nombre").order("id"),
+  );
 
   if (error) throw error;
 

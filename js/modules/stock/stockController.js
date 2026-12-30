@@ -51,25 +51,40 @@ import {
   esBorradorViejo,
   esErrorDeRed,
   guardarBorrador,
+  guardarCatalogoCache,
   guardarEmpleadosCache,
+  guardarSinBorrados,
+  guardarStockVisto,
   leerBorrador,
+  leerCatalogoCache,
   leerEmpleadosCache,
+  leerStockVisto,
   leerUltimoBorrador,
   leerPendientes,
   quitarPendientesDelSector,
+  sumarDePendientes,
 } from "./stockBorrador.js";
 
 import { buildStockData, formatWhatsappText } from "./stockFormatter.js";
+import { configurarMercaderia } from "./stockMercaderia.js";
 import { buildConsultaStock, buscarEnConsulta } from "./stockConsulta.js";
 
 // Al guardar, cuanto se espera el stock anterior si todavia no llego.
 const ESPERA_STOCK_ANTERIOR_MS = 4000;
+// Al abrir con señal mala, cuanto se espera la lista nueva antes de usar la copia del celular.
+const ESPERA_CATALOGO_MS = 4000;
 // Al volver a la app despues de este rato con algo sin guardar, se pregunta que hacer.
 const AUSENCIA_PARA_PREGUNTAR_MS = 60000;
 
 const BARRILES = PRODUCTOS_BARRILES_CAMARA.map((nombre) =>
   normalizarTexto(nombre),
 );
+
+function esperar(ms) {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(null), ms);
+  });
+}
 
 export function initStockApp() {
   const selectSector = document.getElementById("select-sector");
@@ -103,6 +118,9 @@ export function initStockApp() {
   let enviandoPendientes = false;
   let timerAviso = null;
   let errorCarga = false;
+  // Fecha de la copia del catalogo si se esta usando esa (sin internet), o null.
+  let fechaCopia = null;
+  let bajandoCatalogo = false;
   const TEXTO_GUARDAR = btnGuardar.textContent.trim() || "Guardar conteo";
 
   function formatearHora(fechaIso) {
@@ -130,7 +148,7 @@ export function initStockApp() {
 
     if (pendientes) {
       renderEstadoConexion(estadoConexion, "pendiente", `${pendientes} sin enviar`);
-    } else if (navigator.onLine === false) {
+    } else if (navigator.onLine === false || fechaCopia) {
       renderEstadoConexion(estadoConexion, "sin-conexion", "Sin conexión");
     } else {
       renderEstadoConexion(estadoConexion, "en-linea", "En línea");
@@ -143,6 +161,18 @@ export function initStockApp() {
 
     const cantidad = leerPendientes().length;
 
+    if (!cantidad && fechaCopia) {
+      const cuando = formatearFechaConteo(fechaCopia);
+
+      renderAvisoStock(avisoStock, {
+        tipo: "info",
+        texto:
+          `Sin conexión: podés contar igual, con la lista de productos ${cuando ? `de ${cuando}` : "guardada"}. ` +
+          "Lo que guardes se envía solo cuando vuelva internet.",
+      });
+      return;
+    }
+
     if (!cantidad) {
       renderAvisoStock(avisoStock);
       return;
@@ -154,7 +184,7 @@ export function initStockApp() {
         (cantidad === 1
           ? "1 conteo sin enviar por falta de conexión."
           : `${cantidad} conteos sin enviar por falta de conexión.`) +
-        " Se envía solo cuando vuelva internet: no hace falta volver a contar.",
+        " Se envía solo cuando vuelva internet, con la app abierta: no hace falta volver a contar.",
     });
   }
 
@@ -162,12 +192,16 @@ export function initStockApp() {
 
   function categoriasSinRevisar() {
     return Array.from(
-      listaProductos.querySelectorAll(".categoria-bloque:not(.categoria-revisada)"),
+      listaProductos.querySelectorAll(
+        ".categoria-bloque:not(.categoria-opcional):not(.categoria-revisada)",
+      ),
     );
   }
 
   function actualizarProgreso() {
-    const total = listaProductos.querySelectorAll(".categoria-bloque").length;
+    const total = listaProductos.querySelectorAll(
+      ".categoria-bloque:not(.categoria-opcional)",
+    ).length;
 
     if (!sectorRenderizado || !total) {
       progresoConteo.hidden = true;
@@ -180,7 +214,9 @@ export function initStockApp() {
     progresoConteo.hidden = false;
     progresoConteo.classList.toggle("progreso-completo", completo);
     progresoConteo.textContent = completo
-      ? `Revisaste las ${total} categorías`
+      ? total === 1
+        ? "Revisaste la única categoría"
+        : `Revisaste las ${total} categorías`
       : `${revisadas} de ${total} categorías revisadas`;
   }
 
@@ -470,13 +506,17 @@ export function initStockApp() {
     stockAnterior = {
       sector,
       promesa: getInventarioSector(sector).then(
-        (filas) =>
-          new Map(
-            (Array.isArray(filas) ? filas : []).map((fila) => [
-              String(fila.producto_id),
-              Number(fila.cantidad) || 0,
-            ]),
-          ),
+        (filas) => {
+          const lista = Array.isArray(filas) ? filas : [];
+
+          guardarStockVisto(lista.map((fila) => ({ ...fila, sector_id: sector })));
+
+          return {
+            cantidades: new Map(
+              lista.map((fila) => [String(fila.producto_id), Number(fila.cantidad) || 0]),
+            ),
+          };
+        },
         (error) => {
           console.error(error);
           return null;
@@ -487,16 +527,16 @@ export function initStockApp() {
     return stockAnterior.promesa;
   }
 
-  // Map producto -> cantidad, o null si no se pudo traer (sin conexion o señal muy lenta).
+  // { cantidades: Map producto -> cantidad, fecha }. Con fecha: no se pudo traer (sin conexion o
+  // señal muy lenta) y es lo ultimo que vio este celular. null si tampoco hay eso.
   async function leerStockAnterior(sector) {
-    const limite = new Promise((resolve) => {
-      setTimeout(() => resolve(null), ESPERA_STOCK_ANTERIOR_MS);
-    });
     const cargar = async () =>
       (stockAnterior?.sector === sector ? await stockAnterior.promesa : null) ??
       (await pedirStockAnterior(sector));
 
-    return Promise.race([cargar(), limite]);
+    return (
+      (await Promise.race([cargar(), esperar(ESPERA_STOCK_ANTERIOR_MS)])) ?? leerStockVisto(sector)
+    );
   }
 
   function inputsCargados() {
@@ -667,15 +707,19 @@ export function initStockApp() {
   }
 
   // Lo que queda vacio se guarda como 0: si antes habia, se pregunta. true = guardar.
-  async function confirmarCeros(inputs, anterior) {
+  async function confirmarCeros(todos, anterior) {
+    // Los que no se cuentan siempre no pasan a 0 por quedar vacios.
+    const inputs = todos.filter((input) => !input.dataset.opcional);
     const vacios = inputs.filter((input) => input.value.trim() === "");
     const sectorNombre = obtenerNombreSectorSeleccionado();
     const guardarIgual = { accion: "guardar-igual", texto: "Guardar igual" };
 
-    if (vacios.length === inputs.length) {
+    if (vacios.length && !inputsCargados().length) {
       const accion = await preguntar(dialogoPregunta, {
         titulo: "No cargaste ninguna cantidad",
-        texto: `Si guardás así, todo ${sectorNombre} queda en 0.`,
+        texto:
+          `Si guardás así, todo ${sectorNombre} queda en 0` +
+          `${inputs.length < todos.length ? ", menos lo que no hace falta contar siempre" : ""}.`,
         acciones: [
           { accion: "seguir", texto: "Seguir contando", principal: true },
           { accion: "guardar-igual", texto: "Guardar todo en 0" },
@@ -699,16 +743,21 @@ export function initStockApp() {
       return accion === "guardar-igual";
     }
 
-    const enCero = vacios.filter((input) => anterior.get(input.dataset.id) > 0);
+    const enCero = vacios.filter((input) => anterior.cantidades.get(input.dataset.id) > 0);
 
     if (!enCero.length) return true;
 
+    const cuando = anterior.fecha ? formatearFechaConteo(anterior.fecha) : "";
+    const aclaracion = cuando
+      ? ` Sin conexión se compara con lo último que vio este celular (${cuando}).`
+      : "";
+
     const accion = await preguntar(dialogoPregunta, {
       titulo: "Quedan en 0 y antes había",
-      texto: `No cargaste ${enCero.length === 1 ? "este producto" : "estos productos"} en ${sectorNombre}. Si ya no hay, guardá igual.`,
+      texto: `No cargaste ${enCero.length === 1 ? "este producto" : "estos productos"} en ${sectorNombre}. Si ya no hay, guardá igual.` + aclaracion,
       lista: enCero.map(
         (input) =>
-          `${nombreProducto(input)} (${formatearCantidad(anterior.get(input.dataset.id))})`,
+          `${nombreProducto(input)} (${formatearCantidad(anterior.cantidades.get(input.dataset.id))})`,
       ),
       acciones: [{ accion: "revisar", texto: "Revisar", principal: true }, guardarIgual],
     });
@@ -758,6 +807,18 @@ export function initStockApp() {
 
     if (!(await confirmarCeros(inputs, anterior))) return false;
 
+    const aGuardar = inputs.filter(
+      (input) => !input.dataset.opcional || input.value.trim() !== "",
+    );
+
+    if (!aGuardar.length) {
+      renderAvisoGuardar(avisoGuardar, {
+        tipo: "atencion",
+        texto: "No cargaste ninguna cantidad: no hay nada para guardar.",
+      });
+      return false;
+    }
+
     const cantidades = Object.fromEntries(
       inputsCargados().map((input) => [input.dataset.id, input.value]),
     );
@@ -769,7 +830,7 @@ export function initStockApp() {
     };
     const contados = Object.keys(cantidades).length;
 
-    const registros = [];
+    let registros = [];
     const ultimaActualizacion = new Date().toISOString();
     const sectorNombre = obtenerNombreSectorSeleccionado();
     const empleado = appState.empleado;
@@ -777,7 +838,7 @@ export function initStockApp() {
     marcarGuardando(true);
 
     try {
-      inputs.forEach((input) => {
+      aGuardar.forEach((input) => {
         const cantidad = normalizarCantidad(input);
 
         registros.push({
@@ -789,8 +850,11 @@ export function initStockApp() {
         });
       });
 
-      await guardarInventario(registros);
+      registros = sumarDePendientes(registros, appState.sector);
 
+      await guardarSinBorrados(registros, guardarInventario, getProductos);
+
+      guardarStockVisto(registros);
       borrarBorrador(appState.sector);
       quitarPendientesDelSector(appState.sector);
       actualizarAvisoPendientes();
@@ -823,6 +887,7 @@ export function initStockApp() {
       marcarGuardando(false);
 
       if (pendiente) {
+        guardarStockVisto(registros);
         borrarBorrador(appState.sector);
         finalizarConteo({
           tipo: "pendiente",
@@ -857,6 +922,7 @@ export function initStockApp() {
       const { enviados, descartados, fallidos, error } = await enviarPendientes({
         getInventarioSector,
         guardarInventario,
+        getProductos,
       });
 
       if (error) console.error(error);
@@ -991,6 +1057,12 @@ export function initStockApp() {
     mostrarAviso("info", "Corregí lo que haga falta y tocá Guardar de nuevo.");
   }
 
+  function textoErrorCompartir(error, destino) {
+    return esErrorDeRed(error)
+      ? "Sin internet no se puede mandar el stock: se arma con lo que guardaron todos los celulares. Probá cuando vuelva la señal."
+      : `No se pudo armar el stock para ${destino}. Probá de nuevo.`;
+  }
+
   async function compartirStock(abrirWhatsapp) {
     const { categorias, productos } = buildCatalogoStockTotal(
       appState.categorias,
@@ -1119,6 +1191,8 @@ export function initStockApp() {
       try {
         const inventario = await getInventarioDetalle();
 
+        guardarStockVisto(inventario);
+
         if (estePedido !== pedido) return;
 
         items = buildConsultaStock({
@@ -1155,6 +1229,50 @@ export function initStockApp() {
     });
 
     input.addEventListener("input", mostrar);
+  }
+
+  function datosParaMercaderia() {
+    const { categorias, productos } = buildCatalogoStockTotal(
+      appState.categorias,
+      appState.productos,
+    );
+
+    return {
+      productos: productos.filter((producto) =>
+        categorias.some(({ id }) => String(id) === String(producto.categoria_id)),
+      ),
+      idsBarriles: new Set(
+        productos
+          .filter(({ categoria_id: id }) => id === CATEGORIA_VIRTUAL_BARRILES.id)
+          .map(({ id }) => String(id)),
+      ),
+      sectores: appState.sectores,
+      sector: appState.sector,
+      empleados: [...selectEmpleado.options].map(({ value }) => value).filter(Boolean),
+      empleado: appState.empleado,
+    };
+  }
+
+  // Un conteo anterior sin enviar pisaria lo que se sume ahora: tiene que salir primero.
+  async function enviarPendientesDelSector(sectorId) {
+    await procesarPendientes();
+
+    return !leerPendientes().some((item) => String(item.sector_id) === String(sectorId));
+  }
+
+  function avisarMercaderiaSumada({ sector_id: sectorId, sector_nombre: sectorNombre, productos }) {
+    const contando = appState.cambiosPendientes && String(sectorRenderizado) === String(sectorId);
+
+    mostrarAviso(
+      "ok",
+      `Se sumó la mercadería a ${sectorNombre}: ${textoProductos(Object.keys(productos).length)}.` +
+        (contando ? " Estás contando ese sector: contá también lo que llegó." : ""),
+    );
+    resetSnapshotGuardado();
+    getInventarioDetalle().then(guardarStockVisto).catch(console.error);
+
+    // Lo que habia antes cambio: que el aviso de "antes habia" lo tenga en cuenta.
+    if (String(sectorRenderizado) === String(sectorId)) pedirStockAnterior(appState.sector);
   }
 
   // Mientras se escribe (buscador o cantidad) el pie fijo se oculta en el celu para que
@@ -1237,6 +1355,72 @@ export function initStockApp() {
     await renderizarYCargar({ alAbrir: true });
   }
 
+  async function bajarCatalogo() {
+    const [sectores, productos, categorias] = await Promise.all([
+      getSectores(),
+      getProductos(),
+      getCategorias(),
+    ]);
+
+    guardarCatalogoCache({ sectores, productos, categorias });
+
+    // De fondo: el stock de todos los sectores, para comparar aunque despues no haya señal.
+    getInventarioDetalle().then(guardarStockVisto).catch(console.error);
+
+    return { sectores, productos, categorias };
+  }
+
+  // Volvio internet: reemplaza la copia. Lo que se esta contando en pantalla no se toca.
+  function usarCatalogoNuevo(catalogo) {
+    fechaCopia = null;
+    appState.setCatalogo(catalogo);
+
+    if (!sectorRenderizado) {
+      renderSectores(selectSector, appState.sectores);
+      reflejarSectorActual();
+    }
+
+    actualizarAvisoPendientes();
+  }
+
+  async function reintentarCatalogo() {
+    if (!fechaCopia || bajandoCatalogo) return;
+
+    bajandoCatalogo = true;
+
+    try {
+      usarCatalogoNuevo(await bajarCatalogo());
+    } catch {
+      // Sigue sin internet: queda la copia y se vuelve a probar.
+    } finally {
+      bajandoCatalogo = false;
+    }
+  }
+
+  // El catalogo de Supabase o, si no llega, la copia de este celular.
+  async function obtenerCatalogo() {
+    const copia = leerCatalogoCache();
+    const bajada = bajarCatalogo();
+
+    if (!copia) return bajada;
+
+    const nuevo = await Promise.race([
+      bajada.catch((error) => {
+        console.error(error);
+        return null;
+      }),
+      esperar(ESPERA_CATALOGO_MS),
+    ]);
+
+    if (nuevo) return nuevo;
+
+    fechaCopia = copia.fecha || new Date(0).toISOString();
+    // Si era lentitud y termina llegando, se usa.
+    bajada.then(usarCatalogoNuevo, () => {});
+
+    return copia;
+  }
+
   async function init() {
     let cargado = false;
 
@@ -1256,23 +1440,21 @@ export function initStockApp() {
         },
       );
 
-      const [sectores, productos, categorias] = await Promise.all([
-        getSectores(),
-        getProductos(),
-        getCategorias(),
-      ]);
-
-      const empleados = await empleadosPromesa;
+      const catalogo = await obtenerCatalogo();
+      // Si el catalogo salio de la copia, los empleados tampoco se esperan.
+      const empleados = await (fechaCopia
+        ? Promise.race([empleadosPromesa, esperar(0)])
+        : empleadosPromesa);
 
       cargarEmpleados(empleados ?? empleadosDeRespaldo());
       cargarEmpleadoLocal();
 
-      appState.setCatalogo({ sectores, productos, categorias });
+      appState.setCatalogo(catalogo);
 
       renderSectores(selectSector, appState.sectores);
       validarSeleccion();
 
-      if (!empleados) {
+      if (!empleados && !fechaCopia) {
         mostrarAviso(
           "info",
           "No se pudo actualizar la lista de empleados: se muestra la ultima guardada.",
@@ -1302,9 +1484,13 @@ export function initStockApp() {
   window.addEventListener("online", () => {
     actualizarEstadoConexion();
     procesarPendientes();
+    reintentarCatalogo();
   });
   window.addEventListener("offline", actualizarEstadoConexion);
-  setInterval(procesarPendientes, 30000);
+  setInterval(() => {
+    procesarPendientes();
+    reintentarCatalogo();
+  }, 30000);
 
   btnGuardar.addEventListener("click", () => guardar());
 
@@ -1355,7 +1541,7 @@ export function initStockApp() {
       console.error(error);
       renderAvisoGuardar(avisoGuardar, {
         tipo: "error",
-        texto: "No se pudo armar el stock para copiar. Probá de nuevo.",
+        texto: textoErrorCompartir(error, "copiar"),
       });
     }
   });
@@ -1389,7 +1575,7 @@ export function initStockApp() {
       console.error(error);
       renderAvisoGuardar(avisoGuardar, {
         tipo: "error",
-        texto: "No se pudo armar el stock para WhatsApp. Probá de nuevo.",
+        texto: textoErrorCompartir(error, "WhatsApp"),
       });
     }
   });
@@ -1399,8 +1585,27 @@ export function initStockApp() {
 
   configurarBuscador();
   configurarConsultaStock();
+  configurarMercaderia({
+    dialogoPregunta,
+    obtenerDatos: datosParaMercaderia,
+    antesDeSumar: enviarPendientesDelSector,
+    alSumar: avisarMercaderiaSumada,
+  });
   configurarModoEscritura();
   configurarAccesoSupervisor();
 
   init();
+
+  // Para actualizar la app: true si recargar no pierde ni corta nada.
+  function estaLibre() {
+    if (appState.cambiosPendientes || guardando || enviandoPendientes) return false;
+    if (document.querySelector("dialog[open]")) return false;
+
+    // Con un sector abierto o el comprobante a la vista, recien cuando dejan de mirar la app.
+    return ocultaDesde !== null
+      ? Date.now() - ocultaDesde >= AUSENCIA_PARA_PREGUNTAR_MS
+      : !sectorRenderizado && comprobante.hidden;
+  }
+
+  return { estaLibre };
 }

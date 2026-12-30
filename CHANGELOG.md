@@ -2,6 +2,33 @@
 
 Historial de cambios de Stock Barra.
 
+## v0.11.0 - 2026-12-30
+
+Requiere `docs/sql/contar-siempre-v0.10.0.sql` para marcar productos (sin el SQL, todo se cuenta siempre) y
+`docs/sql/mercaderia-v0.11.0.sql` para "Llegó mercadería" (sin el SQL, avisa que no está activada).
+
+### Added
+- Conteo: "Llegó mercadería" suma lo que llego a un sector sin tocar el resto. Necesita internet; si se corta al
+  enviar, reintentar nunca suma dos veces. Queda anotado que llego, cuando y quien lo cargo.
+- Encargados: "No hace falta contarlos siempre", por categoria entera o de a un producto (ej. vinos). Si quedan
+  vacios al contar conservan su stock, y se ve cuando se conto cada uno por ultima vez.
+- La app abre y deja contar todos los sectores sin internet. Los conteos quedan en el celular y se envian solos
+  al volver la señal, con la hora original. Hay que abrirla una vez con internet.
+- Se puede agregar a la pantalla de inicio, con icono propio.
+- Las versiones nuevas se instalan solas cuando nadie esta contando.
+
+### Changed
+- Con señal mala, guardar no se queda colgado: a los 10 segundos el conteo pasa a "sin enviar".
+- "Quedan en 0 y antes habia" funciona sin internet, con lo ultimo que vio ese celular y la hora.
+- La libreria de Supabase (2.121.0) y las letras estan en el proyecto: ya no se bajan de otras paginas.
+- Un conteo sin enviar ya no se pierde si Supabase responde con error o si borraron un producto.
+- WhatsApp, "¿Hay en stock?" y encargados avisan que necesitan internet.
+
+### Fixed
+- Admin: al quitar los decimales de un producto, el cartel ya no dice que el stock se recorta (desde v0.8.0
+  no pasa: queda igual hasta el proximo conteo).
+- Conteo: con una sola categoria dice "Revisaste la única categoría".
+
 ## v0.8.0 - 2026-12-29
 
 ### Changed

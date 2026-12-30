@@ -1,4 +1,4 @@
-import { formatearCantidad } from "../utils/format.js";
+import { formatearCantidad, formatearFechaConteo } from "../utils/format.js";
 import { escapeHtml } from "./renderer.js";
 
 const SIN_CATEGORIA_ID = "sin-categoria";
@@ -287,6 +287,93 @@ function renderDecimales(grupos = []) {
   });
 }
 
+// Productos que, si quedan vacios al contar, conservan su stock (ej. vinos). Se marcan de a uno
+// o la categoria entera, y se ve cuando se conto cada uno para que no queden olvidados.
+function renderNoContar(grupos = [], ultimoConteo = {}, abiertos = new Set()) {
+  const conCategoria = grupos.filter((grupo) => !grupo.sinCategoria);
+  const marcado = (producto) => producto.contar_siempre === false;
+  const total = conCategoria.flatMap((grupo) => grupo.productos.filter(marcado)).length;
+
+  const bloques = conCategoria
+    .map((grupo) => {
+      const marcados = grupo.productos.filter(marcado);
+
+      if (!marcados.length) return "";
+
+      const clave = `no-contar-${grupo.id}`;
+      const items = marcados
+        .map((producto) => {
+          const cuando = formatearFechaConteo(ultimoConteo[String(producto.id)]);
+
+          return `
+            <li class="admin-item">
+              <span class="admin-item-nombre">${escapeHtml(producto.nombre)}</span>
+              <span class="admin-item-meta">${cuando ? `contado ${escapeHtml(cuando)}` : ""}</span>
+              <button
+                type="button"
+                class="admin-borrar"
+                data-accion="volver-a-contar"
+                data-ids="${escapeHtml(producto.id)}"
+                data-nombre="${escapeHtml(producto.nombre)}"
+                aria-label="Volver a contar siempre ${escapeHtml(producto.nombre)}"
+              ><svg class="icono" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+            </li>
+          `;
+        })
+        .join("");
+
+      return `
+        <details class="admin-grupo" data-categoria="${escapeHtml(clave)}" ${abiertos.has(clave) ? "open" : ""}>
+          <summary>${escapeHtml(grupo.nombre)} <span class="admin-count">(${marcados.length} de ${grupo.productos.length})</span></summary>
+          <ul class="admin-lista">${items}</ul>
+          <button
+            type="button"
+            class="btn-texto"
+            data-accion="volver-a-contar"
+            data-ids="${escapeHtml(marcados.map(({ id }) => id).join(","))}"
+            data-nombre="${escapeHtml(grupo.nombre)}"
+          >Volver a contar todos</button>
+        </details>
+      `;
+    })
+    .join("");
+
+  const opciones = conCategoria
+    .map((grupo) => {
+      const disponibles = grupo.productos.filter((producto) => !marcado(producto));
+
+      if (!disponibles.length) return "";
+
+      const ids = disponibles.map(({ id }) => id).join(",");
+
+      return `<optgroup label="${escapeHtml(grupo.nombre)}">
+        <option value="${escapeHtml(ids)}" data-nombre="${escapeHtml(grupo.nombre)}">Todo ${escapeHtml(grupo.nombre)} (${disponibles.length})</option>
+        ${disponibles
+          .map(
+            (producto) =>
+              `<option value="${escapeHtml(producto.id)}" data-nombre="${escapeHtml(producto.nombre)}">${escapeHtml(producto.nombre)}</option>`,
+          )
+          .join("")}
+      </optgroup>`;
+    })
+    .join("");
+
+  return `
+    <div class="admin-bloque" data-bloque="no-contar">
+      <h3>No hace falta contarlos siempre <span class="admin-count">(${total})</span></h3>
+      <p class="admin-nota">Si quedan vacíos al contar, conservan el stock que tenían. Si se vende uno y nadie lo anota, el stock queda mal: conviene contarlos una vez por semana.</p>
+      ${bloques || '<ul class="admin-lista"><li class="admin-vacio">Todos los productos se cuentan siempre.</li></ul>'}
+      <form class="admin-form" data-form="no-contar" autocomplete="off">
+        <select name="producto_ids" aria-label="Producto o categoría que no hace falta contar siempre" required>
+          <option value="" selected disabled>Elegí una categoría o un producto…</option>
+          ${opciones}
+        </select>
+        <button type="submit">Agregar</button>
+      </form>
+    </div>
+  `;
+}
+
 export function renderAdminPanel(container, datos = {}) {
   if (!container) return;
 
@@ -295,6 +382,7 @@ export function renderAdminPanel(container, datos = {}) {
     categorias = [],
     productos = [],
     stockPorProducto = {},
+    ultimoConteo = {},
   } = datos;
 
   // Conserva que categorias de productos estaban abiertas entre recargas.
@@ -312,6 +400,7 @@ export function renderAdminPanel(container, datos = {}) {
       ${renderEmpleados(Array.isArray(empleados) ? empleados : [])}
       ${renderCategorias(grupos)}
       ${renderProductos(grupos, stockPorProducto, abiertos)}
+      ${renderNoContar(grupos, ultimoConteo, abiertos)}
       ${renderSinAviso(grupos)}
       ${renderDecimales(grupos)}
     </div>

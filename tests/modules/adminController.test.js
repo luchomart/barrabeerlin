@@ -6,6 +6,7 @@ const servicios = vi.hoisted(() => ({
   getEmpleados: vi.fn(),
   getCategorias: vi.fn(),
   getProductos: vi.fn(),
+  getInventarioDetalle: vi.fn(),
   getSupervisorInventarioConSectores: vi.fn(),
   agregarEmpleado: vi.fn(),
 }));
@@ -17,6 +18,7 @@ vi.mock("../../js/services/catalogoService.js", () => ({
 }));
 
 vi.mock("../../js/services/inventarioService.js", () => ({
+  getInventarioDetalle: servicios.getInventarioDetalle,
   getSupervisorInventarioConSectores: servicios.getSupervisorInventarioConSectores,
 }));
 
@@ -29,7 +31,7 @@ vi.mock("../../js/services/adminService.js", () => ({
   eliminarProducto: vi.fn(),
 }));
 
-const { initAdminPanel } = await import("../../js/modules/supervisor/adminController.js");
+const { construirUltimoConteo, initAdminPanel } = await import("../../js/modules/supervisor/adminController.js");
 
 function diferido() {
   let resolve;
@@ -67,12 +69,26 @@ function nombresEmpleados(contenido) {
   return contenido.textContent;
 }
 
+describe("construirUltimoConteo", () => {
+  it("toma la fecha mas nueva de cada producto entre todos los sectores", () => {
+    expect(
+      construirUltimoConteo([
+        { producto_id: 1, ultima_actualizacion: "2026-12-20T03:00:00+00:00" },
+        { producto_id: 1, ultima_actualizacion: "2026-12-28T03:00:00+00:00" },
+        { producto_id: 1, ultima_actualizacion: "2026-12-25T03:00:00+00:00" },
+        { producto_id: 2, ultima_actualizacion: null },
+      ]),
+    ).toEqual({ 1: "2026-12-28T03:00:00+00:00" });
+  });
+});
+
 describe("adminController", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     servicios.getCategorias.mockResolvedValue([]);
     servicios.getProductos.mockResolvedValue([]);
     servicios.getSupervisorInventarioConSectores.mockResolvedValue([]);
+    servicios.getInventarioDetalle.mockResolvedValue([]);
   });
 
   it("una carga vieja que termina ultima no pisa a la nueva", async () => {

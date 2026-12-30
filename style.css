@@ -18,6 +18,27 @@
    TOKENS
 ===================================================== */
 
+@font-face {
+  font-family: "DM Sans";
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("fonts/dm-sans.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Mono";
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/dm-mono-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "DM Mono";
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/dm-mono-500.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
 
@@ -497,7 +518,8 @@ header p {
 }
 
 #buscar-producto,
-#buscar-consulta {
+#buscar-consulta,
+#buscar-mercaderia {
   width: 100%;
   min-height: 46px;
   padding: 0 14px 0 40px;
@@ -514,13 +536,15 @@ header p {
 }
 
 #buscar-producto::placeholder,
-#buscar-consulta::placeholder {
+#buscar-consulta::placeholder,
+#buscar-mercaderia::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
 
 #buscar-producto:focus,
-#buscar-consulta:focus {
+#buscar-consulta:focus,
+#buscar-mercaderia:focus {
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--green-bg);
   background: var(--bg-overlay);
@@ -673,6 +697,72 @@ header p {
 /* =====================================================
    FILAS DE PRODUCTOS
 ===================================================== */
+
+.btn-mercaderia {
+  grid-column: 1 / -1;
+}
+
+.mercaderia-formulario,
+#mercaderia-sin-confirmar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: 0;
+}
+
+.mercaderia-formulario[hidden],
+#mercaderia-sin-confirmar[hidden],
+#mercaderia-productos .producto-fila[hidden] {
+  display: none;
+}
+
+#mercaderia-productos {
+  display: flex;
+  flex-direction: column;
+}
+
+#mercaderia-productos .producto-fila {
+  flex-shrink: 0;
+}
+
+#mercaderia-productos .coincide {
+  order: -1;
+}
+
+.mercaderia-config {
+  padding: 0;
+  border: 0;
+}
+
+.btn-sumar {
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--green);
+  color: #06130c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-sumar[hidden] {
+  display: none;
+}
+
+.btn-sumar:disabled {
+  opacity: 0.6;
+}
+
+.nota-opcionales {
+  margin: 20px 0 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-muted, inherit);
+}
+
+#lista-productos.buscando .nota-opcionales {
+  display: none;
+}
 
 .producto-fila {
   display: flex;

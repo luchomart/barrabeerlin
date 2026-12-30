@@ -7,13 +7,18 @@ import {
   esBorradorViejo,
   esErrorDeRed,
   guardarBorrador,
+  guardarCatalogoCache,
   guardarEmpleadosCache,
+  guardarStockVisto,
   hayConteoMasNuevo,
   leerBorrador,
+  leerCatalogoCache,
   leerEmpleadosCache,
+  leerStockVisto,
   leerUltimoBorrador,
   leerPendientes,
   quitarPendientesDelSector,
+  sumarDePendientes,
 } from "../../js/modules/stock/stockBorrador.js";
 
 function crearStorage() {
@@ -196,5 +201,79 @@ describe("stockBorrador", () => {
     expect(guardarInventario).toHaveBeenCalledTimes(1);
     expect(guardarInventario).toHaveBeenCalledWith([{ id: "a" }]);
     expect(leerPendientes(storage).map((p) => p.sector_id)).toEqual(["3"]);
+  });
+
+  it("guarda la copia del catalogo y una lista vacia no la pisa", () => {
+    const catalogo = { sectores: [{ id: 1 }], productos: [{ id: 101 }], categorias: [{ id: 2 }] };
+
+    expect(leerCatalogoCache(storage)).toBeNull();
+    guardarCatalogoCache(catalogo, storage);
+    expect(guardarCatalogoCache({ ...catalogo, productos: [] }, storage)).toBe(false);
+    expect(leerCatalogoCache(storage)).toMatchObject(catalogo);
+  });
+
+  it("recuerda el stock visto por sector y reemplaza solo el que cambia", () => {
+    guardarStockVisto(
+      [
+        { sector_id: 1, producto_id: 101, cantidad: 4 },
+        { sector_id: 1, producto_id: 102, cantidad: 2 },
+        { sector_id: 2, producto_id: 101, cantidad: 9 },
+      ],
+      storage,
+    );
+    guardarStockVisto([{ sector_id: "1", producto_id: "101", cantidad: 5 }], storage);
+
+    expect([...leerStockVisto(1, storage).cantidades]).toEqual([["101", 5]]);
+    expect(leerStockVisto("2", storage).cantidades.get("101")).toBe(9);
+    expect(leerStockVisto(3, storage)).toBeNull();
+  });
+
+  it("si borraron un producto mientras se contaba sin internet, envia el resto", async () => {
+    agregarPendiente(
+      { registros: [{ producto_id: "1" }, { producto_id: "2" }], sector_id: 1 },
+      storage,
+    );
+    const guardarInventario = vi.fn(async (registros) => {
+      if (registros.length === 2) throw { code: "23503", message: "foreign key" };
+    });
+
+    const resultado = await enviarPendientes({
+      getInventarioSector: async () => [],
+      getProductos: async () => [{ id: 1 }],
+      guardarInventario,
+      storage,
+    });
+
+    expect(guardarInventario).toHaveBeenLastCalledWith([{ producto_id: "1" }]);
+    expect(resultado.enviados).toHaveLength(1);
+    expect(leerPendientes(storage)).toEqual([]);
+  });
+
+  it("si Supabase anda mal no pierde el conteo: queda en la cola", async () => {
+    agregarPendiente({ registros: [{ producto_id: "1" }], sector_id: 1 }, storage);
+
+    const resultado = await enviarPendientes({
+      getInventarioSector: async () => [],
+      guardarInventario: async () => {
+        throw { message: "503 Service Unavailable" };
+      },
+      storage,
+    });
+
+    expect(resultado.fallidos).toEqual([]);
+    expect(leerPendientes(storage)).toHaveLength(1);
+  });
+
+  it("un producto opcional contado sin enviar no se pierde al recontar el sector", () => {
+    agregarPendiente(
+      { registros: [{ producto_id: "1", cantidad: 9 }, { producto_id: "50", cantidad: 5 }], sector_id: 1 },
+      storage,
+    );
+    agregarPendiente({ registros: [{ producto_id: "60", cantidad: 1 }], sector_id: 2 }, storage);
+
+    expect(sumarDePendientes([{ producto_id: "1", cantidad: 2 }], "1", storage)).toEqual([
+      { producto_id: "1", cantidad: 2 },
+      { producto_id: "50", cantidad: 5 },
+    ]);
   });
 });

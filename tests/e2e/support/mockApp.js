@@ -134,7 +134,13 @@ function buildCatalogoServiceMock(options = {}) {
     };
     const catalogo = globalThis.__mockCatalogo;
 
+    function fallarSiSinRed() {
+      if (globalThis.__mockSinRed) throw { message: "TypeError: Failed to fetch" };
+    }
+
     export async function getSectores() {
+      fallarSiSinRed();
+
       if (${JSON.stringify(failSectores)}) {
         throw new Error("mock getSectores error");
       }
@@ -143,6 +149,8 @@ function buildCatalogoServiceMock(options = {}) {
     }
 
     export async function getProductos() {
+      fallarSiSinRed();
+
       if (${JSON.stringify(failProductos)}) {
         throw new Error("mock getProductos error");
       }
@@ -151,6 +159,8 @@ function buildCatalogoServiceMock(options = {}) {
     }
 
     export async function getCategorias() {
+      fallarSiSinRed();
+
       if (${JSON.stringify(failCategorias)}) {
         throw new Error("mock getCategorias error");
       }
@@ -159,6 +169,8 @@ function buildCatalogoServiceMock(options = {}) {
     }
 
     export async function getEmpleados() {
+      fallarSiSinRed();
+
       if (${JSON.stringify(failEmpleados)}) {
         throw new Error("mock getEmpleados error");
       }
@@ -230,6 +242,20 @@ function buildInventarioServiceMock(options = {}) {
 
       globalThis.__mockUltimoGuardado = registros;
       return [];
+    }
+
+    // __mockCorteAlSumar: Supabase lo suma pero la respuesta no llega (mala señal).
+    export async function sumarStock(ingreso) {
+      fallarSiSinRed();
+
+      const sumados = (globalThis.__mockIngresos ??= new Map());
+      const status = sumados.has(ingreso.id) ? "repetido" : "sumado";
+
+      sumados.set(ingreso.id, ingreso);
+
+      if (globalThis.__mockCorteAlSumar) throw new Error("Failed to fetch: sin respuesta");
+
+      return { status };
     }
 
     export async function getInventarioTotal() {
@@ -381,6 +407,14 @@ function buildAdminServiceMock() {
       if (!producto) throw new Error("El producto ya no existe.");
       producto.avisar_sin_stock = Boolean(avisar);
       return { id: producto.id, nombre: producto.nombre, avisar_sin_stock: producto.avisar_sin_stock };
+    }
+
+    export async function cambiarContarSiempre(ids, contar) {
+      registrar("cambiarContarSiempre", { ids, contar });
+      catalogo().productos
+        .filter((item) => ids.map(String).includes(String(item.id)))
+        .forEach((item) => { item.contar_siempre = contar; });
+      return { cambiados: ids.length, contar_siempre: contar };
     }
 
     export async function cambiarDecimales(id, permitir) {

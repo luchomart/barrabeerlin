@@ -31,6 +31,9 @@ Usar esta lista corta antes de publicar cambios a produccion.
     buscador, el panel arranca con ese texto. `Cerrar` o tocar afuera lo cierran. Con modo avion:
     "No se pudo consultar el stock" y `Reintentar`.
 
+12. `Llegó mercadería`: elegir sector, buscar un producto, cargar cuantos llegaron y `Sumar al stock`. En
+    encargados el total subio esa cantidad y los demas productos del sector no cambiaron.
+
 ## Sin internet (en el celular)
 
 1. Elegir empleado + sector, cambiar una cantidad y cerrar Chrome desde las apps recientes. Al volver
@@ -40,6 +43,10 @@ Usar esta lista corta antes de publicar cambios a produccion.
    amarillo de pendiente.
 3. Desactivar modo avion con la pagina abierta: en segundos aparece "Se envio el conteo pendiente" y
    el supervisor ve el conteo con la hora original.
+4. Abrir la app una vez con internet, cerrarla, poner modo avion y volver a abrirla: aparece "Sin conexion:
+   podes contar igual". Contar y guardar dos sectores: "2 sin enviar". Cerrar, sacar el modo avion y abrir: se envian.
+5. Con modo avion: `WhatsApp` y `¿Hay en stock?` dicen que necesitan internet, y encargados muestra el aviso.
+6. Despues de publicar: abrir la app con internet y esperar unos segundos. La version de abajo cambia sola.
 
 ## Barriles
 
@@ -72,6 +79,9 @@ Usar esta lista corta antes de publicar cambios a produccion.
    Sacarlo de la lista (pide confirmacion) y verificar que vuelve a contarse en enteros.
 9. En un producto con decimales, tipear `2,,5`: la casilla queda en rojo y `Guardar` no deja guardar
    hasta corregirla.
+
+10. En "No hace falta contarlos siempre" agregar una categoria. En el conteo aparece aparte, al final: vacia
+    conserva el stock, con `0` queda en 0 y con un numero se actualiza. Sacarla con "Volver a contar todos".
 
 ## Snapshots y cambios globales
 

@@ -8,9 +8,8 @@
     <title>Stock Barra</title>
 
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%8D%BA%3C/text%3E%3C/svg%3E" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icono-192.png" />
     <link rel="stylesheet" href="style.css" />
   </head>
 
@@ -48,6 +47,10 @@
           <label for="select-sector">Sector</label>
           <select id="select-sector"></select>
         </div>
+
+        <button id="btn-mercaderia" type="button" class="btn-consulta btn-mercaderia" aria-haspopup="dialog">
+          Llegó mercadería
+        </button>
       </section>
 
       <section class="busqueda">
@@ -89,6 +92,47 @@
         </div>
         <p class="consulta-nota">Según el último conteo de cada sector.</p>
         <div id="resultados-consulta" class="consulta-resultados"></div>
+      </dialog>
+
+      <dialog id="dialogo-mercaderia" class="consulta" aria-labelledby="mercaderia-titulo">
+        <div class="consulta-cabecera">
+          <h2 id="mercaderia-titulo">Llegó mercadería</h2>
+          <button id="btn-cerrar-mercaderia" type="button" class="btn-texto">Cerrar</button>
+        </div>
+        <div id="mercaderia-formulario" class="mercaderia-formulario">
+          <p class="consulta-nota">
+            Cargá solo lo que llegó: se suma a lo que había. Si después contás el sector, contá todo,
+            también esto.
+          </p>
+          <div class="config mercaderia-config">
+            <div class="campo">
+              <label for="mercaderia-empleado">Empleado</label>
+              <select id="mercaderia-empleado"></select>
+            </div>
+            <div class="campo">
+              <label for="mercaderia-sector">Dónde se guarda</label>
+              <select id="mercaderia-sector"></select>
+            </div>
+          </div>
+          <div class="buscador-wrapper">
+            <svg class="buscador-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+              <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <input
+              type="search"
+              id="buscar-mercaderia"
+              placeholder="Buscar lo que llegó"
+              aria-label="Buscar lo que llegó"
+              autocomplete="off"
+            />
+          </div>
+          <p id="mercaderia-vacio" class="consulta-vacia"></p>
+          <div id="mercaderia-productos" class="consulta-resultados"></div>
+        </div>
+        <div id="mercaderia-sin-confirmar" class="pregunta-contenido" hidden></div>
+        <p id="mercaderia-aviso" class="aviso-guardar aviso-guardar-atencion" role="alert" hidden></p>
+        <button id="btn-sumar-mercaderia" type="button" class="btn-sumar">Sumar al stock</button>
       </dialog>
 
       <dialog id="dialogo-pregunta" class="pregunta" aria-labelledby="pregunta-titulo"></dialog>

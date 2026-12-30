@@ -178,6 +178,97 @@ export function marcarCategoriaRevisada(bloque) {
   }
 }
 
+// Fila de un producto con su cantidad y los botones − / +.
+export function crearFilaProducto(producto, { onInput = () => {}, opcional = false } = {}) {
+  const nombre = escapeHtml(producto.nombre);
+  const fila = document.createElement("div");
+  fila.className = "producto-fila";
+  // Sin mayusculas ni tildes: "levite" encuentra "Levité".
+  fila.dataset.nombre = normalizarTexto(String(producto.nombre || ""));
+  // Los productos con decimales (admin) usan teclado decimal: acepta "1,5" y "1.5".
+  // Todos son type="text": en type="number" Chrome de Android ignora enterkeyhint y la
+  // tecla del teclado pasa al producto siguiente en vez de decir "Listo".
+  const conDecimales = producto.permite_decimales === true;
+  const atributosInput = conDecimales
+    ? 'type="text" inputmode="decimal" data-decimales="1"'
+    : 'type="text" inputmode="numeric"';
+  fila.innerHTML = `
+    <span class="producto-nombre">${nombre}</span>
+    <span class="cantidad-control">
+      <button type="button" class="btn-cantidad" data-paso="-1" aria-label="Restar uno a ${nombre}">${ICONO_MENOS}</button>
+      <input ${atributosInput} value="" placeholder="–" autocomplete="off" enterkeyhint="done"${opcional ? ' data-opcional="1"' : ""}
+        data-id="${escapeHtml(producto.id)}" aria-label="Cantidad de ${nombre}">
+      <button type="button" class="btn-cantidad" data-paso="1" aria-label="Sumar uno a ${nombre}">${ICONO_MAS}</button>
+    </span>
+  `;
+
+  const input = fila.querySelector("input");
+
+  fila.querySelectorAll(".btn-cantidad").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      const actual = leerInputCantidad(input);
+      const siguiente = redondearCantidad(
+        Math.min(CANTIDAD_MAXIMA, Math.max(0, actual + Number(boton.dataset.paso))),
+      );
+
+      // Compara con el texto: si habia algo ilegible ("2,,5"), − / + lo reemplazan.
+      const texto = valorInputCantidad(input, siguiente);
+
+      if (texto === input.value) return;
+
+      input.value = texto;
+      validarInputCantidad(input);
+      onInput(input);
+    });
+  });
+
+  input.addEventListener("focus", () => {
+    setTimeout(() => {
+      input.select();
+    }, 0);
+  });
+
+  input.addEventListener("input", () => {
+    // Mientras tipea solo se saca el rojo; se vuelve a marcar al salir del campo.
+    if (input.classList.contains("input-invalido")) validarInputCantidad(input);
+    onInput(input);
+  });
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+
+      const valor = redondearCantidad(
+        Math.min(CANTIDAD_MAXIMA, leerInputCantidad(input) + 1),
+      );
+
+      input.value = valorInputCantidad(input, valor);
+      validarInputCantidad(input);
+      onInput(input);
+      input.select();
+    }
+
+    if (event.key === "-") {
+      event.preventDefault();
+
+      const valor = redondearCantidad(Math.max(0, leerInputCantidad(input) - 1));
+
+      input.value = valorInputCantidad(input, valor);
+      validarInputCantidad(input);
+      onInput(input);
+      input.select();
+    }
+  });
+
+  cerrarTecladoConEnter(input);
+
+  input.addEventListener("blur", () => {
+    validarInputCantidad(input);
+  });
+
+  return fila;
+}
+
 export function renderProductos(
   listaProductos,
   categorias,
@@ -187,15 +278,33 @@ export function renderProductos(
 ) {
   listaProductos.innerHTML = "";
 
-  (Array.isArray(categorias) ? categorias : []).forEach((categoria) => {
-    const productosCategoria = (Array.isArray(productos) ? productos : []).filter(
-      (producto) => perteneceACategoria(producto, categoria),
-    );
+  const bloques = (opcional) =>
+    (Array.isArray(categorias) ? categorias : [])
+      .map((categoria) => ({
+        categoria,
+        opcional,
+        productosCategoria: (Array.isArray(productos) ? productos : []).filter(
+          (producto) =>
+            perteneceACategoria(producto, categoria) &&
+            (producto.contar_siempre === false) === opcional,
+        ),
+      }))
+      .filter(({ productosCategoria }) => productosCategoria.length);
+  // Al final, los que no hace falta contar siempre (admin): vacios conservan su stock.
+  const opcionales = bloques(true);
 
-    if (!productosCategoria.length) return;
+  [...bloques(false), ...opcionales].forEach(({ categoria, opcional, productosCategoria }) => {
+    if (opcional && categoria === opcionales[0].categoria) {
+      const nota = document.createElement("p");
+      nota.className = "nota-opcionales";
+      nota.innerHTML =
+        "<strong>No hace falta contarlos siempre.</strong> Si los dejás vacíos, siguen como estaban. " +
+        "Si no hay más, poné 0.";
+      listaProductos.appendChild(nota);
+    }
 
     const contenedor = document.createElement("div");
-    contenedor.className = "categoria-bloque";
+    contenedor.className = `categoria-bloque${opcional ? " categoria-opcional" : ""}`;
 
     const titulo = document.createElement("button");
     titulo.type = "button";
@@ -227,93 +336,7 @@ export function renderProductos(
     });
 
     productosCategoria.forEach((producto) => {
-      const nombre = escapeHtml(producto.nombre);
-      const fila = document.createElement("div");
-      fila.className = "producto-fila";
-      // Sin mayusculas ni tildes: "levite" encuentra "Levité".
-      fila.dataset.nombre = normalizarTexto(String(producto.nombre || ""));
-      // Los productos con decimales (admin) usan teclado decimal: acepta "1,5" y "1.5".
-      // Todos son type="text": en type="number" Chrome de Android ignora enterkeyhint y la
-      // tecla del teclado pasa al producto siguiente en vez de decir "Listo".
-      const conDecimales = producto.permite_decimales === true;
-      const atributosInput = conDecimales
-        ? 'type="text" inputmode="decimal" data-decimales="1"'
-        : 'type="text" inputmode="numeric"';
-      fila.innerHTML = `
-        <span class="producto-nombre">${nombre}</span>
-        <span class="cantidad-control">
-          <button type="button" class="btn-cantidad" data-paso="-1" aria-label="Restar uno a ${nombre}">${ICONO_MENOS}</button>
-          <input ${atributosInput} value="" placeholder="–" autocomplete="off" enterkeyhint="done"
-            data-id="${escapeHtml(producto.id)}" aria-label="Cantidad de ${nombre}">
-          <button type="button" class="btn-cantidad" data-paso="1" aria-label="Sumar uno a ${nombre}">${ICONO_MAS}</button>
-        </span>
-      `;
-
-      const input = fila.querySelector("input");
-
-      fila.querySelectorAll(".btn-cantidad").forEach((boton) => {
-        boton.addEventListener("click", () => {
-          const actual = leerInputCantidad(input);
-          const siguiente = redondearCantidad(
-            Math.min(CANTIDAD_MAXIMA, Math.max(0, actual + Number(boton.dataset.paso))),
-          );
-
-          // Compara con el texto: si habia algo ilegible ("2,,5"), − / + lo reemplazan.
-          const texto = valorInputCantidad(input, siguiente);
-
-          if (texto === input.value) return;
-
-          input.value = texto;
-          validarInputCantidad(input);
-          onInput(input);
-        });
-      });
-
-      input.addEventListener("focus", () => {
-        setTimeout(() => {
-          input.select();
-        }, 0);
-      });
-
-      input.addEventListener("input", () => {
-        // Mientras tipea solo se saca el rojo; se vuelve a marcar al salir del campo.
-        if (input.classList.contains("input-invalido")) validarInputCantidad(input);
-        onInput(input);
-      });
-
-      input.addEventListener("keydown", (event) => {
-        if (event.key === "+" || event.key === "=") {
-          event.preventDefault();
-
-          const valor = redondearCantidad(
-            Math.min(CANTIDAD_MAXIMA, leerInputCantidad(input) + 1),
-          );
-
-          input.value = valorInputCantidad(input, valor);
-          validarInputCantidad(input);
-          onInput(input);
-          input.select();
-        }
-
-        if (event.key === "-") {
-          event.preventDefault();
-
-          const valor = redondearCantidad(Math.max(0, leerInputCantidad(input) - 1));
-
-          input.value = valorInputCantidad(input, valor);
-          validarInputCantidad(input);
-          onInput(input);
-          input.select();
-        }
-      });
-
-      cerrarTecladoConEnter(input);
-
-      input.addEventListener("blur", () => {
-        validarInputCantidad(input);
-      });
-
-      productosDiv.appendChild(fila);
+      productosDiv.appendChild(crearFilaProducto(producto, { onInput, opcional }));
     });
 
     contenedor.appendChild(titulo);
@@ -506,7 +529,7 @@ export function renderConsultaStock(
   if (estado === "error") {
     elemento.innerHTML = `
       <div class="error-carga">
-        <span>No se pudo consultar el stock. Revisá la conexión.</span>
+        <span>No se pudo consultar el stock. Necesita internet: revisá la conexión.</span>
         <button type="button" data-accion="reintentar-consulta" class="btn-texto">Reintentar</button>
       </div>
     `;
@@ -573,7 +596,7 @@ export function renderErrorCarga(elemento, texto) {
   elemento.innerHTML = `
     <div class="error-carga" role="alert">
       <strong>${escapeHtml(texto)}</strong>
-      <p>Revisá la conexión del celular y volvé a intentar.</p>
+      <p>Revisá la conexión del celular y volvé a intentar. La primera vez hace falta internet.</p>
       <button type="button" id="btn-reintentar-carga">Reintentar</button>
     </div>
   `;

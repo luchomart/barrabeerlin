@@ -8,6 +8,7 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 
 ## Stack y comandos
 - HTML + CSS + JS vanilla, Supabase (`supabase-js`), GitHub Pages. Tests: Vitest + jsdom + Playwright.
+- **Despues de tocar cualquier archivo de la app (html, css, js, fonts, icons): `npm run sw`** y commitear `sw.js`. Ver `docs/SIN_INTERNET.md`.
 - `npm ci` · `npm test` (unitarios) · smoke en Linux: `PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium npm run test:smoke`.
 - Probar SQL nuevo antes de pasarlo: PGlite (`npm i @electric-sql/pglite` en una carpeta temporal) imitando
   roles `anon`/`authenticated` y el esquema real. En esta PC no hay Postgres ni Docker.
@@ -16,7 +17,9 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 - Trabajar en `dev` (push permitido). Nunca push/merge a `main` sin pedido explícito: GitHub Pages publica `main` en beerlin.online.
 - Supabase de producción: no ejecutar SQL ni cambiar datos/políticas/Auth sin pedido explícito.
   **Todo cambio en Supabase se le pasa a Luciano como SQL listo para pegar en el SQL Editor**
-  (completo, con verificación y rollback), y se versiona en `docs/sql/`.
+  (completo, con verificación y rollback). Va en `docs/sql/pendientes/`: no pegarlo en el chat.
+  Correr `npm run sql` y abrirle `docs/sql/pendientes/pegar.html` (botón «Copiar» por archivo; lo que tiene que dar sale
+  del comentario `-- Verificacion:`). Cuando confirma, se mueve a `docs/sql/`, se actualizan las menciones y se regenera.
 - Estado real de Supabase: ver la sección "Estado real" de `docs/DATABASE.md` (revisado 2026-11-16).
 - El repo es **público**: nada de secretos ni datos personales. Solo la clave `anon` va en el frontend.
 - Proyecto independiente de `distribuidora/`: no mezclar código ni arquitectura.
@@ -50,3 +53,5 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
   Leer el DOM: `adb forward tcp:9222 localabstract:chrome_devtools_remote` y `Runtime.evaluate` por WebSocket.
   Accion que Chrome le pide al teclado: `adb shell dumpsys input_method | grep imeOptions` (…05 = Siguiente, …06 = Listo).
 - Cantidades: nunca `type="number"` (Chrome de Android ignora `enterkeyhint` y pone "Siguiente").
+- Probar guardados en el celu sin tocar Supabase real: server local en `127.0.0.1:8091` que devuelva los mocks de
+  `mockAppServices` (pasarle un `page` falso con `route` que junte los `body`) en lugar de `js/services/*.js`.

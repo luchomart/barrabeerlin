@@ -1,3 +1,4 @@
+import { conLimite } from "../utils/red.js";
 import { supabase } from "./supabaseClient.js";
 import { redondearCantidad } from "../utils/format.js";
 
@@ -117,7 +118,7 @@ async function llamarRpcConFallback(nombre, params, fallback) {
     return fallback();
   }
 
-  const { data, error } = await db.rpc(nombre, params);
+  const { data, error } = await conLimite(db.rpc(nombre, params));
 
   if (error) {
     if (esRpcNoDisponible(error)) {
@@ -135,7 +136,7 @@ async function llamarRpcObjetoConFallback(nombre, params, fallback) {
     return fallback();
   }
 
-  const { data, error } = await db.rpc(nombre, params);
+  const { data, error } = await conLimite(db.rpc(nombre, params));
 
   if (error) {
     if (esRpcNoDisponible(error)) {
@@ -289,10 +290,9 @@ async function getSnapshotsRecientes(cantidad = 2) {
 }
 
 export async function getInventarioSector(sectorId) {
-  const { data, error } = await db
-    .from("inventario")
-    .select("*")
-    .eq("sector_id", sectorId);
+  const { data, error } = await conLimite(
+    db.from("inventario").select("*").eq("sector_id", sectorId),
+  );
 
   if (error) throw error;
 
@@ -300,17 +300,39 @@ export async function getInventarioSector(sectorId) {
 }
 
 export async function guardarInventario(registros) {
-  const { error } = await db.from("inventario").upsert(registros, {
-    onConflict: "producto_id,sector_id",
-  });
+  const { error } = await conLimite(
+    db.from("inventario").upsert(registros, {
+      onConflict: "producto_id,sector_id",
+    }),
+  );
 
   if (error) throw error;
 }
 
+// Suma mercaderia a un sector. El mismo ingreso.id enviado dos veces se suma una sola.
+export async function sumarStock({ id, sector_id: sectorId, empleado, productos }) {
+  const { data, error } = await conLimite(
+    db.rpc("sumar_stock", {
+      ingreso_id: id,
+      sector_id: Number(sectorId),
+      empleado,
+      productos,
+    }),
+  );
+
+  if (error) {
+    throw esRpcNoDisponible(error)
+      ? new Error("Esta función todavía no está activada. Avisale al encargado.")
+      : error;
+  }
+
+  return data;
+}
+
 export async function getInventarioTotal() {
-  const { data, error } = await db
-    .from("inventario")
-    .select("producto_id, cantidad");
+  const { data, error } = await conLimite(
+    db.from("inventario").select("producto_id, cantidad"),
+  );
 
   if (error) throw error;
 
@@ -319,9 +341,9 @@ export async function getInventarioTotal() {
 
 // Para "¿Hay en stock?": cantidad por producto y sector, con la hora del conteo.
 export async function getInventarioDetalle() {
-  const { data, error } = await db
-    .from("inventario")
-    .select("producto_id, sector_id, cantidad, ultima_actualizacion");
+  const { data, error } = await conLimite(
+    db.from("inventario").select("producto_id, sector_id, cantidad, ultima_actualizacion"),
+  );
 
   if (error) throw error;
 
