@@ -2454,6 +2454,64 @@ footer::before {
   color: var(--red);
 }
 
+/* =====================================================
+   CONTEO EN PC (el celu no cambia)
+===================================================== */
+
+@media (min-width: 900px) {
+  .container-conteo {
+    max-width: 1100px;
+    padding-bottom: 210px;
+  }
+
+  .container-conteo > .config {
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+  }
+
+  .container-conteo > .config .btn-mercaderia {
+    grid-column: auto;
+    min-height: 48px;
+    padding: 0 var(--sp-5);
+  }
+
+  .container-conteo #lista-productos {
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+  }
+
+  #lista-productos .categoria-productos:not(.categoria-cerrada) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--sp-5);
+  }
+
+  /* Pie en una fila: guardar y stock total. Los avisos van arriba, a todo el ancho. */
+  .container-conteo footer {
+    max-width: 1100px;
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: var(--sp-4);
+  }
+
+  .container-conteo footer > .aviso-guardar,
+  .container-conteo footer > .sin-guardar,
+  .container-conteo footer > .progreso-conteo {
+    flex: 1 1 100%;
+  }
+
+  .container-conteo footer > #btn-guardar {
+    flex: 1;
+    width: auto;
+  }
+
+  .container-conteo footer > .acciones-stock {
+    flex: 0 0 auto;
+  }
+}
+
 /* Hover solo con mouse (en el celu el :hover queda pegado tras tocar) */
 @media (hover: hover) {
   .btn-texto:hover {

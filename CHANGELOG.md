@@ -12,6 +12,7 @@ Sin SQL nuevo.
 ### Changed
 - Encargados tiene pestañas (Resumen, Productos, Reglas de conteo, Equipo y categorías) en lugar del boton
   "Administrar". En PC usa el ancho de la pantalla, con el menu a la izquierda; en el celu van arriba.
+- Conteo en PC: mas ancho, productos en 2 columnas y pie en una sola fila. En el celu no cambia nada.
 - "Sin cambios" de Cambios de stock viene plegado.
 - Encargados se actualiza sin tapar con "Cargando…" lo que ya se ve, y volver a la ventana no cierra lo abierto.
 
