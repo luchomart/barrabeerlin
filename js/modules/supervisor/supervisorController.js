@@ -39,7 +39,7 @@ import {
 
 import { renderPlanillas } from "../../ui/planillaRenderer.js";
 import { initAdminPanel } from "./adminController.js";
-import { buildPlanilla } from "./planilla.js";
+import { buildOpcionesPlanilla, buildPlanilla } from "./planilla.js";
 import {
   buildEstadoSectores,
   buildIngresos,
@@ -334,11 +334,10 @@ export function initSupervisorApp() {
   }
 
   function armarPlanillas() {
-    const { categorias, productos, sectores } = datosPlanillas;
+    const { categorias, productos, opciones } = datosPlanillas;
+    const opcion = opciones.find(({ id }) => id === planillaSector.value);
 
-    return sectores
-      .filter(({ id }) => !planillaSector.value || String(id) === planillaSector.value)
-      .flatMap((sector) => buildPlanilla({ sector, categorias, productos }));
+    return opcion ? buildPlanilla({ sectores: opcion.sectores, categorias, productos }) : [];
   }
 
   function mostrarResumenPlanillas() {
@@ -348,7 +347,7 @@ export function initSupervisorApp() {
 
     btnImprimirPlanillas.disabled = cantidad === 0;
     planillasResumen.textContent = cantidad
-      ? `${cantidad === 1 ? "Sale 1 carilla" : `Salen ${cantidad} carillas`} A4. Imprimí al 100%, sin "ajustar a la página".`
+      ? `${cantidad === 1 ? "Sale 1 carilla" : `Salen ${cantidad} carillas`} A4. Imprimí ${cantidad > 1 ? "doble faz, " : ""}al 100%, sin "ajustar a la página".`
       : "No hay productos para imprimir.";
   }
 
@@ -360,11 +359,13 @@ export function initSupervisorApp() {
         getSectores(),
       ]);
 
-      if (planillaSector.options.length === 1) {
-        sectores.forEach(({ id, nombre }) => planillaSector.add(new Option(nombre, id)));
+      const opciones = buildOpcionesPlanilla(sectores);
+
+      if (!planillaSector.options.length) {
+        opciones.forEach(({ id, nombre }) => planillaSector.add(new Option(nombre, id)));
       }
 
-      datosPlanillas = { categorias, productos, sectores };
+      datosPlanillas = { categorias, productos, opciones };
       mostrarResumenPlanillas();
     } catch (error) {
       console.error(error);

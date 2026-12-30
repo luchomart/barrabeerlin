@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
-import { ALTO, buildPlanilla } from "../../js/modules/supervisor/planilla.js";
+import { ALTO, buildOpcionesPlanilla, buildPlanilla } from "../../js/modules/supervisor/planilla.js";
 import { renderPlanillas } from "../../js/ui/planillaRenderer.js";
 
 const categorias = [
@@ -25,15 +25,15 @@ const productos = [
 ];
 const camara = { id: 5, nombre: "Camara" };
 const barra = { id: 3, nombre: "Estantes Barra" };
-const fecha = new Date(2026, 11, 30);
+const exhibidoras = { id: 4, nombre: "Exhibidoras" };
 const items = (carillas) => carillas.flatMap((carilla) => carilla.columnas.flat());
 const ids = (carillas) =>
   items(carillas).filter(({ tipo }) => tipo === "fila").map(({ producto }) => producto.id);
 
 describe("buildPlanilla", () => {
   it("trae cada producto una sola vez, con los barriles solo en Camara", () => {
-    const enCamara = ids(buildPlanilla({ sector: camara, categorias, productos, fecha }));
-    const enBarra = ids(buildPlanilla({ sector: barra, categorias, productos, fecha }));
+    const enCamara = ids(buildPlanilla({ sectores: [camara], categorias, productos }));
+    const enBarra = ids(buildPlanilla({ sectores: [barra], categorias, productos }));
 
     expect([...enCamara].sort()).toEqual(productos.map(({ id }) => id).sort());
     expect(enCamara[0]).toBe(400);
@@ -42,7 +42,7 @@ describe("buildPlanilla", () => {
   });
 
   it("entra en dos carillas con unos 100 productos, sin pasarse ni dejar un titulo al pie", () => {
-    const carillas = buildPlanilla({ sector: camara, categorias, productos, fecha });
+    const carillas = buildPlanilla({ sectores: [camara], categorias, productos });
 
     expect(carillas.map(({ numero, total }) => [numero, total])).toEqual([[1, 2], [2, 2]]);
 
@@ -57,16 +57,15 @@ describe("buildPlanilla", () => {
   it("agrega carillas si el catalogo crece y ninguna si esta vacio", () => {
     const muchos = [...productos, ...lista(500, 60, 7)];
 
-    expect(buildPlanilla({ sector: camara, categorias, productos: muchos, fecha })).toHaveLength(3);
-    expect(buildPlanilla({ sector: camara, categorias, productos: [], fecha })).toEqual([]);
+    expect(buildPlanilla({ sectores: [camara], categorias, productos: muchos })).toHaveLength(3);
+    expect(buildPlanilla({ sectores: [camara], categorias, productos: [] })).toEqual([]);
   });
 
   it("deja al final, con su nota, los que no hace falta contar siempre", () => {
     const carillas = buildPlanilla({
-      sector: barra,
+      sectores: [barra],
       categorias,
       productos: [...lista(1, 1, 1, { contar_siempre: false }), ...lista(2, 1, 7)],
-      fecha,
     });
 
     expect(items(carillas).map(({ tipo }) => tipo)).toEqual([
@@ -75,15 +74,57 @@ describe("buildPlanilla", () => {
     expect(ids(carillas)).toEqual([2, 1]);
   });
 
-  it("el QR dice sector, carilla, fecha y cada renglon", () => {
+  it("el QR dice sector, carilla y cada renglon", () => {
     const [carilla] = buildPlanilla({
-      sector: barra,
+      sectores: [barra],
       categorias,
       productos: [...lista(1, 1, 1), ...lista(2, 1, 1, { permite_decimales: true })],
-      fecha,
     });
 
-    expect(carilla.qr).toBe("SB1:3:1:1:20261230:H.1.2D");
+    expect(carilla.qr).toBe("SB1:3:1:1:H.1.2D");
+  });
+});
+
+describe("planilla diaria", () => {
+  const sectores = [camara, exhibidoras];
+
+  it("junta Camara y la barra de adelante, y deja los otros sectores aparte", () => {
+    const nombres = (lista) => buildOpcionesPlanilla(lista).map(({ id, nombre }) => [id, nombre]);
+
+    expect(nombres([barra, exhibidoras, camara])).toEqual([
+      ["5-4", "Camara y Exhibidoras"],
+      ["3", "Estantes Barra"],
+    ]);
+    expect(nombres([{ id: 4, nombre: "Barra delante" }, camara])).toEqual([
+      ["5-4", "Camara y Barra delante"],
+    ]);
+    expect(nombres([])).toEqual([]);
+  });
+
+  it("entra en una hoja doble faz; barriles y decimales van solo en Camara", () => {
+    const carillas = buildPlanilla({ sectores, categorias, productos });
+
+    expect(carillas).toHaveLength(2);
+    expect(ids(carillas)).toHaveLength(productos.length);
+
+    const [corta] = buildPlanilla({
+      sectores,
+      categorias,
+      productos: [
+        ...lista(1, 1, 1),
+        ...lista(2, 1, 1, { permite_decimales: true }),
+        ...lista(3, 1, 26),
+      ],
+    });
+    const contenedor = document.createElement("div");
+    renderPlanillas(contenedor, [corta]);
+
+    expect(corta.qr).toBe("SB1:5-4:1:1:H.3U.H.1.2D");
+    expect(
+      [...contenedor.querySelectorAll(".planilla-fila")].map((fila) =>
+        [...fila.querySelectorAll(".planilla-grupos > div")].map((g) => g.children.length),
+      ),
+    ).toEqual([[3], [3, 3], [6]]);
   });
 });
 
@@ -94,14 +135,13 @@ describe("renderPlanillas", () => {
     renderPlanillas(
       contenedor,
       buildPlanilla({
-        sector: barra,
+        sectores: [barra],
         categorias,
         productos: [
           { id: 1, nombre: "<b>Soda</b>", categoria_id: 1 },
           { id: 2, nombre: "Limon", categoria_id: 1, permite_decimales: true },
         ],
-        fecha,
-      }),
+        }),
     );
 
     const filas = [...contenedor.querySelectorAll(".planilla-fila")];

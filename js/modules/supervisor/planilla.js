@@ -1,3 +1,5 @@
+import { SECTORES_PLANILLA_DIARIA } from "../../config.js";
+import { normalizarTexto } from "../../utils/format.js";
 import { buildCatalogoSector } from "../stock/stockCatalog.js";
 
 // Planilla A4 para contar en papel: que va en cada carilla y en que orden (el mismo de la app).
@@ -20,6 +22,21 @@ function buildBloques(categorias, productos, opcional) {
       ),
     }))
     .filter((bloque) => bloque.productos.length);
+}
+
+// Que planillas se pueden imprimir: la diaria (varios sectores en una hoja) y una por cada otro sector.
+export function buildOpcionesPlanilla(sectores = []) {
+  const orden = ({ nombre }) => SECTORES_PLANILLA_DIARIA.indexOf(normalizarTexto(nombre));
+  const diaria = sectores.filter((s) => orden(s) >= 0).sort((a, b) => orden(a) - orden(b));
+  const otras = sectores.filter((s) => orden(s) < 0).map((sector) => [sector]);
+
+  return [diaria, ...otras]
+    .filter((grupo) => grupo.length)
+    .map((grupo) => ({
+      id: grupo.map(({ id }) => id).join("-"),
+      nombre: grupo.map(({ nombre }) => nombre).join(" y "),
+      sectores: grupo,
+    }));
 }
 
 // Reparte los bloques en columnas de hasta `limite` mm. Una categoria cortada repite su titulo,
@@ -50,28 +67,33 @@ function repartir(bloques, limite) {
 }
 
 // Texto del QR: que hay en cada renglon, para leer bien una planilla vieja aunque cambie el
-// catalogo. Solo usa caracteres del modo alfanumerico (mayusculas), que ocupa menos.
-//   SB1:sector:carilla:carillas:AAAAMMDD:columna/columna
-//   En cada columna, separados por ".": H = titulo, N = nota, id del producto (con D si lleva decimales).
-export function textoQr({ sectorId, numero, total, fecha, columnas }) {
-  const dia = [
-    fecha.getFullYear(),
-    String(fecha.getMonth() + 1).padStart(2, "0"),
-    String(fecha.getDate()).padStart(2, "0"),
-  ].join("");
-  const codigo = ({ tipo, producto }) => {
+// catalogo. Sin fecha: se imprimen muchas juntas. Solo usa caracteres del modo alfanumerico
+// (mayusculas), que ocupa menos.
+//   SB1:sectores (con "-"):carilla:carillas:columna/columna
+//   En cada columna, separados por ".": H = titulo, N = nota, id del producto, con U si solo se
+//   cuenta en el primer sector y D si lleva decimales (con dos sectores, tambien solo en el primero).
+export function textoQr({ sectores, numero, total, columnas }) {
+  const codigo = ({ tipo, producto, sectores: enSectores }) => {
     if (tipo === "categoria") return "H";
     if (tipo === "nota") return "N";
-    return `${producto.id}${producto.permite_decimales ? "D" : ""}`;
+    if (producto.permite_decimales) return `${producto.id}D`;
+    return `${producto.id}${enSectores < sectores.length ? "U" : ""}`;
   };
   const cuerpo = columnas.map((items) => items.map(codigo).join(".")).join("/");
 
-  return `SB1:${sectorId}:${numero}:${total}:${dia}:${cuerpo}`;
+  return `SB1:${sectores.map(({ id }) => id).join("-")}:${numero}:${total}:${cuerpo}`;
 }
 
-// Las carillas de un sector. Usa la menor cantidad posible y reparte parejo entre ellas.
-export function buildPlanilla({ sector, categorias = [], productos = [], fecha = new Date() }) {
-  const catalogo = buildCatalogoSector(sector.nombre, categorias, productos);
+// Las carillas de una planilla. Usa la menor cantidad posible y reparte parejo entre ellas.
+export function buildPlanilla({ sectores, categorias = [], productos = [] }) {
+  const catalogo = buildCatalogoSector(sectores[0].nombre, categorias, productos);
+  const idsPorSector = sectores.map(
+    ({ nombre }) =>
+      new Set(buildCatalogoSector(nombre, categorias, productos).productos.map(({ id }) => id)),
+  );
+  // Con decimales no entran dos grupos de casilleros en el renglon: van solo en el primer sector.
+  const contarSectores = (producto) =>
+    producto.permite_decimales ? 1 : idsPorSector.filter((ids) => ids.has(producto.id)).length;
   const bloques = buildBloques(catalogo.categorias, catalogo.productos, false);
   const opcionales = buildBloques(catalogo.categorias, catalogo.productos, true);
 
@@ -85,16 +107,19 @@ export function buildPlanilla({ sector, categorias = [], productos = [], fecha =
 
   while (repartir(bloques, limite - 1).length <= maximo && limite > 60) limite -= 1;
 
-  const columnas = repartir(bloques, limite);
+  const columnas = repartir(bloques, limite).map((items) =>
+    items.map((item) =>
+      item.tipo === "fila" ? { ...item, sectores: contarSectores(item.producto) } : item,
+    ),
+  );
   const total = Math.ceil(columnas.length / COLUMNAS);
 
   return Array.from({ length: total }, (_, indice) => {
     const carilla = {
-      sectorId: sector.id,
-      sector: sector.nombre,
+      sectores,
+      nombre: sectores.map(({ nombre }) => nombre).join(" y "),
       numero: indice + 1,
       total,
-      fecha,
       columnas: columnas.slice(indice * COLUMNAS, (indice + 1) * COLUMNAS),
     };
 

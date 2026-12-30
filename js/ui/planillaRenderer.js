@@ -33,47 +33,53 @@ export function renderQr(texto) {
   return `<svg class="planilla-qr" viewBox="-4 -4 ${lado + 8} ${lado + 8}" shape-rendering="crispEdges" aria-hidden="true"><path d="${trazo}"/></svg>`;
 }
 
-function renderItem({ tipo, nombre, producto }) {
-  if (tipo === "categoria") return `<h2 class="planilla-categoria">${escapeHtml(nombre)}</h2>`;
+const casilleros = (cantidad) => "<i></i>".repeat(cantidad);
+
+function renderItem({ tipo, nombre, producto, sectores: enSectores }, sectores) {
+  if (tipo === "categoria") {
+    // Con varios sectores, cada titulo repite cual es cada grupo de casilleros.
+    const nombres =
+      sectores.length > 1
+        ? `<div class="planilla-grupos">${sectores.map((s) => `<small>${escapeHtml(s.nombre)}</small>`).join("")}</div>`
+        : "";
+
+    return `<h2 class="planilla-categoria"><span>${escapeHtml(nombre)}</span>${nombres}</h2>`;
+  }
 
   if (tipo === "nota") {
     return `<p class="planilla-nota"><strong>No hace falta contarlos siempre.</strong> Vacío: queda como estaba. Si no hay más, poné 0.</p>`;
   }
 
-  const casilleros = (cantidad) => "<i></i>".repeat(cantidad);
   const decimales = producto.permite_decimales ? `<b>,</b>${casilleros(CASILLEROS_DECIMALES)}` : "";
+  const grupo = `<div>${casilleros(CASILLEROS_ENTEROS)}${decimales}</div>`;
 
   return `
-    <div class="planilla-fila">
+    <div class="planilla-fila${producto.permite_decimales ? " planilla-decimal" : ""}">
       <span>${escapeHtml(producto.nombre)}</span>
-      ${casilleros(CASILLEROS_ENTEROS)}${decimales}
+      <div class="planilla-grupos">${grupo.repeat(enSectores)}</div>
     </div>`;
 }
 
 function renderCarilla(carilla) {
-  const sector = escapeHtml(carilla.sector);
+  const { sectores } = carilla;
+  const nombre = escapeHtml(carilla.nombre);
   const numero = `${carilla.numero} de ${carilla.total}`;
-  const fecha = carilla.fecha.toLocaleDateString("es-AR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
 
   return `
-    <section class="planilla">
+    <section class="planilla${sectores.length > 1 ? " planilla-doble" : ""}">
       ${["ai", "ad", "bi", "bd"].map((esquina) => `<div class="planilla-marca planilla-marca-${esquina}"></div>`).join("")}
       <header>
         <div>
-          <h1>${sector} <small>${numero}</small></h1>
+          <h1>${nombre} <small>${numero}</small></h1>
           <p class="planilla-datos"><span>Nombre</span><span>Fecha</span></p>
           <ol>${REGLAS.map((regla) => `<li>${regla}</li>`).join("")}</ol>
         </div>
         ${renderQr(carilla.qr)}
       </header>
       <div class="planilla-columnas">
-        ${carilla.columnas.map((items) => `<div>${items.map(renderItem).join("")}</div>`).join("")}
+        ${carilla.columnas.map((items) => `<div>${items.map((item) => renderItem(item, sectores)).join("")}</div>`).join("")}
       </div>
-      <p class="planilla-pie">${sector} · ${numero} · Impresa el ${fecha}</p>
+      <p class="planilla-pie">${nombre} · ${numero}</p>
     </section>`;
 }
 

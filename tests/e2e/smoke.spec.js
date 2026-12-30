@@ -1615,9 +1615,11 @@ test("supervisor smoke: Planillas arma las hojas A4 del sector y al imprimir se 
   });
   await page.goto("/supervisor.html");
   await page.click('[data-pestana="planillas"]');
-  await expect(page.locator("#planillas-resumen")).toContainText("Salen 3 carillas");
-
-  await page.selectOption("#planilla-sector", { label: "Camara" });
+  await expect(page.locator("#planilla-sector option")).toHaveText([
+    "Camara",
+    "Estantes Barra",
+    "Deposito Cocina",
+  ]);
   await expect(page.locator("#planillas-resumen")).toContainText("Sale 1 carilla");
   await page.click("#btn-imprimir-planillas");
   expect(await page.evaluate(() => globalThis.__impresiones)).toBe(1);
@@ -1654,4 +1656,58 @@ test("supervisor smoke: Planillas arma las hojas A4 del sector y al imprimir se 
   await page.click('[data-pestana="resumen"]');
   await expect(hoja).toHaveCount(0);
   await expect(page.locator("#vista-planillas")).toBeHidden();
+});
+
+test("supervisor smoke: la planilla diaria entra en la hoja aunque haya nombres largos", async ({ page }) => {
+  await mockAppServices(page, { authenticatedSupervisor: true });
+  await page.route("**/js/services/catalogoService.js*", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `
+        const largo = "Terraza de los Andes Cabernet Sauvignon Gran Reserva";
+        export const getSectores = async () => [{ id: 4, nombre: "Exhibidoras" }, { id: 5, nombre: "Camara" }];
+        export const getCategorias = async () => [{ id: 1, nombre: "Destilados, licores y aperitivos" }];
+        export const getProductos = async () => Array.from({ length: 90 }, (_, i) => (
+          { id: i + 1, nombre: i % 2 ? largo : "Soda", categoria_id: 1, permite_decimales: i % 5 === 0 }
+        ));
+        export const getEmpleados = async () => [];
+      `,
+    }),
+  );
+  await page.addInitScript(() => (globalThis.print = () => {}));
+  await page.goto("/supervisor.html");
+  await page.click('[data-pestana="planillas"]');
+  await expect(page.locator("#planilla-sector option")).toHaveText(["Camara y Exhibidoras"]);
+  await page.click("#btn-imprimir-planillas");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".planilla")).toHaveCount(2);
+
+  const problemas = await page.evaluate(() => {
+    const caja = (el) => el.getBoundingClientRect();
+    const errores = [];
+
+    document.querySelectorAll(".planilla-columnas > div").forEach((columna) => {
+      const limite = caja(columna);
+      const primeros = new Set();
+
+      columna.querySelectorAll("i, small").forEach((el) => {
+        if (caja(el).right > limite.right + 0.5) errores.push("fuera de la columna");
+      });
+      columna.querySelectorAll(".planilla-fila").forEach((fila) => {
+        const grupos = fila.querySelectorAll(".planilla-grupos > div");
+        primeros.add(Math.round(caja(grupos[0].lastElementChild).right));
+
+        const nombre = document.createRange();
+        nombre.selectNodeContents(fila.querySelector("span"));
+        if (caja(nombre).right > caja(fila.querySelector("i")).left) errores.push("nombre sobre casillero");
+      });
+      if (primeros.size > 1) errores.push("casilleros desalineados");
+    });
+    document.querySelectorAll(".planilla").forEach((hoja) => {
+      if (hoja.scrollWidth > hoja.clientWidth) errores.push("hoja cortada");
+    });
+
+    return [...new Set(errores)];
+  });
+  expect(problemas).toEqual([]);
 });

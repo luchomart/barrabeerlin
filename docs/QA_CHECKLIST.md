@@ -68,8 +68,8 @@ Usar esta lista corta antes de publicar cambios a produccion.
 
 ## Planillas (supervisor)
 
-1. En `Planillas`, imprimir un sector al 100%: 2 carillas, sin hojas en blanco, con las 4 marcas de las esquinas enteras.
-2. Leer el QR con el celu: empieza con `SB1:` y el numero del sector.
+1. En `Planillas`, imprimir la diaria doble faz al 100%: 2 carillas, sin hojas en blanco, con las 4 marcas de las esquinas enteras.
+2. Leer el QR con el celu: empieza con `SB1:` y los numeros de los sectores.
 3. Confirmar que los barriles salen solo en Camara y que los decimales tienen casilleros despues de la coma.
 
 ## Administracion (supervisor)

@@ -29,7 +29,7 @@ Aprobado el 2026-12-29. El estado de cada etapa está en `ROADMAP.md`.
 - Archivos: `supervisor.html`, `supervisorController.js`, `inventarioService.js`, `renderer.js`, `style.css`, tests. En principio, sin SQL.
 
 ## Etapa 4: planilla A4, dentro de encargados
-- Hecha en `dev`, sin publicar: ver `ROADMAP.md`. Las reglas 5 y 6 cambian hasta que exista la foto (etapa 6).
+- Hecha en `dev`, sin publicar: ver `ROADMAP.md`. Quedo en una hoja doble faz por dia, no dos carillas por sector. Las reglas 5 y 6 cambian hasta que exista la foto (etapa 6).
 - Botón «Planillas para imprimir»: un sector o todos, para imprimir o guardar como PDF. Se arma en el momento con el catálogo actual.
 - Dos carillas por sector, doble faz o en dos hojas. Cada una dice sector, «1 de 2» y fecha de impresión.
 - Un casillero por número, y casilleros después de la coma en los productos con decimales. Los barriles, solo en Cámara.

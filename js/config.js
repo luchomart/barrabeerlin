@@ -61,3 +61,7 @@ export const ORDEN_CATEGORIAS_SECTOR = {
     "Vinos",
   ],
 };
+
+// Sectores que van juntos en la planilla de todos los dias (una hoja doble faz). El primero que
+// exista marca el orden de los productos. Los demas sectores tienen su propia planilla.
+export const SECTORES_PLANILLA_DIARIA = ["camara", "exhibidoras", "barra delante"];

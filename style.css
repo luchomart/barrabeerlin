@@ -2899,12 +2899,14 @@ footer::before {
 
   .planilla-columnas {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8mm;
   }
 
   .planilla-categoria {
     box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
     height: 5.6mm;
     margin: 0;
     padding-top: 1.6mm;
@@ -2933,6 +2935,44 @@ footer::before {
     border-bottom: 0.15mm solid #bbb;
     font-size: 9pt;
     line-height: 1;
+  }
+
+  .planilla-grupos,
+  .planilla-grupos div {
+    display: flex;
+    flex: none;
+    gap: 0.6mm;
+  }
+
+  /* Dos sectores: ancho fijo, asi cada grupo queda siempre en la misma columna. */
+  .planilla-doble .planilla-grupos {
+    gap: 4mm;
+    width: 48.4mm;
+  }
+
+  /* Los decimales crecen hacia la izquierda, asi quedan debajo del primer sector. */
+  .planilla-doble .planilla-grupos div {
+    justify-content: flex-end;
+    width: 22.2mm;
+  }
+
+  .planilla-doble .planilla-decimal span {
+    padding-right: 19mm;
+  }
+
+  .planilla-categoria span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .planilla-grupos small {
+    width: 22.2mm;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
   }
 
   .planilla-fila span {
