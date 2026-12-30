@@ -2,31 +2,32 @@
 
 Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 
-## Donde quedamos (2026-12-29)
+## Donde quedamos (2026-12-30)
 
+- **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
+  no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
+- **Proximo paso:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.11.0; 2) recien ahi marcar
+  vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Despues, etapa 3 (panel de encargados).
 - **v0.8.0 publicada en `main` (beerlin.online) el 2026-12-29 (etapa 1):** contar siempre desde 0, avisos
   para no olvidarse de guardar, "Corregir" y "¿Hay en stock?" sin cantidades. Ver CHANGELOG. Sin SQL nuevo.
   Tests: 122 unitarios + 39 smoke OK. Probada en el Moto G9 por adb con datos simulados.
-- **Etapa 2 (usar la app sin internet) hecha en `dev`, sin publicar.** Sin SQL. Como funciona, actualizaciones
+- **Etapa 2 (usar la app sin internet) hecha.** Sin SQL. Como funciona, actualizaciones
   y emergencia: `docs/SIN_INTERNET.md`. Tests: 130 unitarios + 45 smoke OK, y probada en Chromium con Supabase real
   en solo lectura. Probada tambien en el Moto G9 por adb (sin red, envio al volver, version nueva y
-  mercaderia), con datos simulados. Falta: probarla en un iPhone y publicarla como v0.9.0 (cambiar
-  `APP_VERSION` y correr `npm run sw`).
-- **"Llegó mercadería", hecho en `dev`, sin publicar.** Nace de un caso real del 2026-12-29: cargaron solo lo que
+  mercaderia), con datos simulados. Falta: probarla en un iPhone.
+- **"Llegó mercadería", hecho.** Nace de un caso real del 2026-12-29: cargaron solo lo que
   llego a Camara y los otros 101 productos quedaron en 0. SQL aplicado por Luciano el 2026-12-30:
   `docs/sql/mercaderia-v0.11.0.sql` (probado en PGlite, 22 casos). Limite conocido: un conteo hecho sin internet en
   OTRO celular antes del ingreso, y enviado despues, lo pisa. Falta mostrar los ingresos en encargados (etapa 3).
-- **Productos que no hace falta contar siempre, hecho en `dev`, sin publicar.** El encargado marca categorias o
+- **Productos que no hace falta contar siempre, hecho.** El encargado marca categorias o
   productos (vinos, champagnes); vacios conservan su stock. Tests (todo junto): 134 unitarios + 49 smoke OK.
   SQL aplicado por Luciano el 2026-12-30: `docs/sql/contar-siempre-v0.10.0.sql` (probado en PGlite, 13 casos).
-  Orden: 1) los dos SQL (hecho), 2) publicar, 3) que todos los celus tengan la version nueva, 4) recien ahi marcar productos
+  Orden: 1) los dos SQL (hecho), 2) publicar (hecho), 3) que todos los celus tengan la version nueva, 4) recien ahi marcar productos
   (un celu con la version vieja los guardaria en 0).
-- **Proximo paso:** recargar la pagina en todos los celus (una pestaña vieja sigue guardando como antes) y
-  ver como les va a los chicos un par de noches. Despues, etapa 2. Sin probar: Samsung, iPhone y señal mala real.
 - Plan aprobado, con el detalle en `docs/PLAN_CONTEO.md` (cada etapa se prueba antes de seguir):
   1. Contar desde 0 y no olvidarse de guardar (hecha).
   2. Usar la app sin internet: service worker, copia del catalogo, `supabase-js` dentro del proyecto y
-     limite de 10 s al guardar con señal mala. En la camara se corta la señal.
+     limite de 10 s al guardar con señal mala. En la camara se corta la señal (hecha).
   3. Panel de encargados: stock actual con cantidades por sector, ultimo que conto cada uno, y
      "Contado / Pendiente" por jornada de 8 a 8 (hoy corta a medianoche, cuando estan contando).
   4. Planilla A4 desde encargados, con las reglas impresas, marcas en las esquinas y QR.

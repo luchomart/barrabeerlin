@@ -2,7 +2,7 @@
 
 Historial de cambios de Stock Barra.
 
-## Sin publicar
+## v0.11.0 - 2026-12-30
 
 Requiere `docs/sql/contar-siempre-v0.10.0.sql` para marcar productos (sin el SQL, todo se cuenta siempre) y
 `docs/sql/mercaderia-v0.11.0.sql` para "Llegó mercadería" (sin el SQL, avisa que no está activada).
@@ -28,7 +28,6 @@ Requiere `docs/sql/contar-siempre-v0.10.0.sql` para marcar productos (sin el SQL
 - Admin: al quitar los decimales de un producto, el cartel ya no dice que el stock se recorta (desde v0.8.0
   no pasa: queda igual hasta el proximo conteo).
 - Conteo: con una sola categoria dice "Revisaste la única categoría".
-- No requiere SQL nuevo.
 
 ## v0.8.0 - 2026-12-29
 
