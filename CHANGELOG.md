@@ -21,6 +21,8 @@ Sin SQL nuevo.
   salidas de stock sin rojo y los botones "Agregar" en verde.
 - Conteo en el celu: con empleado y sector elegidos, quedan en una linea ("Karen · Camara", `Cambiar`) y entra mas
   lista. "Llegó mercadería" queda dentro de `Cambiar`; `Copiar` y `WhatsApp` vuelven al guardar.
+- Encargados en el celu: los campos ya no se cortan y `Actualizar` y `Enviar stock` estan solo en Resumen. Las ✕ de
+  borrar van en gris.
 - "¿Hay en stock?" dice "Sin contar" para lo que nunca se conto, en lugar de "No hay".
 - Encargados se actualiza sin tapar con "Cargando…" lo que ya se ve, y volver a la ventana no cierra lo abierto.
 

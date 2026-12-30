@@ -713,6 +713,8 @@ header p {
   border: 1px solid var(--border-base);
   font-weight: 500;
   letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
 }
 
 /* Todos sus productos tienen cantidad */
@@ -2130,7 +2132,7 @@ footer::before {
   place-items: center;
   border-radius: var(--r-sm);
   background: transparent;
-  color: var(--red);
+  color: var(--text-secondary);
   font-size: 16px;
   transition: background var(--ease-fast);
 }
@@ -2177,6 +2179,11 @@ footer::before {
   font-weight: 600;
 }
 
+.admin-borrar:active:not(:disabled) {
+  color: var(--red);
+  background: var(--red-bg);
+}
+
 .admin-borrar:disabled {
   color: var(--text-disabled);
   cursor: not-allowed;
@@ -2199,6 +2206,16 @@ footer::before {
   background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 16px; /* evita el zoom automatico en iOS */
+}
+
+.admin-form select {
+  padding-right: 34px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a93a8' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  text-overflow: ellipsis;
 }
 
 .admin-form input::placeholder {
@@ -2233,6 +2250,18 @@ footer::before {
 
 .admin-form-producto {
   margin-bottom: var(--sp-3);
+}
+
+/* En el celu: el nombre en su linea; categoria y Agregar juntos en la de abajo.
+   Actualizar y Enviar stock son del resumen (en PC van en el menu, siempre a mano). */
+@media (max-width: 899px) {
+  .admin-form-producto input {
+    flex-basis: 100%;
+  }
+
+  .con-sesion:not([data-vista="resumen"]) .acciones-supervisor {
+    display: none;
+  }
 }
 
 .admin-grupo {
@@ -2278,9 +2307,11 @@ footer::before {
   color: var(--red);
 }
 
-#buscar-admin {
-  padding: 0 14px;
+.admin-bloque .buscador-wrapper {
   margin-bottom: var(--sp-3);
+}
+
+#buscar-admin {
   background: var(--bg-surface);
 }
 
@@ -2648,6 +2679,7 @@ footer::before {
   }
 
   .admin-borrar:hover:not(:disabled) {
+    color: var(--red);
     background: var(--red-bg);
   }
 }

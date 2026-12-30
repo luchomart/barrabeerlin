@@ -1491,3 +1491,23 @@ test("stock smoke: en el celu, al contar, empleado y sector quedan en una linea"
   await expect(compartir).toBeVisible();
   await context.close();
 });
+
+test("supervisor smoke: en el celu, Actualizar y Enviar stock estan solo en Resumen", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 780 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await mockAppServices(page, { authenticatedSupervisor: true });
+  await page.goto("/supervisor.html");
+
+  await expect(page.locator("#btn-recargar")).toBeVisible();
+  await page.click('[data-pestana="productos"]');
+  await expect(page.locator("#buscar-admin")).toBeVisible();
+  await expect(page.locator("#btn-recargar")).toBeHidden();
+  await expect(page.locator("#btn-whatsapp")).toBeHidden();
+  await page.click('[data-pestana="resumen"]');
+  await expect(page.locator("#btn-whatsapp")).toBeVisible();
+  await context.close();
+});

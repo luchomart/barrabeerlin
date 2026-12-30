@@ -146,6 +146,7 @@ export function initSupervisorApp() {
 
   function mostrarPestana(pestana) {
     pestanaActual = pestana;
+    contenedor.dataset.vista = pestana;
 
     pestanas.querySelectorAll("[data-pestana]").forEach((boton) => {
       if (boton.dataset.pestana === pestana) {

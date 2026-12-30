@@ -193,14 +193,20 @@ function renderProductos(grupos = [], stockPorProducto = {}, abiertos = new Set(
         </select>
         <button type="submit">Agregar</button>
       </form>
-      <input
-        id="buscar-admin"
-        type="search"
-        placeholder="Buscar producto…"
-        aria-label="Buscar producto"
-        autocomplete="off"
-        enterkeyhint="done"
-      />
+      <div class="buscador-wrapper">
+        <svg class="buscador-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <input
+          id="buscar-admin"
+          type="search"
+          placeholder="Buscar producto…"
+          aria-label="Buscar producto"
+          autocomplete="off"
+          enterkeyhint="done"
+        />
+      </div>
       <div class="admin-grupos">${bloques}</div>
       <p id="admin-sin-resultados" class="admin-vacio" role="status" hidden>Ningún producto con ese nombre.</p>
     </div>
@@ -374,7 +380,7 @@ function renderNoContar(grupos = [], ultimoConteo = {}, abiertos = new Set()) {
       ${bloques || '<ul class="admin-lista"><li class="admin-vacio">Todos los productos se cuentan siempre.</li></ul>'}
       <form class="admin-form" data-form="no-contar" autocomplete="off">
         <select name="producto_ids" aria-label="Producto o categoría que no hace falta contar siempre" required>
-          <option value="" selected disabled>Elegí una categoría o un producto…</option>
+          <option value="" selected disabled>Categoría o producto…</option>
           ${opciones}
         </select>
         <button type="submit">Agregar</button>

@@ -6,9 +6,18 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 
 - **En `dev`, sin publicar: encargados con pestañas, y vista de PC en encargados y en el conteo.** Sin SQL. Pedido
   de Luciano: en la PC se veia como en el celu y habia que scrollear mucho. Lo miro en la PC y le gusto. En el
-  conteo es solo CSS desde 900 px: el celu queda igual. Tests: 134 unitarios + 50 smoke OK.
-- **Al retomar:** 1) pasada de diseño con la skill `impeccable` (pedido de Luciano); 2) probar las pestañas de
-  encargados en un celu real (Moto G9 por adb): ahi si cambiaron; 3) publicar como v0.12.0 cuando lo pida.
+  conteo es solo CSS desde 900 px.
+- **En `dev`, sin publicar: pasada de diseño con `impeccable` (2026-12-30).** Sin SQL. Cinco cambios:
+  1. La categoria muestra "3 de 8" y dice "Completa" solo con todo cargado (antes "Revisada" con solo abrirla).
+     "El resto está en 0" completa lo vacio y pregunta en el momento por lo que antes tenia stock.
+  2. "¿Hay en stock?" dice "Sin contar" para lo que nunca se conto.
+  3. Amarillo solo para avisos; lo cargado y las salidas de stock ya no parecen alarma.
+  4. En el celu, al contar, empleado y sector quedan en una linea. "Llegó mercadería" queda dentro de `Cambiar`.
+  5. Encargados en el celu: campos sin cortar, `Actualizar` y `Enviar stock` solo en Resumen.
+  Tests: 134 unitarios + 53 smoke OK. El smoke de "empleado y sector en una linea" fallo una vez por timeout y no se
+  pudo repetir (mas de 350 corridas OK): si vuelve a fallar, mirar la traza.
+- **Al retomar:** 1) probar el conteo y las pestañas de encargados en un celu real (Moto G9 por adb); 2) publicar como
+  v0.12.0 cuando lo pida, y avisarles a los chicos de "El resto está en 0" y de `Cambiar`.
   La etapa 3 entra como una pestaña mas.
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
