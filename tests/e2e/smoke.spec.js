@@ -1492,6 +1492,46 @@ test("stock smoke: en el celu, al contar, empleado y sector quedan en una linea"
   await context.close();
 });
 
+test("stock smoke: salir enseguida de una cantidad no vuelve a meter el foco", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+  await page.locator(".categoria-titulo").first().click();
+
+  const tieneFoco = await page.evaluate(async () => {
+    const input = document.querySelector("#lista-productos input");
+    input.focus();
+    input.blur();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return document.activeElement === input;
+  });
+
+  expect(tieneFoco).toBe(false);
+});
+
+test("stock smoke: una pregunta que se abre al cerrarse otra tambien se puede contestar", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await page.locator(".categoria-titulo").first().click();
+  await page.locator('input[data-id="101"]').fill("7");
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+  await expect(page.locator("#dialogo-pregunta")).toContainText("sin guardar");
+
+  // En el mismo instante: contesta la primera y vuelve a cambiar de sector.
+  await page.evaluate(() => {
+    document.querySelector('#dialogo-pregunta [data-accion="seguir"]').click();
+    const sector = document.getElementById("select-sector");
+    sector.value = "2";
+    sector.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  await responder(page, "sin-guardar");
+  await expect(page.locator("#select-sector")).toHaveValue("2");
+});
+
 test("supervisor smoke: en el celu, Actualizar y Enviar stock estan solo en Resumen", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 780 },
@@ -1507,6 +1547,12 @@ test("supervisor smoke: en el celu, Actualizar y Enviar stock estan solo en Resu
   await expect(page.locator("#buscar-admin")).toBeVisible();
   await expect(page.locator("#btn-recargar")).toBeHidden();
   await expect(page.locator("#btn-whatsapp")).toBeHidden();
+
+  // Al buscar, el buscador sube hasta las pestañas: el teclado tapa media pantalla.
+  await page.fill("#buscar-admin", "chivas");
+  await expect
+    .poll(async () => (await page.locator("#buscar-admin").boundingBox()).y)
+    .toBeLessThan(80);
   await page.click('[data-pestana="resumen"]');
   await expect(page.locator("#btn-whatsapp")).toBeVisible();
   await context.close();

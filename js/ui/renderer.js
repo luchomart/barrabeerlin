@@ -195,7 +195,8 @@ export function actualizarAvanceCategoria(bloque) {
   bloque.classList.toggle("categoria-completa", completa);
 
   if (contador) {
-    contador.textContent = cargados ? `${cargados} de ${total}` : String(total);
+    // Completa ya lo dice el tilde: repetir "8 de 8" parte los nombres largos en el celu.
+    contador.textContent = cargados && !completa ? `${cargados} de ${total}` : String(total);
     contador.setAttribute(
       "aria-label",
       cargados ? `${cargados} de ${total} productos cargados` : `${total} productos`,
@@ -257,8 +258,9 @@ export function crearFilaProducto(producto, { onInput = () => {}, opcional = fal
   });
 
   input.addEventListener("focus", () => {
+    // select() vuelve a enfocar: si ya se salio del campo, dejaria el pie con Guardar oculto.
     setTimeout(() => {
-      input.select();
+      if (document.activeElement === input) input.select();
     }, 0);
   });
 
@@ -545,13 +547,22 @@ export function preguntar(dialogo, { titulo, texto = "", lista = [], acciones = 
   return new Promise((resolve) => {
     let elegida = null;
 
+    // El evento "close" llega despues de cerrar: si ya se abrio otra pregunta, es de la anterior.
+    const terminar = () => {
+      if (dialogo.open) return;
+
+      dialogo.removeEventListener("close", terminar);
+      resolve(elegida);
+    };
+
     dialogo.querySelectorAll("button[data-accion]").forEach((boton) => {
       boton.addEventListener("click", () => {
         elegida = boton.dataset.accion;
         dialogo.close();
+        terminar();
       });
     });
-    dialogo.addEventListener("close", () => resolve(elegida), { once: true });
+    dialogo.addEventListener("close", terminar);
     dialogo.showModal();
   });
 }

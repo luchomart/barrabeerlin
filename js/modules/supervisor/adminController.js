@@ -221,7 +221,15 @@ export function initAdminPanel({ section, contenido } = {}) {
   }
 
   contenido.addEventListener("input", (event) => {
-    if (event.target.id === "buscar-admin") filtrarProductosAdmin(contenido, event.target.value);
+    if (event.target.id !== "buscar-admin") return;
+
+    filtrarProductosAdmin(contenido, event.target.value);
+
+    // En el celu el teclado tapa media pantalla: sube el buscador para que se vean los resultados.
+    if (globalThis.matchMedia?.("(pointer: coarse)").matches) {
+      event.target.closest(".admin-bloque")?.classList.toggle("buscando", Boolean(event.target.value));
+      event.target.closest(".buscador-wrapper")?.scrollIntoView({ block: "start" });
+    }
   });
 
   contenido.addEventListener("submit", async (event) => {

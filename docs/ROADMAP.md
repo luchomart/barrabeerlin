@@ -14,10 +14,12 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   3. Amarillo solo para avisos; lo cargado y las salidas de stock ya no parecen alarma.
   4. En el celu, al contar, empleado y sector quedan en una linea. "Llegó mercadería" queda dentro de `Cambiar`.
   5. Encargados en el celu: campos sin cortar, `Actualizar` y `Enviar stock` solo en Resumen.
-  Tests: 134 unitarios + 53 smoke OK. El smoke de "empleado y sector en una linea" fallo una vez por timeout y no se
-  pudo repetir (mas de 350 corridas OK): si vuelve a fallar, mirar la traza.
-- **Al retomar:** 1) probar el conteo y las pestañas de encargados en un celu real (Moto G9 por adb); 2) publicar como
-  v0.12.0 cuando lo pida, y avisarles a los chicos de "El resto está en 0" y de `Cambiar`.
+  Tests: 134 unitarios + 55 smoke OK. Probada en el Moto G9 por adb con datos simulados: conteo y encargados. De ahi
+  salio que el buscador de encargados suba al escribir (el teclado tapaba todos los resultados).
+  De paso, dos fallas viejas de tiempos: salir enseguida de una cantidad volvia a meter el foco (y ocultaba Guardar), y
+  una pregunta abierta justo al cerrarse otra quedaba sin responder.
+- **Al retomar:** publicar como v0.12.0 cuando lo pida, y avisarles a los chicos de "El resto está en 0" y de que
+  "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
   La etapa 3 entra como una pestaña mas.
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.

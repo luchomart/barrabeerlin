@@ -25,6 +25,11 @@ Sin SQL nuevo.
   borrar van en gris.
 - "¿Hay en stock?" dice "Sin contar" para lo que nunca se conto, en lugar de "No hay".
 - Encargados se actualiza sin tapar con "Cargando…" lo que ya se ve, y volver a la ventana no cierra lo abierto.
+- Encargados en el celu: al buscar un producto, el buscador sube para que el teclado no tape los resultados.
+
+### Fixed
+- Salir enseguida de una cantidad ya no vuelve a meter el foco en el campo (dejaba el boton Guardar oculto).
+- Una pregunta abierta justo al cerrarse otra ya no queda sin responder.
 
 ## v0.11.0 - 2026-12-30
 

@@ -595,6 +595,7 @@ describe("renderer", () => {
     expect(actualizarAvanceCategoria(bloque)).toBe(true);
     expect(bloque.querySelector(".categoria-estado").hidden).toBe(false);
     expect(resto.hidden).toBe(true);
+    expect(contador.textContent).toBe("2");
 
     ipa.value = "";
     expect(actualizarAvanceCategoria(bloque)).toBe(false);

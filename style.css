@@ -2308,7 +2308,14 @@ footer::before {
 }
 
 .admin-bloque .buscador-wrapper {
+  scroll-margin-top: 60px; /* debajo de las pestañas fijas */
   margin-bottom: var(--sp-3);
+}
+
+/* Con pocos resultados la pagina queda corta y el buscador no podria subir */
+.admin-bloque.buscando {
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 #buscar-admin {
