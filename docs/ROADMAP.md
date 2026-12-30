@@ -7,7 +7,13 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
 - **Proximo paso:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.11.0; 2) recien ahi marcar
-  vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Despues, etapa 3 (panel de encargados).
+  vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Despues, etapa 3 (panel de encargados),
+  que ahora tambien muestra los ingresos (`ingresos_stock`: que llego, cuando y quien lo cargo).
+- **Ojo con Camara:** a las 00:37 del 2026-12-30 seguia casi toda en 0 (un solo producto con stock, guardado el 29 a
+  las 18:01). Hay que recontarla entera. Al retomar, verificar que se haya hecho.
+- Avisarles a los chicos: cuando llega un pedido se usa "Llegó mercadería", no un conteo.
+- Decisiones 2026-12-30: "Llegó mercadería" lo usa cualquier empleado, solo con internet, y no cuenta como "contado";
+  la app abre siempre la copia completa y cambia de version entera cuando nadie esta contando.
 - **v0.8.0 publicada en `main` (beerlin.online) el 2026-12-29 (etapa 1):** contar siempre desde 0, avisos
   para no olvidarse de guardar, "Corregir" y "¿Hay en stock?" sin cantidades. Ver CHANGELOG. Sin SQL nuevo.
   Tests: 122 unitarios + 39 smoke OK. Probada en el Moto G9 por adb con datos simulados.
