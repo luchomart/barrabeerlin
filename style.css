@@ -716,6 +716,19 @@ header p {
   display: none;
 }
 
+#mercaderia-productos {
+  display: flex;
+  flex-direction: column;
+}
+
+#mercaderia-productos .producto-fila {
+  flex-shrink: 0;
+}
+
+#mercaderia-productos .coincide {
+  order: -1;
+}
+
 .mercaderia-config {
   padding: 0;
   border: 0;

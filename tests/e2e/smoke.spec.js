@@ -1120,6 +1120,10 @@ test("stock smoke: Llego mercaderia suma solo lo cargado", async ({ page }) => {
   // Lo cargado sigue a la vista al buscar otro.
   await page.fill("#buscar-mercaderia", "jameson");
   await expect(filas).toHaveCount(2);
+  // Lo buscado queda arriba: abajo lo taparia el teclado del celu.
+  const alto = (id) =>
+    page.locator(`#mercaderia-productos input[data-id="${id}"]`).boundingBox().then(({ y }) => y);
+  expect(await alto(306)).toBeLessThan(await alto(201));
   await page.locator('#mercaderia-productos input[data-id="306"]').fill("2");
 
   await page.click("#btn-sumar-mercaderia");

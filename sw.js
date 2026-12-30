@@ -4,7 +4,7 @@
 // - La version nueva espera a que la pagina avise ("activar"): nunca cambia en medio de un conteo.
 // La lista la escribe `npm run sw`. No editarla a mano.
 /* ARCHIVOS */
-const VERSION = "dcd352f40c2c";
+const VERSION = "09939eb717ba";
 const ARCHIVOS = {
   "fonts/dm-mono-400.woff2": "sha256-4YlrE7KxuxEvrC+Vcb1sQOEYdG53pFEe2/Q/u0G/Ph4=",
   "fonts/dm-mono-500.woff2": "sha256-mWRgioSTlr0AxL/XA0r+A0hkadzyC09rjL390xA2mVE=",
@@ -21,7 +21,7 @@ const ARCHIVOS = {
   "js/modules/stock/stockConsulta.js": "sha256-4qeRh/gUxOhFzf+Ij5egNkb13rDiN9NuMVi4c41yLO4=",
   "js/modules/stock/stockController.js": "sha256-1D/F4dgsM1AZMvA7ZjaqiquTsFuQQULgQOag2Aqg0dQ=",
   "js/modules/stock/stockFormatter.js": "sha256-JMv770OQjDZ3FUeS7KnpgnV+riY08QNuxn3njx4Z64I=",
-  "js/modules/stock/stockMercaderia.js": "sha256-nrpj6eqGHOPjwKQ3DQUfkdorQJCRw9N0zDkO3rC9ZHA=",
+  "js/modules/stock/stockMercaderia.js": "sha256-0rUuLiFWOYIflPimi8SsIStB2jkaje5fboye04ERWr8=",
   "js/modules/supervisor/adminController.js": "sha256-mDeVD6R5bCBLKoaRrEvL2tgexHK+jOVRkYI8DV9tUq4=",
   "js/modules/supervisor/supervisorController.js": "sha256-pwI2DnTkqnPR2ZN4g1bp2URucpzzjyNbVobwyYy+zOM=",
   "js/services/adminService.js": "sha256-3zz0PqJ/1YXBxQ/f9AuMp10PSTQn32o121cGwlakdQY=",
@@ -38,7 +38,7 @@ const ARCHIVOS = {
   "js/utils/red.js": "sha256-e4iUMisfb/KPPlgEDFd/pEfxgRyvKqt/G38EpMAeJxY=",
   "js/vendor/supabase.js": "sha256-XmnFlG4xTbEONaoKA9q3mPCN+txOKDyBPo944OK2cnw=",
   "manifest.webmanifest": "sha256-DBsyqP6Cbcl1vZUxtHlTwJF7FjwKX+qZRKoAXEU0uSs=",
-  "style.css": "sha256-deZJs8DTVdqrWO29+mZtd68GVL+1ZT1iiBD5l0pbD3Y=",
+  "style.css": "sha256-XSYWmAFe0aHeCn86oL/z7GThO1hGniA/+C46wT4OfnU=",
   "supervisor.html": "sha256-glv6CD2UE3qjzE0AlxCA92o5V1zdBrybrvA7dMTAoaI="
 };
 /* FIN ARCHIVOS */

@@ -103,6 +103,8 @@ export function configurarMercaderia({ obtenerDatos, antesDeSumar, alSumar, dial
       const coincide = Boolean(texto) && fila.dataset.nombre.includes(texto);
 
       if (coincide) coincidencias += 1;
+      // Lo buscado va primero: abajo de lo ya cargado lo taparia el teclado.
+      fila.classList.toggle("coincide", coincide);
       fila.hidden = !coincide && !fila.querySelector("input").value.trim();
     });
 

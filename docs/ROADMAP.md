@@ -9,7 +9,8 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   Tests: 122 unitarios + 39 smoke OK. Probada en el Moto G9 por adb con datos simulados.
 - **Etapa 2 (usar la app sin internet) hecha en `dev`, sin publicar.** Sin SQL. Como funciona, actualizaciones
   y emergencia: `docs/SIN_INTERNET.md`. Tests: 130 unitarios + 45 smoke OK, y probada en Chromium con Supabase real
-  en solo lectura. Falta: probarla en el Moto G9 y en un iPhone, y publicarla como v0.9.0 (cambiar
+  en solo lectura. Probada tambien en el Moto G9 por adb (sin red, envio al volver, version nueva y
+  mercaderia), con datos simulados. Falta: probarla en un iPhone y publicarla como v0.9.0 (cambiar
   `APP_VERSION` y correr `npm run sw`).
 - **"Llegó mercadería", hecho en `dev`, sin publicar.** Nace de un caso real del 2026-12-29: cargaron solo lo que
   llego a Camara y los otros 101 productos quedaron en 0. SQL **pendiente de aplicar**:
