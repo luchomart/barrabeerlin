@@ -31,6 +31,7 @@
         <nav id="pestanas-encargados" class="pestanas" aria-label="Secciones de encargados" hidden>
           <button type="button" data-pestana="resumen" aria-current="page">Resumen</button>
           <button type="button" data-pestana="stock">Stock</button>
+          <button type="button" data-pestana="planillas">Planillas</button>
           <button type="button" data-pestana="productos">Productos</button>
           <button type="button" data-pestana="reglas">Reglas<span class="solo-pc"> de conteo</span></button>
           <button type="button" data-pestana="equipo">Equipo<span class="solo-pc"> y categorías</span></button>
@@ -104,6 +105,24 @@
           </div>
         </section>
 
+        <section id="vista-planillas" class="supervisor-section" hidden>
+          <h2>Planillas para imprimir</h2>
+
+          <div class="admin-bloque">
+            <p class="admin-nota">
+              Para contar en papel, con los productos en el mismo orden que en la app. También sirve para guardarlas
+              como PDF.
+            </p>
+            <div class="stock-filtros planillas-acciones admin-form">
+              <select id="planilla-sector" aria-label="Sector de la planilla">
+                <option value="">Todos los sectores</option>
+              </select>
+              <button id="btn-imprimir-planillas" type="button" disabled>Imprimir</button>
+            </div>
+            <p id="planillas-resumen" class="admin-nota" role="status">Cargando productos…</p>
+          </div>
+        </section>
+
         <section id="seccion-admin" class="supervisor-section admin-section" hidden>
           <h2 id="admin-titulo">Administración</h2>
 
@@ -111,6 +130,8 @@
         </section>
       </div>
     </div>
+
+    <div id="planillas-impresion" aria-hidden="true"></div>
 
     <script type="module" src="js/supervisor.js"></script>
   </body>

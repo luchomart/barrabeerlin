@@ -1,0 +1,114 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+
+import { ALTO, buildPlanilla } from "../../js/modules/supervisor/planilla.js";
+import { renderPlanillas } from "../../js/ui/planillaRenderer.js";
+
+const categorias = [
+  { id: 1, nombre: "Aguas" },
+  { id: 2, nombre: "Gaseosas" },
+  { id: 7, nombre: "Vinos" },
+  { id: 26, nombre: "Barriles" },
+];
+const lista = (desde, cantidad, categoria_id, extra = {}) =>
+  Array.from({ length: cantidad }, (_, i) => ({
+    id: desde + i,
+    nombre: `Producto ${desde + i}`,
+    categoria_id,
+    ...extra,
+  }));
+const productos = [
+  ...lista(100, 3, 1),
+  ...lista(200, 30, 2),
+  ...lista(300, 60, 7),
+  ...lista(400, 8, 26),
+];
+const camara = { id: 5, nombre: "Camara" };
+const barra = { id: 3, nombre: "Estantes Barra" };
+const fecha = new Date(2026, 11, 30);
+const items = (carillas) => carillas.flatMap((carilla) => carilla.columnas.flat());
+const ids = (carillas) =>
+  items(carillas).filter(({ tipo }) => tipo === "fila").map(({ producto }) => producto.id);
+
+describe("buildPlanilla", () => {
+  it("trae cada producto una sola vez, con los barriles solo en Camara", () => {
+    const enCamara = ids(buildPlanilla({ sector: camara, categorias, productos, fecha }));
+    const enBarra = ids(buildPlanilla({ sector: barra, categorias, productos, fecha }));
+
+    expect([...enCamara].sort()).toEqual(productos.map(({ id }) => id).sort());
+    expect(enCamara[0]).toBe(400);
+    expect(enBarra).toHaveLength(93);
+    expect(enBarra).not.toContain(400);
+  });
+
+  it("entra en dos carillas con unos 100 productos, sin pasarse ni dejar un titulo al pie", () => {
+    const carillas = buildPlanilla({ sector: camara, categorias, productos, fecha });
+
+    expect(carillas.map(({ numero, total }) => [numero, total])).toEqual([[1, 2], [2, 2]]);
+
+    carillas.flatMap(({ columnas }) => columnas).forEach((columna) => {
+      expect(columna.reduce((total, { tipo }) => total + ALTO[tipo], 0)).toBeLessThanOrEqual(228);
+      expect(columna[0].tipo).toBe("categoria");
+      expect(columna.at(-1).tipo).toBe("fila");
+    });
+    expect(items(carillas).some(({ nombre }) => nombre === "Vinos (sigue)")).toBe(true);
+  });
+
+  it("agrega carillas si el catalogo crece y ninguna si esta vacio", () => {
+    const muchos = [...productos, ...lista(500, 60, 7)];
+
+    expect(buildPlanilla({ sector: camara, categorias, productos: muchos, fecha })).toHaveLength(3);
+    expect(buildPlanilla({ sector: camara, categorias, productos: [], fecha })).toEqual([]);
+  });
+
+  it("deja al final, con su nota, los que no hace falta contar siempre", () => {
+    const carillas = buildPlanilla({
+      sector: barra,
+      categorias,
+      productos: [...lista(1, 1, 1, { contar_siempre: false }), ...lista(2, 1, 7)],
+      fecha,
+    });
+
+    expect(items(carillas).map(({ tipo }) => tipo)).toEqual([
+      "categoria", "fila", "nota", "categoria", "fila",
+    ]);
+    expect(ids(carillas)).toEqual([2, 1]);
+  });
+
+  it("el QR dice sector, carilla, fecha y cada renglon", () => {
+    const [carilla] = buildPlanilla({
+      sector: barra,
+      categorias,
+      productos: [...lista(1, 1, 1), ...lista(2, 1, 1, { permite_decimales: true })],
+      fecha,
+    });
+
+    expect(carilla.qr).toBe("SB1:3:1:1:20261230:H.1.2D");
+  });
+});
+
+describe("renderPlanillas", () => {
+  it("dibuja 3 casilleros, 5 con decimales, y escapa los nombres", () => {
+    const contenedor = document.createElement("div");
+
+    renderPlanillas(
+      contenedor,
+      buildPlanilla({
+        sector: barra,
+        categorias,
+        productos: [
+          { id: 1, nombre: "<b>Soda</b>", categoria_id: 1 },
+          { id: 2, nombre: "Limon", categoria_id: 1, permite_decimales: true },
+        ],
+        fecha,
+      }),
+    );
+
+    const filas = [...contenedor.querySelectorAll(".planilla-fila")];
+    expect(filas.map((fila) => fila.querySelectorAll("i").length)).toEqual([3, 5]);
+    expect(filas[0].querySelector("span").textContent).toBe("<b>Soda</b>");
+    expect(contenedor.querySelectorAll(".planilla-marca")).toHaveLength(4);
+    expect(contenedor.querySelector(".planilla-qr path").getAttribute("d")).toMatch(/^M/);
+    expect(contenedor.textContent).toContain("1 de 1");
+  });
+});

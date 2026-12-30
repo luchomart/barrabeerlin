@@ -2,6 +2,14 @@
 
 Historial de cambios de Stock Barra.
 
+## Sin publicar
+
+Sin SQL nuevo.
+
+### Added
+- Encargados: pestaña "Planillas" con hojas A4 para contar en papel, de un sector o de todos, para imprimir o guardar
+  como PDF. Siguen el orden de la app y llevan reglas, marcas en las esquinas y un QR con los productos de cada carilla.
+
 ## v0.13.0 - 2026-12-30
 
 Sin SQL nuevo.

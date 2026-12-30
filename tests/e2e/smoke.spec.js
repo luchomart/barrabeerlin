@@ -1606,3 +1606,52 @@ test("supervisor smoke: en el celu, Actualizar y Enviar stock estan solo en Resu
   await expect(page.locator("#btn-whatsapp")).toBeVisible();
   await context.close();
 });
+
+test("supervisor smoke: Planillas arma las hojas A4 del sector y al imprimir se ven solo ellas", async ({ page }) => {
+  await mockAppServices(page, { authenticatedSupervisor: true });
+  await page.addInitScript(() => {
+    globalThis.__impresiones = 0;
+    globalThis.print = () => (globalThis.__impresiones += 1);
+  });
+  await page.goto("/supervisor.html");
+  await page.click('[data-pestana="planillas"]');
+  await expect(page.locator("#planillas-resumen")).toContainText("Salen 3 carillas");
+
+  await page.selectOption("#planilla-sector", { label: "Camara" });
+  await expect(page.locator("#planillas-resumen")).toContainText("Sale 1 carilla");
+  await page.click("#btn-imprimir-planillas");
+  expect(await page.evaluate(() => globalThis.__impresiones)).toBe(1);
+
+  const hoja = page.locator(".planilla");
+  await expect(hoja).toHaveCount(1);
+  await expect(hoja).toBeHidden();
+
+  await page.emulateMedia({ media: "print" });
+  await expect(hoja).toBeVisible();
+  await expect(page.locator(".container")).toBeHidden();
+  await expect(hoja.locator(".planilla-fila")).toHaveCount(16);
+
+  // Las 4 marcas y el pie, enteros dentro de la hoja y sin nada encima (hacen falta para leer la foto).
+  const medidas = await hoja.evaluate((el) => {
+    const caja = el.getBoundingClientRect();
+    const dentro = (r) =>
+      r.left >= caja.left && r.right <= caja.right && r.top >= caja.top && r.bottom <= caja.bottom;
+    const cajas = (selector) => [...el.querySelectorAll(selector)].map((n) => n.getBoundingClientRect());
+    const pisa = (a, b) =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const marcas = cajas(".planilla-marca");
+    const contenido = cajas("h1, ol, .planilla-qr, .planilla-fila, .planilla-datos");
+
+    return {
+      dentro: [...marcas, ...cajas(".planilla-pie")].map(dentro),
+      pisadas: marcas.filter((marca) => contenido.some((caja) => pisa(marca, caja))).length,
+    };
+  });
+  expect(medidas.dentro).toEqual([true, true, true, true, true]);
+  expect(medidas.pisadas).toBe(0);
+
+  await page.emulateMedia({ media: "screen" });
+  await page.click('[data-pestana="resumen"]');
+  await expect(hoja).toHaveCount(0);
+  await expect(page.locator("#vista-planillas")).toBeHidden();
+});

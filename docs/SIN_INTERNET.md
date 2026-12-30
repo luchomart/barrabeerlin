@@ -41,3 +41,5 @@ npx esbuild e.js --bundle --format=esm --minify --target=es2020 --legal-comments
 ```
 
 Copiarla a `js/vendor/supabase.js`, anotar la versión en la primera línea y correr `npm run sw`.
+
+`js/vendor/qrcode.js` (el QR de las planillas) es `dist/qrcode.mjs` del paquete `qrcode-generator`, sin cambios.

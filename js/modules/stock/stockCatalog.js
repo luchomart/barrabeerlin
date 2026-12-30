@@ -1,6 +1,7 @@
 import {
   CATEGORIA_VIRTUAL_BARRILES,
   NOMBRE_CATEGORIA_BARRILES,
+  ORDEN_CATEGORIAS_SECTOR,
   PRODUCTOS_BARRILES_CAMARA,
 } from "../../config.js";
 import { normalizarTexto } from "../../utils/format.js";
@@ -133,6 +134,24 @@ export function buildCatalogoRenderizable({
         ),
     ),
   };
+}
+
+// Lo que se cuenta en un sector, en el orden en que se cuenta. Lo usa la planilla de papel.
+export function buildCatalogoSector(sectorNombre, categorias = [], productos = []) {
+  return buildCatalogoRenderizable({
+    sectorNombre,
+    categorias,
+    productos,
+    ordenCategoriasSector: ORDEN_CATEGORIAS_SECTOR,
+    categoriaVirtualBarriles: CATEGORIA_VIRTUAL_BARRILES,
+    nombresBarrilesNormalizados: PRODUCTOS_BARRILES_CAMARA.map((nombre) =>
+      normalizarTexto(nombre),
+    ),
+    idsCategoriasBarriles: obtenerIdsCategoriasBarriles(
+      categorias,
+      NOMBRE_CATEGORIA_BARRILES,
+    ),
+  });
 }
 
 // Catalogo para el mensaje de stock total: todos los productos, con los barriles en su

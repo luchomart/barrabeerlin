@@ -25,7 +25,14 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
     y `sectores.id` es numero. Los mocks de los smoke ahora imitan esos tipos.
   - Tests: 138 unitarios + 56 smoke OK. Buscador probado en el Moto G9 por adb con datos simulados.
   - Verificada con la sesion de Luciano y datos reales (sectores, 102 productos y un ingreso de mercaderia).
-- **Al retomar:** etapa 4 (planilla A4). Antes, avisarles a los chicos de "El resto está
+- **Etapa 4 (planilla A4) hecha en `dev`, sin publicar.** Sin SQL. Pestaña "Planillas" en encargados. Con el catalogo
+  real salen 2 carillas por sector (10 en total) y entran unos 110 productos; si no, agrega otra carilla.
+  - Reglas impresas: por ahora dicen "pasá los números a la app"; lo de la foto se suma en la etapa 6.
+  - Los que no hace falta contar siempre van al final con su nota, igual que en la app.
+  - El QR (`textoQr` en `planilla.js`) dice sector, carilla, fecha y cada renglon. Leido bien en las 10 hojas del PDF.
+  - Tests: 144 unitarios + 57 smoke OK. Falta: imprimirla en papel, probarla desde el celu y publicarla.
+  - El tamaño de los casilleros se confirma en la etapa 5: no imprimir muchas todavia.
+- **Al retomar:** imprimir la planilla y publicar la etapa 4; despues, etapa 5 (prueba de lectura). Avisarles a los chicos de "El resto está
   en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
 - Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en
   lugar de "Supervisor".
