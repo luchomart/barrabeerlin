@@ -29,6 +29,11 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
   el 2026-12-30: una hoja doble faz por dia (2 fotos) con Camara y Exhibidoras juntas (`SECTORES_PLANILLA_DIARIA`);
   los demas sectores tienen su hoja aparte. Sin fecha de impresion, porque se imprimen muchas de una tirada.
   - En la diaria, barriles y productos con decimales se cuentan solo en Camara. Entran unos 110 productos.
+  - Reglas impresas: por ahora dicen "pasá los números a la app"; lo de la foto se suma en la etapa 6.
+  - Los que no hace falta contar siempre van al final con su nota, igual que en la app.
+  - El QR (`textoQr` en `planilla.js`) dice sectores, carilla y cada renglon.
+  - Tests: 146 unitarios + 58 smoke OK. Falta: imprimirla en papel, probarla desde el celu y publicarla.
+  - El tamaño de los casilleros se confirma en la etapa 5: no imprimir muchas todavia.
 - **Fusion de sectores (decidida el 2026-12-30), SQL listo y SIN aplicar:**
   `docs/sql/pendientes/fusionar-sectores-2026-12-30.sql`. Estante Cocina pasa a Camara y Estantes Barra a Exhibidoras
   (que pasa a llamarse "Barra delante"), sumando el stock; Deposito Superior queda igual. Probado en PGlite con las cantidades reales (16 casos, con rollback).
@@ -36,13 +41,15 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
     de la cocina, y contar Barra delante incluye los estantes de la barra: el conteo pisa lo anterior.
   - Despues: sacar los sectores viejos de `ORDEN_CATEGORIAS_SECTOR` y actualizar `docs/DATABASE.md`. `registrar_venta`
     (ventas, sin uso en la app) busca los sectores por nombre: corregirla antes de usarla.
-  - Reglas impresas: por ahora dicen "pasá los números a la app"; lo de la foto se suma en la etapa 6.
-  - Los que no hace falta contar siempre van al final con su nota, igual que en la app.
-  - El QR (`textoQr` en `planilla.js`) dice sectores, carilla y cada renglon.
-  - Tests: 146 unitarios + 58 smoke OK. Falta: imprimirla en papel, probarla desde el celu y publicarla.
-  - El tamaño de los casilleros se confirma en la etapa 5: no imprimir muchas todavia.
-- **Al retomar:** imprimir la planilla y publicar la etapa 4; despues, etapa 5 (prueba de lectura). Avisarles a los chicos de "El resto está
-  en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
+- **Al retomar, en este orden:**
+  1. Luciano corre el SQL de la fusion (`docs/sql/pendientes/pegar.html`) y pasa el resultado. Tiene que dar
+     `quedan = "Barra delante, Camara, Deposito Superior"` y lo demas `true`.
+  2. Avisarles a los chicos antes del proximo conteo: son 3 sectores, Camara incluye el estante de la cocina y Barra
+     delante incluye los estantes de la barra.
+  3. Claude: mover el SQL a `docs/sql/`, `npm run sql`, sacar los sectores viejos, `docs/DATABASE.md`, `npm run sw`, tests.
+  4. Imprimir una hoja diaria doble faz al 100 %, completarla, revisar casilleros y las 4 marcas, y guardarla.
+  5. Publicar la etapa 4 (solo si Luciano lo pide) y seguir con la etapa 5 (prueba de lectura) usando esa hoja.
+- Avisarles tambien de "El resto está en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
 - Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en
   lugar de "Supervisor".
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que

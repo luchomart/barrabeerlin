@@ -74,3 +74,5 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
   y abrir `http://127.0.0.1:8094/supervisor.html`. El inicia sesion a mano; despues Claude puede leer el DOM por DevTools.
   Al terminar, borrar `localStorage`, el service worker y la pestaña de ese origen.
 - Ids: las RPC de supervisor devuelven `sector_id` como texto y las tablas como numero: comparar siempre con `String()`.
+- Planilla A4: revisarla en PDF (`page.pdf({ preferCSSPageSize: true })` de Playwright), no en pantalla. Para leer el QR
+  desde el PDF, pasarlo a imagen a 150 dpi o mas. `style.css` tiene estilos globales de `footer`: no usar esa etiqueta en la hoja.
