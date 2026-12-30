@@ -1,7 +1,7 @@
 const MOCK_SECTORES = [
-  { id: "1", nombre: "Camara" },
-  { id: "2", nombre: "Estantes Barra" },
-  { id: "3", nombre: "Deposito Cocina" },
+  { id: 1, nombre: "Camara" },
+  { id: 2, nombre: "Estantes Barra" },
+  { id: 3, nombre: "Deposito Cocina" },
 ];
 
 const MOCK_CATEGORIAS = [
@@ -58,19 +58,28 @@ const INVENTARIO_POR_SECTOR = {
   ],
 };
 
-const CONTEOS_HOY = [
+// Como en Supabase: `sectores.id` es numero y la RPC de conteos devuelve sector_id como texto.
+const HACE_UN_RATO = new Date(Date.now() - 60000).toISOString();
+const HACE_UNA_SEMANA = new Date(Date.now() - 7 * 86400000).toISOString();
+
+const CONTEOS = [
   {
     empleado: "Karen",
     sector_id: "1",
-    ultima_actualizacion: "2026-04-16T19:30:00.000Z",
+    ultima_actualizacion: HACE_UN_RATO,
     sectores: { nombre: "Camara" },
   },
   {
     empleado: "Luciano",
     sector_id: "2",
-    ultima_actualizacion: "2026-04-16T19:10:00.000Z",
+    ultima_actualizacion: HACE_UNA_SEMANA,
     sectores: { nombre: "Estantes Barra" },
   },
+];
+
+const INGRESOS = [
+  { ingreso_id: "a", producto_id: 201, sector_id: 1, cantidad: 24, empleado: "Eve", fecha: HACE_UN_RATO },
+  { ingreso_id: "a", producto_id: 301, sector_id: 1, cantidad: 6, empleado: "Eve", fecha: HACE_UN_RATO },
 ];
 
 const INVENTARIO_CON_SECTORES = [
@@ -187,13 +196,15 @@ function buildInventarioServiceMock(options = {}) {
     failCambios = false,
     failConteos = false,
     failGuardar = false,
+    failIngresos = false,
     failInventarioConSectores = false,
     failInventarioSector = false,
     failSnapshot = false,
   } = options;
   const body = `
     const inventarioPorSector = ${JSON.stringify(INVENTARIO_POR_SECTOR)};
-    const conteosHoy = ${JSON.stringify(CONTEOS_HOY)};
+    const conteos = ${JSON.stringify(CONTEOS)};
+    const ingresos = ${JSON.stringify(INGRESOS)};
     const inventarioConSectores = ${JSON.stringify(INVENTARIO_CON_SECTORES)};
     const diferenciasStock = ${JSON.stringify(DIFERENCIAS_STOCK)};
     const inventarioTotal = [
@@ -258,6 +269,14 @@ function buildInventarioServiceMock(options = {}) {
       return { status };
     }
 
+    export async function getIngresosDesde() {
+      if (${JSON.stringify(failIngresos)}) {
+        throw new Error("mock getIngresosDesde error");
+      }
+
+      return ingresos;
+    }
+
     export async function getInventarioTotal() {
       return inventarioTotal;
     }
@@ -298,7 +317,7 @@ function buildInventarioServiceMock(options = {}) {
         throw new Error("mock getConteosDesde error");
       }
 
-      return conteosHoy;
+      return conteos;
     }
 
     export async function getSupervisorConteosDesde() {

@@ -1,6 +1,6 @@
 # Roadmap - Stock Barra
 
-Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
+Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
 
 ## Donde quedamos (2026-12-30)
 
@@ -17,14 +17,23 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   salio que el buscador de encargados suba al escribir (el teclado tapaba todos los resultados).
   De paso, dos fallas viejas de tiempos: salir enseguida de una cantidad volvia a meter el foco (y ocultaba Guardar), y
   una pregunta abierta justo al cerrarse otra quedaba sin responder.
-- **Al retomar:** etapa 3 (panel de encargados). Antes, avisarles a los chicos de "El resto está en 0" y de que
-  "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
-  La etapa 3 entra como una pestaña mas.
+- **v0.13.0 publicada en `main` (beerlin.online) el 2026-12-30: etapa 3 (panel de encargados).** Sin SQL. Pestaña "Stock" (total y cantidad por sector,
+  buscador, filtro por sector); en Resumen, quien conto ultimo cada sector y "Mercadería que llegó" (7 dias).
+  - Jornada de 8 a 8. Decidido el 2026-12-30: de 8 a 20 se ve la de anoche, a las 20 pasa a la nueva
+    (`inicioJornada` en `supervisorStock.js`).
+  - Falla vieja arreglada: "Contado / Pendiente" quedaba siempre en Pendiente, porque la RPC manda `sector_id` como texto
+    y `sectores.id` es numero. Los mocks de los smoke ahora imitan esos tipos.
+  - Tests: 138 unitarios + 56 smoke OK. Buscador probado en el Moto G9 por adb con datos simulados.
+  - Verificada con la sesion de Luciano y datos reales (sectores, 102 productos y un ingreso de mercaderia).
+- **Al retomar:** etapa 4 (planilla A4). Antes, avisarles a los chicos de "El resto está
+  en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
+- Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en
+  lugar de "Supervisor".
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
-- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.12.0 (sirve desde v0.11.0); 2) recien ahi marcar
-  vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Despues, etapa 3 (panel de encargados),
-  que ahora tambien muestra los ingresos (`ingresos_stock`: que llego, cuando y quien lo cargo).
+- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.13.0 (sirve desde v0.11.0); 2) recien ahi marcar
+  vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Los ingresos de
+  mercaderia ya se ven en encargados.
 - **Camara:** se guardo de nuevo el 2026-12-30 a las 00:42 y quedo con 46 productos con stock (verificado en solo
   lectura). Falta confirmar con quien conto que este completa.
 - Avisarles a los chicos: cuando llega un pedido se usa "Llegó mercadería", no un conteo.

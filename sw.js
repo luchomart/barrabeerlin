@@ -4,7 +4,7 @@
 // - La version nueva espera a que la pagina avise ("activar"): nunca cambia en medio de un conteo.
 // La lista la escribe `npm run sw`. No editarla a mano.
 /* ARCHIVOS */
-const VERSION = "bc35fd8de12e";
+const VERSION = "d689f4ddbe34";
 const ARCHIVOS = {
   "fonts/dm-mono-400.woff2": "sha256-4YlrE7KxuxEvrC+Vcb1sQOEYdG53pFEe2/Q/u0G/Ph4=",
   "fonts/dm-mono-500.woff2": "sha256-mWRgioSTlr0AxL/XA0r+A0hkadzyC09rjL390xA2mVE=",
@@ -13,33 +13,34 @@ const ARCHIVOS = {
   "icons/icono-512.png": "sha256-b1JO7Fce9rMNq6WiaLtYgoFWhmAupMtMVu9aeFkZBSE=",
   "index.html": "sha256-C/5KFx90tfCbrOAKXqM54ON5Z7yg8ddaAxlPdQr1ygM=",
   "js/app.js": "sha256-OhoOeM2UmXV2bAh0Cqt1Jtn3IRIeZTxdgR89xUv1zE0=",
-  "js/config.js": "sha256-RdhVlQu+CJSYYaNzkc4KYdWyhG6n0Qzlt1rHckmmNGM=",
+  "js/config.js": "sha256-AkUvNG6yq2ACsmJUghs2jF/A6tZbCnR7sHka4bPx5k8=",
   "js/core/appState.js": "sha256-BOAUDTQ/kEd9G/ZiMivlW529yVEVhqAhRe/B7aryIWI=",
   "js/core/copiaLocal.js": "sha256-WJ6KV0D938SV+9LDlli1zEbTWRhrQC2gtUNqxB82lok=",
   "js/modules/stock/stockBorrador.js": "sha256-fZ9673q/lezX/ZyUd31Uo1WBfdFtYxPYdCyiv/d4cf8=",
   "js/modules/stock/stockCatalog.js": "sha256-ijH5GqAt8eO91O71C7GXDVLrUd5jA8+/My5jREzmlLc=",
-  "js/modules/stock/stockConsulta.js": "sha256-4qeRh/gUxOhFzf+Ij5egNkb13rDiN9NuMVi4c41yLO4=",
+  "js/modules/stock/stockConsulta.js": "sha256-4TTr3IvtMJL/fA9DWkpKsRHoSvgSptDqivfCqoAS9pA=",
   "js/modules/stock/stockController.js": "sha256-aAz34MfGhY2tsUL42hsHU0T0JjKULTiyvR8Y4GpilX8=",
   "js/modules/stock/stockFormatter.js": "sha256-JMv770OQjDZ3FUeS7KnpgnV+riY08QNuxn3njx4Z64I=",
   "js/modules/stock/stockMercaderia.js": "sha256-0rUuLiFWOYIflPimi8SsIStB2jkaje5fboye04ERWr8=",
   "js/modules/supervisor/adminController.js": "sha256-LYqKHv/zARO9TqDUunVTTkNeTWbOUrMmxYtpDY5n83w=",
-  "js/modules/supervisor/supervisorController.js": "sha256-pDdNpyL68Odrv04cMB35GTp63PbD+wYxuZ45kJRea6k=",
+  "js/modules/supervisor/supervisorController.js": "sha256-fsxPkHuJD3rw18j9zjHhjWc16Ii6yUORZcfd2jDhsho=",
+  "js/modules/supervisor/supervisorStock.js": "sha256-Gas/bglX0dUjcQpAXJytk8+ISWtpIfcQLnJJv/p5XP0=",
   "js/services/adminService.js": "sha256-3zz0PqJ/1YXBxQ/f9AuMp10PSTQn32o121cGwlakdQY=",
   "js/services/authService.js": "sha256-YqrW5btPhygoTLCutX9hWig4Qw+F9eoz+LT8FHHYA/k=",
   "js/services/catalogoService.js": "sha256-EjivpLf3+AVXbHm1pc1lXHzkcNkJMt9U5/c82nvheIY=",
-  "js/services/inventarioService.js": "sha256-Gfnl9rbMzbaLkJiV3nDsxsU6tFCeJu9ObPXJjFePaKk=",
+  "js/services/inventarioService.js": "sha256-gznQTIwGk0bAGhHT1O+Tm03f7hPn8Izvlk4qvDZxRLo=",
   "js/services/supabaseClient.js": "sha256-nOteH+gqoazI5xfbzYkFDoej50vEXL2oO4dPEg1/hhM=",
   "js/services/ventasService.js": "sha256-Wz3p+wrJ2AOVs+J/NjGLSpOo/8jnEfyxqzQXfBB+Mes=",
   "js/supervisor.js": "sha256-BYY30MNmsl+cFju7FkmeJLlvZb3HJ6NUbm04Lpx/xfA=",
   "js/ui/adminRenderer.js": "sha256-z/BR+R1y52zFrfjba15f+yjBwEZXYg3KvF6oEgu+0W4=",
-  "js/ui/renderer.js": "sha256-favKXOrH0rNPDusbLPJvjDoc5HxmS0wmVEKoI+3rjsM=",
+  "js/ui/renderer.js": "sha256-zldIZ3E/xxuvhuCICpBDf8Pthcm4xa88V94/StFOZaw=",
   "js/uiRenderer.js": "sha256-Jtt8XxFpUwJPkWqQhmfKOT7uAZsxgnd/ifuqJs2dWFs=",
   "js/utils/format.js": "sha256-RYCJoO7s5H9uqrEetj4Jo3NMb+UVhiiPVnxeZyYUKnA=",
   "js/utils/red.js": "sha256-e4iUMisfb/KPPlgEDFd/pEfxgRyvKqt/G38EpMAeJxY=",
   "js/vendor/supabase.js": "sha256-XmnFlG4xTbEONaoKA9q3mPCN+txOKDyBPo944OK2cnw=",
   "manifest.webmanifest": "sha256-DBsyqP6Cbcl1vZUxtHlTwJF7FjwKX+qZRKoAXEU0uSs=",
-  "style.css": "sha256-/Bvq2PSng3elGDaaT76quGt86LIYgQ1wR3maVO3PbW4=",
-  "supervisor.html": "sha256-uh+6OiO6D/sRThnmQPBw6D+XAav5ZZhvskhSOA5sZrM="
+  "style.css": "sha256-OsBXBPUnHshIe038E4lKhKq1cBTdBNaFCPmpSgP/kc0=",
+  "supervisor.html": "sha256-qfV4M34GvnP/hdXz0ZwQ8o4Fn+beXUuklg/AEFALYXY="
 };
 /* FIN ARCHIVOS */
 

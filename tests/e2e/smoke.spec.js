@@ -517,8 +517,16 @@ test("supervisor smoke: carga resumen y cambios globales", async ({ page }) => {
   await expect(page.locator("#estado-sectores")).toContainText("Camara");
   await expect(page.locator("#estado-sectores")).toContainText("Deposito Cocina");
 
-  await expect(page.locator("#lista-conteos")).toContainText("Karen");
-  await expect(page.locator("#lista-conteos")).toContainText("Camara");
+  const filas = page.locator("#estado-sectores .supervisor-status-row");
+  await expect(filas.filter({ hasText: "Camara" })).toContainText("Karen · ");
+  await expect(filas.filter({ hasText: "Camara" })).toContainText("Contado");
+  // Contado en otra jornada: queda pendiente, pero se ve quien y cuando.
+  await expect(filas.filter({ hasText: "Estantes Barra" })).toContainText("Luciano · ");
+  await expect(filas.filter({ hasText: "Estantes Barra" })).toContainText("Pendiente");
+  await expect(filas.filter({ hasText: "Deposito Cocina" })).toContainText("Nunca se contó");
+
+  await expect(page.locator("#lista-ingresos")).toContainText("Lo cargó Eve");
+  await expect(page.locator("#lista-ingresos")).toContainText("Coca Cola +24");
 
   await expect(page.locator("#lista-cambios-stock")).toContainText("Salida total");
   await expect(page.locator("#lista-cambios-stock")).toContainText("Entrada total");
@@ -642,13 +650,13 @@ test("supervisor smoke: errores de servicios muestran fallbacks visuales", async
   await mockAppServices(page, {
     authenticatedSupervisor: true,
     failCambios: true,
-    failConteos: true,
+    failIngresos: true,
     failSectores: true,
   });
   await page.goto("/supervisor.html");
 
-  await expect(page.locator("#lista-conteos")).toContainText(
-    "Error cargando conteos",
+  await expect(page.locator("#lista-ingresos")).toContainText(
+    "Error cargando mercadería",
   );
   await expect(page.locator("#estado-sectores")).toContainText(
     "Error cargando sectores",
@@ -1007,6 +1015,47 @@ test("supervisor smoke: buscar productos en encargados y conservar lo buscado al
   await page.fill("#buscar-admin", "");
   await expect(visibles).toHaveCount(0);
   await expect(productos.locator("details:visible")).toHaveCount(4);
+});
+
+test("supervisor smoke: Stock muestra cantidades por sector, busca y filtra", async ({ page }) => {
+  await mockAppServices(page, { authenticatedSupervisor: true });
+  await page.goto("/supervisor.html");
+  await page.click('[data-pestana="stock"]');
+  await expect(page.locator("#vista-resumen")).toBeHidden();
+
+  const lista = page.locator("#lista-stock");
+  const visibles = lista.locator(".consulta-item:visible");
+  await expect(lista.locator("details")).toHaveCount(4);
+  await expect(visibles).toHaveCount(0);
+
+  await page.fill("#buscar-stock", "cola");
+  await expect(visibles).toHaveCount(1);
+  await expect(visibles.locator(".stock-total")).toHaveText("14");
+  await expect(visibles).toContainText("Estantes Barra 8");
+  await expect(visibles).toContainText("Camara 6");
+
+  await page.selectOption("#filtro-sector", { label: "Camara" });
+  await expect(visibles.locator(".stock-total")).toHaveText("6");
+
+  // Nunca contado no es lo mismo que 0.
+  await page.fill("#buscar-stock", "stout");
+  await expect(visibles).toContainText("Sin contar");
+  await page.fill("#buscar-stock", "no existe");
+  await expect(lista).toContainText("Ningún producto con ese nombre");
+
+  // Lo que quedo abierto sigue abierto despues de buscar y de actualizar.
+  await page.fill("#buscar-stock", "");
+  await lista.locator("summary", { hasText: "Gaseosas" }).click();
+  await expect(visibles).toHaveCount(1);
+  await page.fill("#buscar-stock", "gin");
+  await page.fill("#buscar-stock", "");
+  await expect(visibles).toHaveCount(1);
+  await page.click("#btn-recargar");
+  await expect(page.locator("#btn-recargar")).toHaveText("Actualizar");
+  await expect(visibles).toHaveCount(1);
+
+  await page.click("#btn-cerrar-sesion-supervisor");
+  await expect(page.locator("#vista-stock")).toBeHidden();
 });
 
 test("supervisor smoke: sin sesion no se ven las pestañas y al cerrar sesion se oculta el panel", async ({ page }) => {

@@ -55,14 +55,18 @@ export function buildConsultaStock({ productos = [], sectores = [], inventario =
 }
 
 // Todas las palabras tienen que aparecer, en cualquier orden ("red ipa" encuentra "Red Ipa").
+export function coincideConsulta(item, texto = "") {
+  return normalizarTexto(texto)
+    .split(/\s+/)
+    .every((palabra) => item.nombreNormalizado.includes(palabra));
+}
+
 // Primero los que hay, despues alfabetico.
 export function buscarEnConsulta(items = [], texto = "", limite = LIMITE_RESULTADOS_CONSULTA) {
-  const palabras = normalizarTexto(texto).split(/\s+/).filter(Boolean);
-
-  if (!palabras.length) return { resultados: [], cantidad: 0 };
+  if (!normalizarTexto(texto)) return { resultados: [], cantidad: 0 };
 
   const coincidencias = items
-    .filter((item) => palabras.every((palabra) => item.nombreNormalizado.includes(palabra)))
+    .filter((item) => coincideConsulta(item, texto))
     .sort(
       (a, b) =>
         Number(b.total > 0) - Number(a.total > 0) || a.nombre.localeCompare(b.nombre, "es"),

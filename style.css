@@ -563,6 +563,7 @@ header p {
 
 #buscar-producto,
 #buscar-consulta,
+#buscar-stock,
 #buscar-mercaderia,
 #buscar-admin {
   width: 100%;
@@ -582,6 +583,7 @@ header p {
 
 #buscar-producto::placeholder,
 #buscar-consulta::placeholder,
+#buscar-stock::placeholder,
 #buscar-mercaderia::placeholder,
 #buscar-admin::placeholder {
   color: var(--text-muted);
@@ -590,6 +592,7 @@ header p {
 
 #buscar-producto:focus,
 #buscar-consulta:focus,
+#buscar-stock:focus,
 #buscar-mercaderia:focus,
 #buscar-admin:focus {
   border-color: var(--green);
@@ -1589,7 +1592,7 @@ footer::before {
 }
 
 /* =====================================================
-   SUPERVISOR — CARDS CONTEOS
+   SUPERVISOR — TARJETAS DE MERCADERIA
 ===================================================== */
 
 .supervisor-card {
@@ -1608,10 +1611,6 @@ footer::before {
   letter-spacing: -0.01em;
 }
 
-.supervisor-card .supervisor-card-meta {
-  margin-top: var(--sp-2);
-}
-
 .supervisor-card-header {
   display: flex;
   justify-content: space-between;
@@ -1620,7 +1619,6 @@ footer::before {
 }
 
 .supervisor-time,
-.supervisor-chip,
 .supervisor-status-label {
   display: inline-flex;
   align-items: center;
@@ -1636,19 +1634,6 @@ footer::before {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
-}
-
-.supervisor-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-
-.supervisor-chip {
-  padding: 5px 10px;
-  background: var(--green-bg);
-  color: var(--green);
-  border: 1px solid var(--green-border);
 }
 
 /* =====================================================
@@ -1744,6 +1729,72 @@ footer::before {
   color: var(--text-primary);
   font-weight: 600;
   font-size: 0.9rem;
+}
+
+.supervisor-status-detalle {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.jornada-nota,
+.ingreso-empleado {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.jornada-nota {
+  margin-bottom: var(--sp-3);
+}
+
+.ingreso-productos {
+  list-style: none;
+  margin-top: var(--sp-2);
+  font-size: 0.875rem;
+}
+
+.ingreso-productos li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 2px 0;
+}
+
+.ingreso-productos b,
+.stock-total {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-total {
+  font-size: 1.125rem;
+}
+
+.stock-total-cero {
+  color: var(--text-muted);
+}
+
+.stock-sectores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-4);
+}
+
+.stock-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+}
+
+.stock-filtros .buscador-wrapper {
+  flex: 2 1 220px;
+}
+
+.stock-filtros select {
+  margin-bottom: var(--sp-3);
 }
 
 .supervisor-status-icon {
@@ -2196,6 +2247,7 @@ footer::before {
 }
 
 .admin-form input,
+.stock-filtros select,
 .admin-form select {
   flex: 1 1 140px;
   min-width: 0;
@@ -2208,6 +2260,7 @@ footer::before {
   font-size: 16px; /* evita el zoom automatico en iOS */
 }
 
+.stock-filtros select,
 .admin-form select {
   padding-right: 34px;
   appearance: none;
@@ -2224,6 +2277,7 @@ footer::before {
 }
 
 .admin-form input:focus,
+.stock-filtros select:focus,
 .admin-form select:focus {
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--green-bg);
@@ -2318,6 +2372,7 @@ footer::before {
   min-height: 100dvh;
 }
 
+#buscar-stock,
 #buscar-admin {
   background: var(--bg-surface);
 }
@@ -2361,7 +2416,7 @@ footer::before {
   top: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(5, auto);
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -2515,9 +2570,11 @@ footer::before {
     grid-column: 1 / -1;
   }
 
-  .admin-grupos .admin-lista {
+  .admin-grupos .admin-lista,
+  .admin-grupos .consulta-lista {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    column-gap: var(--sp-6);
   }
 }
 

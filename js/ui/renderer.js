@@ -669,11 +669,15 @@ export function renderSupervisorLoader(container, texto) {
   `;
 }
 
-export function renderSupervisorError(container, texto) {
+export function renderSupervisorError(
+  container,
+  texto,
+  detalle = "Reintentá con Actualizar o volvé a cargar la página.",
+) {
   container.innerHTML = `
     <div class="supervisor-empty supervisor-empty-error">
       <strong>${escapeHtml(texto)}</strong>
-      <p>Reintentá con Actualizar o volvé a cargar la página.</p>
+      <p>${escapeHtml(detalle)}</p>
     </div>
   `;
 }
@@ -776,86 +780,131 @@ export function renderSupervisorAuthPanel(container, state = {}) {
   `;
 }
 
-export function renderSupervisorConteos(listaConteos, conteos) {
-  if (!Array.isArray(conteos) || !conteos.length) {
-    listaConteos.innerHTML = `
+// Lo ultimo que llego con "Llegó mercadería" (ver buildIngresos).
+export function renderSupervisorIngresos(container, ingresos = [], ahora = new Date()) {
+  if (!ingresos.length) {
+    container.innerHTML = `
       <div class="supervisor-empty">
-        <strong>Sin conteos hoy</strong>
-        <p>Todavía no se registraron conteos en esta jornada.</p>
+        <strong>No llegó mercadería en los últimos 7 días</strong>
+        <p>Acá aparece lo que se carga con «Llegó mercadería» en la pantalla de conteo.</p>
       </div>
     `;
     return;
   }
 
-  listaConteos.innerHTML = "";
-
-  conteos.forEach((conteo) => {
-    const fecha = new Date(conteo.ultima_actualizacion);
-    const div = document.createElement("div");
-
-    div.className = "supervisor-card supervisor-conteo-card";
-    div.innerHTML = `
-      <div class="supervisor-card-header">
-        <h3>${escapeHtml(conteo.empleado || "Sin empleado")}</h3>
-        <span class="supervisor-time">${fecha.toLocaleTimeString("es-AR", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        })}</span>
-      </div>
-      <div class="supervisor-card-meta">
-        <span class="supervisor-chip">${escapeHtml(conteo.sectores?.nombre || "Sector")}</span>
-      </div>
-    `;
-
-    listaConteos.appendChild(div);
-  });
+  container.innerHTML = ingresos
+    .map(
+      (ingreso) => `
+        <div class="supervisor-card">
+          <div class="supervisor-card-header">
+            <h3>${escapeHtml(ingreso.sector)}</h3>
+            <span class="supervisor-time">${escapeHtml(formatearFechaConteo(ingreso.fecha, ahora))}</span>
+          </div>
+          <p class="ingreso-empleado">Lo cargó ${escapeHtml(ingreso.empleado || "alguien sin nombre")}</p>
+          <ul class="ingreso-productos">
+            ${ingreso.productos
+              .map(
+                ({ nombre, cantidad }) =>
+                  `<li><span>${escapeHtml(nombre)}</span> <b>+${formatearCantidad(cantidad)}</b></li>`,
+              )
+              .join("")}
+          </ul>
+        </div>
+      `,
+    )
+    .join("");
 }
 
-export function renderSupervisorEstadoSectores(
-  estadoSectores,
-  sectores,
-  sectoresContados,
-) {
-  const listaSectores = Array.isArray(sectores) ? sectores : [];
-  const contados = listaSectores.filter((sector) => sectoresContados.has(sector.id));
-  const pendientes = listaSectores.length - contados.length;
+// estados: ver buildEstadoSectores. desde: inicio de la jornada que se muestra.
+export function renderSupervisorEstadoSectores(container, estados = [], desde, ahora = new Date()) {
+  const contados = estados.filter(({ contado }) => contado).length;
+  const jornada = formatearFechaConteo(desde, ahora);
 
-  estadoSectores.innerHTML = `
+  const filas = estados
+    .map(({ nombre, contado, empleado, fecha }) => {
+      const cuando = formatearFechaConteo(fecha, ahora);
+      const detalle = cuando ? [empleado, cuando].filter(Boolean).join(" · ") : "Nunca se contó";
+
+      return `
+        <div class="supervisor-status-row ${contado ? "supervisor-status-ok" : "supervisor-status-pending"}">
+          <div class="supervisor-status-main">
+            <span class="supervisor-status-icon" aria-hidden="true"></span>
+            <div>
+              <strong>${escapeHtml(nombre)}</strong>
+              <p class="supervisor-status-detalle">${escapeHtml(detalle)}</p>
+            </div>
+          </div>
+          <span class="supervisor-status-label">${contado ? "Contado" : "Pendiente"}</span>
+        </div>
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <p class="jornada-nota">Conteos desde ${escapeHtml(jornada)}</p>
     <div class="supervisor-summary">
       <div class="supervisor-summary-card supervisor-summary-ok">
-        <span class="supervisor-summary-value">${contados.length}</span>
+        <span class="supervisor-summary-value">${contados}</span>
         <span class="supervisor-summary-label">Contados</span>
       </div>
       <div class="supervisor-summary-card supervisor-summary-pending">
-        <span class="supervisor-summary-value">${pendientes}</span>
+        <span class="supervisor-summary-value">${estados.length - contados}</span>
         <span class="supervisor-summary-label">Pendientes</span>
       </div>
     </div>
+    <div class="supervisor-status-list">${filas}</div>
   `;
+}
 
-  const lista = document.createElement("div");
-  lista.className = "supervisor-status-list";
+// Stock con cantidades (solo encargados). Buscando se despliega todo; si no, cada categoria
+// queda abierta o cerrada como estaba.
+export function renderStockEncargados(
+  container,
+  grupos = [],
+  { buscando = false, sector = "", abiertas = new Set() } = {},
+) {
+  if (!grupos.length) {
+    container.innerHTML = '<p class="consulta-vacia">Ningún producto con ese nombre.</p>';
+    return;
+  }
 
-  listaSectores.forEach((sector) => {
-    const contado = sectoresContados.has(sector.id);
-    const div = document.createElement("div");
+  container.innerHTML = grupos
+    .map((grupo) => {
+      const items = grupo.productos
+        .map((item) => {
+          const total = item.ultimoConteo
+            ? `<b class="stock-total${item.total ? "" : " stock-total-cero"}">${formatearCantidad(item.total)}</b>`
+            : '<span class="consulta-estado consulta-sin-contar">Sin contar</span>';
+          // Con un sector elegido, el total ya es el de ese sector.
+          const detalle =
+            sector || !item.sectores.length
+              ? ""
+              : `<ul class="consulta-sectores stock-sectores">${item.sectores
+                  .map((s) => `<li>${escapeHtml(s.sector)} <b>${formatearCantidad(s.cantidad)}</b></li>`)
+                  .join("")}</ul>`;
 
-    div.className = `supervisor-status-row ${
-      contado ? "supervisor-status-ok" : "supervisor-status-pending"
-    }`;
-    div.innerHTML = `
-      <div class="supervisor-status-main">
-        <span class="supervisor-status-icon" aria-hidden="true"></span>
-        <strong>${escapeHtml(sector.nombre)}</strong>
-      </div>
-      <span class="supervisor-status-label">${contado ? "Contado" : "Pendiente"}</span>
-    `;
+          return `
+            <li class="consulta-item">
+              <div class="consulta-item-cabecera">
+                <span class="consulta-nombre">${escapeHtml(item.nombre)}</span>
+                ${total}
+              </div>
+              ${detalle}
+            </li>
+          `;
+        })
+        .join("");
 
-    lista.appendChild(div);
-  });
-
-  estadoSectores.appendChild(lista);
+      return `
+        <details class="admin-grupo" data-categoria="${escapeHtml(grupo.id)}" ${
+          buscando || abiertas.has(String(grupo.id)) ? "open" : ""
+        }>
+          <summary>${escapeHtml(grupo.nombre)} <span class="admin-count">(${grupo.productos.length})</span></summary>
+          <ul class="consulta-lista">${items}</ul>
+        </details>
+      `;
+    })
+    .join("");
 }
 
 export function renderSupervisorCambios(listaCambios, reporte) {
