@@ -6,9 +6,19 @@ import {
   redondearCantidad,
 } from "../utils/format.js";
 
-const ICONOS = {
-  cambioNeutral: "\u2696\uFE0F",
+const TRAZO_CAMBIO = {
+  entrada: "M8 13V3M4 7l4-4 4 4",
+  salida: "M8 3v10M4 9l4 4 4-4",
+  sin_cambio: "M3.5 6h9M3.5 10h9",
 };
+
+function iconoCambio(tipo) {
+  return (
+    '<svg class="icono" viewBox="0 0 16 16" focusable="false">' +
+    `<path d="${TRAZO_CAMBIO[tipo] || TRAZO_CAMBIO.sin_cambio}" fill="none" stroke="currentColor" ` +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  );
+}
 
 export function escapeHtml(texto) {
   return String(texto ?? "").replace(/[&<>"']/g, (char) => {
@@ -92,7 +102,7 @@ function crearFilaCambio(item) {
 
   div.className = `supervisor-change-row ${claseExtra}`;
   div.innerHTML = `
-    <span class="supervisor-change-icon" aria-hidden="true">${item.icono}</span>
+    <span class="supervisor-change-icon" aria-hidden="true">${iconoCambio(item.tipo)}</span>
     <span class="supervisor-change-text">${texto}</span>
   `;
 
@@ -873,7 +883,7 @@ export function renderSupervisorCambios(listaCambios, reporte) {
 
   listaCambios.innerHTML = `
     <div class="supervisor-summary supervisor-change-summary">
-      <div class="supervisor-summary-card supervisor-summary-pending">
+      <div class="supervisor-summary-card supervisor-summary-neutral">
         <span class="supervisor-summary-value">${formatearDiferencia(totalSalidas)}</span>
         <span class="supervisor-summary-label">Salida total</span>
       </div>
@@ -914,7 +924,6 @@ export function renderSupervisorCambios(listaCambios, reporte) {
   if (sinCambios.length) {
     const itemsSinCambios = sinCambios.map((item) => ({
       ...item,
-      icono: ICONOS.cambioNeutral,
       tipo: "sin_cambio",
     }));
 

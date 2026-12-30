@@ -7,8 +7,9 @@
      reduce fatiga visual en conteos largos.
    - DM Mono para números: claridad absoluta en cantidades.
    - DM Sans para texto: legible, moderno, no genérico.
-   - Verde #00E87A: color de acción y de "listo". Amarillo: lo que cambiaste
-     o requiere atención. Rojo: error o pendiente.
+   - Verde #00E87A: color de acción y de "listo". Amarillo: solo lo que
+     requiere atención (sin guardar, sin enviar). Rojo: error o pendiente.
+     Lo normal (cantidades cargadas, salidas de stock) no lleva color de alarma.
    - Sin adornos: el color y el peso los ganan el estado y la acción principal.
    - Texto siempre >= 4.5:1 sobre cualquier superficie (WCAG AA).
    - Las fuentes se cargan con <link> en cada HTML (no @import, que bloquea).
@@ -836,10 +837,6 @@ header p {
   overflow-wrap: anywhere;
 }
 
-.producto-fila:has(.input-modificado) .producto-nombre {
-  color: var(--yellow);
-}
-
 /* Control de cantidad: − [ n ] + */
 .cantidad-control {
   display: flex;
@@ -903,11 +900,11 @@ header p {
   outline: none;
 }
 
-/* Estado modificado */
+/* Ya tiene una cantidad cargada */
 .producto-fila input.input-modificado {
-  border-color: var(--yellow);
-  background: var(--yellow-bg);
-  color: var(--yellow);
+  border-color: var(--green-border);
+  background: var(--green-bg);
+  color: var(--text-primary);
 }
 
 .producto-fila input.input-modificado:focus {
@@ -1667,6 +1664,11 @@ footer::before {
   text-transform: uppercase;
 }
 
+.supervisor-summary-neutral {
+  background: var(--bg-elevated);
+  border-color: var(--border-base);
+}
+
 .supervisor-summary-ok .supervisor-summary-label {
   color: var(--green);
 }
@@ -1772,15 +1774,14 @@ footer::before {
   border-color: var(--green-border);
 }
 
-.supervisor-change-down {
-  background: var(--red-bg);
-  border-color: var(--red-border);
-}
-
 .supervisor-change-icon {
   font-size: 1rem;
-  line-height: 1;
   flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.supervisor-change-up .supervisor-change-icon {
+  color: var(--green);
 }
 
 .supervisor-change-text {
@@ -1791,9 +1792,6 @@ footer::before {
 
 .supervisor-change-up .supervisor-change-text {
   color: var(--green);
-}
-.supervisor-change-down .supervisor-change-text {
-  color: var(--red);
 }
 
 .supervisor-change-neutral {
@@ -1832,10 +1830,7 @@ footer::before {
   color: var(--green);
 }
 
-.supervisor-change-group-title-down {
-  color: var(--red);
-}
-
+.supervisor-change-group-title-down,
 .supervisor-change-group-title-neutral {
   color: var(--text-secondary);
 }
@@ -2175,19 +2170,20 @@ footer::before {
 
 .admin-form input:focus,
 .admin-form select:focus {
-  border-color: var(--yellow);
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-bg);
 }
 
 .admin-form button {
   flex: none;
   min-height: var(--toque);
   padding: 0 var(--sp-4);
-  border: 1px solid var(--yellow-border);
+  border: 1px solid var(--green-border);
   border-radius: var(--r-md);
-  background: var(--yellow-bg);
-  color: var(--yellow);
+  background: var(--green-bg);
+  color: var(--green);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .admin-form button:disabled,

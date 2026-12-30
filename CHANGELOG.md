@@ -17,6 +17,8 @@ Sin SQL nuevo.
 - "Sin cambios" de Cambios de stock viene plegado.
 - Conteo: cada categoria muestra cuanto falta ("3 de 8") y dice "Completa" solo con todo cargado. Antes decia
   "Revisada" con solo abrirla.
+- Colores: el amarillo queda solo para avisos (sin guardar, sin enviar). Lo cargado va en blanco con borde verde, las
+  salidas de stock sin rojo y los botones "Agregar" en verde.
 - "¿Hay en stock?" dice "Sin contar" para lo que nunca se conto, en lugar de "No hay".
 - Encargados se actualiza sin tapar con "Cargando…" lo que ya se ve, y volver a la ventana no cierra lo abierto.
 

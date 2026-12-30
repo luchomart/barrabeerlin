@@ -4,7 +4,7 @@
 // - La version nueva espera a que la pagina avise ("activar"): nunca cambia en medio de un conteo.
 // La lista la escribe `npm run sw`. No editarla a mano.
 /* ARCHIVOS */
-const VERSION = "c3206aa74db7";
+const VERSION = "c94efe1b1b3e";
 const ARCHIVOS = {
   "fonts/dm-mono-400.woff2": "sha256-4YlrE7KxuxEvrC+Vcb1sQOEYdG53pFEe2/Q/u0G/Ph4=",
   "fonts/dm-mono-500.woff2": "sha256-mWRgioSTlr0AxL/XA0r+A0hkadzyC09rjL390xA2mVE=",
@@ -32,13 +32,13 @@ const ARCHIVOS = {
   "js/services/ventasService.js": "sha256-Wz3p+wrJ2AOVs+J/NjGLSpOo/8jnEfyxqzQXfBB+Mes=",
   "js/supervisor.js": "sha256-BYY30MNmsl+cFju7FkmeJLlvZb3HJ6NUbm04Lpx/xfA=",
   "js/ui/adminRenderer.js": "sha256-2fIbbKyhbgYfIFr3JBaUjJFRonSFYrO8K6ZlONtdtjs=",
-  "js/ui/renderer.js": "sha256-mj2+wjL1wjIrA4JXuzB5X0yyyYpQSc2j3NiaguuIpn8=",
+  "js/ui/renderer.js": "sha256-cH0CGO39rK4yMQiP87Fr3mZue96rFYEMmLEaAKZiqHs=",
   "js/uiRenderer.js": "sha256-Jtt8XxFpUwJPkWqQhmfKOT7uAZsxgnd/ifuqJs2dWFs=",
   "js/utils/format.js": "sha256-RYCJoO7s5H9uqrEetj4Jo3NMb+UVhiiPVnxeZyYUKnA=",
   "js/utils/red.js": "sha256-e4iUMisfb/KPPlgEDFd/pEfxgRyvKqt/G38EpMAeJxY=",
   "js/vendor/supabase.js": "sha256-XmnFlG4xTbEONaoKA9q3mPCN+txOKDyBPo944OK2cnw=",
   "manifest.webmanifest": "sha256-DBsyqP6Cbcl1vZUxtHlTwJF7FjwKX+qZRKoAXEU0uSs=",
-  "style.css": "sha256-Wyeif3T9XgL8Yi1Cy1VmN7J9xCkJAeDA2EpduNGtowg=",
+  "style.css": "sha256-6GcU/uohajCryzP8uCptfsmtjLMtRKBhfPypl9dyogU=",
   "supervisor.html": "sha256-uh+6OiO6D/sRThnmQPBw6D+XAav5ZZhvskhSOA5sZrM="
 };
 /* FIN ARCHIVOS */
