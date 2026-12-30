@@ -947,6 +947,20 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   expect(textoQuitar).toContain('¿Contar "Gin" solo en enteros?');
   await expect(bloqueDecimales).toContainText("Todos los productos se cuentan en enteros.");
 
+  // No hace falta contarlos siempre: la categoria entera y despues uno solo.
+  const bloqueNoContar = admin.locator('[data-bloque="no-contar"]');
+  await expect(bloqueNoContar).toContainText("Todos los productos se cuentan siempre.");
+  await bloqueNoContar.locator("select").selectOption({ label: "Todo Destilados, licores y aperitivos (6)" });
+  await bloqueNoContar.locator('button[type="submit"]').click();
+  await expect(mensaje).toContainText('"Destilados, licores y aperitivos" ya no hace falta contarlo siempre');
+  await bloqueNoContar.locator("summary").click();
+  await expect(bloqueNoContar.locator(".admin-item")).toHaveCount(6);
+  await expect(bloqueNoContar.locator(".admin-item").first()).toContainText("contado hoy");
+  page.once("dialog", (dialog) => dialog.accept());
+  await bloqueNoContar.locator('[aria-label="Volver a contar siempre Gin"]').click();
+  await expect(mensaje).toHaveText('"Gin" vuelve a contarse siempre.');
+  await expect(bloqueNoContar.locator(".admin-item")).toHaveCount(5);
+
   const llamadas = await page.evaluate(() => globalThis.__mockAdminLlamadas.map((l) => l.nombre));
   expect(llamadas).toEqual([
     "agregarEmpleado",
@@ -960,6 +974,8 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
     "cambiarAvisoSinStock",
     "cambiarDecimales",
     "cambiarDecimales",
+    "cambiarContarSiempre",
+    "cambiarContarSiempre",
   ]);
 });
 
@@ -1033,6 +1049,52 @@ test("stock smoke: ¿Hay en stock? arranca con lo buscado y avisa sin internet",
   });
   await page.click('[data-accion="reintentar-consulta"]');
   await expect(page.locator("#dialogo-consulta .consulta-estado")).toHaveText("Hay");
+});
+
+test("stock smoke: lo que no se cuenta siempre conserva su stock si queda vacio", async ({ page }) => {
+  await mockAppServices(page);
+  await page.addInitScript(() => {
+    globalThis.__mockCatalogo = {
+      categorias: [{ id: 1, nombre: "Gaseosas" }, { id: 7, nombre: "Vinos" }],
+      productos: [
+        { id: 201, nombre: "Coca Cola", categoria_id: 1, orden: 1 },
+        { id: 301, nombre: "Malbec", categoria_id: 7, orden: 2, contar_siempre: false },
+        { id: 302, nombre: "Torrontes", categoria_id: 7, orden: 3, contar_siempre: false },
+        { id: 303, nombre: "Vino de la casa", categoria_id: 7, orden: 4 },
+      ],
+      empleados: [{ id: 1, nombre: "Karen" }],
+    };
+  });
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+
+  // Van aparte, al final, y no suman al progreso.
+  await expect(page.locator(".categoria-bloque")).toHaveCount(3);
+  await expect(page.locator(".categoria-bloque").last()).toHaveClass(/categoria-opcional/);
+  await expect(page.locator(".nota-opcionales")).toContainText("siguen como estaban");
+  await expect(page.locator("#progreso-conteo")).toHaveText("0 de 2 categorías revisadas");
+
+  await page.locator(".categoria-titulo").first().click();
+  await page.locator('input[data-id="201"]').fill("5");
+  await page.locator(".categoria-titulo").last().click();
+  await page.locator('input[data-id="302"]').fill("0");
+  await page.locator('input[data-id="302"]').blur();
+  await page.click("#btn-guardar");
+
+  // Antes habia Malbec (3) y Vino de la casa (1): solo avisa del que pasa a 0.
+  const cartel = page.locator("#dialogo-pregunta");
+  await expect(cartel).toContainText("Vino de la casa (1)");
+  await expect(cartel).not.toContainText("Malbec");
+  await responder(page, "guardar-igual");
+  await expect(page.locator("#comprobante-conteo")).toBeVisible();
+
+  const guardado = await page.evaluate(() => globalThis.__mockUltimoGuardado);
+  expect(guardado.map((r) => [r.producto_id, r.cantidad])).toEqual([
+    ["201", 5],
+    ["303", 0],
+    ["302", 0],
+  ]);
 });
 
 test("stock smoke: un conteo vacio pide confirmacion aparte", async ({ page }) => {

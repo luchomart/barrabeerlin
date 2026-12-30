@@ -114,6 +114,14 @@ export async function cambiarDecimales(id, permitir) {
   });
 }
 
+// contar = false: si queda vacio al contar, conserva el stock que tenia. Acepta varios productos.
+export async function cambiarContarSiempre(ids, contar) {
+  return llamarRpc("admin_contar_siempre", {
+    producto_ids: ids.map((id) => exigirId(id, "producto")),
+    contar: Boolean(contar),
+  });
+}
+
 export async function eliminarProducto(id) {
   return llamarRpc("admin_eliminar_producto", {
     producto_id: exigirId(id, "producto"),

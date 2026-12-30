@@ -175,6 +175,18 @@ export function quitarPendiente(id, storage = almacenPorDefecto()) {
   return escribir(CLAVE_PENDIENTES, restantes.length ? restantes : null, storage);
 }
 
+// Los productos que no se cuentan siempre pueden faltar en el conteo nuevo: si estaban en uno
+// sin enviar de este sector, se suman para no perderlos cuando el nuevo lo reemplaza.
+export function sumarDePendientes(registros, sectorId, storage = almacenPorDefecto()) {
+  const incluidos = new Set(registros.map((registro) => String(registro.producto_id)));
+  const faltan = leerPendientes(storage)
+    .filter((item) => String(item.sector_id) === String(sectorId))
+    .flatMap((item) => item.registros)
+    .filter((registro) => !incluidos.has(String(registro.producto_id)));
+
+  return [...registros, ...faltan];
+}
+
 // Al guardar un sector con conexion, lo que esperaba de ese sector ya quedo viejo.
 export function quitarPendientesDelSector(sectorId, storage = almacenPorDefecto()) {
   leerPendientes(storage)

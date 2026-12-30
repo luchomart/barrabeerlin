@@ -18,6 +18,7 @@ import {
   leerUltimoBorrador,
   leerPendientes,
   quitarPendientesDelSector,
+  sumarDePendientes,
 } from "../../js/modules/stock/stockBorrador.js";
 
 function crearStorage() {
@@ -261,5 +262,18 @@ describe("stockBorrador", () => {
 
     expect(resultado.fallidos).toEqual([]);
     expect(leerPendientes(storage)).toHaveLength(1);
+  });
+
+  it("un producto opcional contado sin enviar no se pierde al recontar el sector", () => {
+    agregarPendiente(
+      { registros: [{ producto_id: "1", cantidad: 9 }, { producto_id: "50", cantidad: 5 }], sector_id: 1 },
+      storage,
+    );
+    agregarPendiente({ registros: [{ producto_id: "60", cantidad: 1 }], sector_id: 2 }, storage);
+
+    expect(sumarDePendientes([{ producto_id: "1", cantidad: 2 }], "1", storage)).toEqual([
+      { producto_id: "1", cantidad: 2 },
+      { producto_id: "50", cantidad: 5 },
+    ]);
   });
 });

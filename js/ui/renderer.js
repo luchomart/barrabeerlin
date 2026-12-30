@@ -187,15 +187,33 @@ export function renderProductos(
 ) {
   listaProductos.innerHTML = "";
 
-  (Array.isArray(categorias) ? categorias : []).forEach((categoria) => {
-    const productosCategoria = (Array.isArray(productos) ? productos : []).filter(
-      (producto) => perteneceACategoria(producto, categoria),
-    );
+  const bloques = (opcional) =>
+    (Array.isArray(categorias) ? categorias : [])
+      .map((categoria) => ({
+        categoria,
+        opcional,
+        productosCategoria: (Array.isArray(productos) ? productos : []).filter(
+          (producto) =>
+            perteneceACategoria(producto, categoria) &&
+            (producto.contar_siempre === false) === opcional,
+        ),
+      }))
+      .filter(({ productosCategoria }) => productosCategoria.length);
+  // Al final, los que no hace falta contar siempre (admin): vacios conservan su stock.
+  const opcionales = bloques(true);
 
-    if (!productosCategoria.length) return;
+  [...bloques(false), ...opcionales].forEach(({ categoria, opcional, productosCategoria }) => {
+    if (opcional && categoria === opcionales[0].categoria) {
+      const nota = document.createElement("p");
+      nota.className = "nota-opcionales";
+      nota.innerHTML =
+        "<strong>No hace falta contarlos siempre.</strong> Si los dejás vacíos, siguen como estaban. " +
+        "Si no hay más, poné 0.";
+      listaProductos.appendChild(nota);
+    }
 
     const contenedor = document.createElement("div");
-    contenedor.className = "categoria-bloque";
+    contenedor.className = `categoria-bloque${opcional ? " categoria-opcional" : ""}`;
 
     const titulo = document.createElement("button");
     titulo.type = "button";
@@ -243,7 +261,7 @@ export function renderProductos(
         <span class="producto-nombre">${nombre}</span>
         <span class="cantidad-control">
           <button type="button" class="btn-cantidad" data-paso="-1" aria-label="Restar uno a ${nombre}">${ICONO_MENOS}</button>
-          <input ${atributosInput} value="" placeholder="–" autocomplete="off" enterkeyhint="done"
+          <input ${atributosInput} value="" placeholder="–" autocomplete="off" enterkeyhint="done"${opcional ? ' data-opcional="1"' : ""}
             data-id="${escapeHtml(producto.id)}" aria-label="Cantidad de ${nombre}">
           <button type="button" class="btn-cantidad" data-paso="1" aria-label="Sumar uno a ${nombre}">${ICONO_MAS}</button>
         </span>

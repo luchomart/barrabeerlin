@@ -395,6 +395,14 @@ function buildAdminServiceMock() {
       return { id: producto.id, nombre: producto.nombre, avisar_sin_stock: producto.avisar_sin_stock };
     }
 
+    export async function cambiarContarSiempre(ids, contar) {
+      registrar("cambiarContarSiempre", { ids, contar });
+      catalogo().productos
+        .filter((item) => ids.map(String).includes(String(item.id)))
+        .forEach((item) => { item.contar_siempre = contar; });
+      return { cambiados: ids.length, contar_siempre: contar };
+    }
+
     export async function cambiarDecimales(id, permitir) {
       registrar("cambiarDecimales", { id, permitir });
       const producto = catalogo().productos.find((item) => String(item.id) === String(id));

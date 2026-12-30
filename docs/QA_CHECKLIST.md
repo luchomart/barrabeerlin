@@ -77,6 +77,9 @@ Usar esta lista corta antes de publicar cambios a produccion.
 9. En un producto con decimales, tipear `2,,5`: la casilla queda en rojo y `Guardar` no deja guardar
    hasta corregirla.
 
+10. En "No hace falta contarlos siempre" agregar una categoria. En el conteo aparece aparte, al final: vacia
+    conserva el stock, con `0` queda en 0 y con un numero se actualiza. Sacarla con "Volver a contar todos".
+
 ## Snapshots y cambios globales
 
 1. Generar un snapshot con `WhatsApp`.

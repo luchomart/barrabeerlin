@@ -695,6 +695,17 @@ header p {
    FILAS DE PRODUCTOS
 ===================================================== */
 
+.nota-opcionales {
+  margin: 20px 0 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-muted, inherit);
+}
+
+#lista-productos.buscando .nota-opcionales {
+  display: none;
+}
+
 .producto-fila {
   display: flex;
   justify-content: space-between;

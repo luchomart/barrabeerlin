@@ -13,8 +13,11 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
   `APP_VERSION` y correr `npm run sw`).
 - **Problema visto el 2026-12-29:** llego mercaderia, cargaron solo ese producto en Camara y guardaron: los otros
   101 quedaron en 0 (desde v0.8.0 lo vacio vale 0). Falta un "Llego mercaderia" que sume sin tocar el resto (sin aprobar).
-- Pedido de Luciano, aprobado el 2026-12-29: que el encargado elija productos que no hace falta
-  contar siempre (vinos, champagnes) y que conserven su stock en vez de quedar en 0. Lleva SQL.
+- **Productos que no hace falta contar siempre, hecho en `dev`, sin publicar.** El encargado marca categorias o
+  productos (vinos, champagnes); vacios conservan su stock. Tests: 132 unitarios + 46 smoke OK.
+  SQL **pendiente de aplicar**: `docs/sql/contar-siempre-v0.10.0.sql` (probado en PGlite, 13 casos).
+  Orden: 1) SQL, 2) publicar, 3) que todos los celus tengan la version nueva, 4) recien ahi marcar productos
+  (un celu con la version vieja los guardaria en 0).
 - **Proximo paso:** recargar la pagina en todos los celus (una pestaña vieja sigue guardando como antes) y
   ver como les va a los chicos un par de noches. Despues, etapa 2. Sin probar: Samsung, iPhone y señal mala real.
 - Plan aprobado, con el detalle en `docs/PLAN_CONTEO.md` (cada etapa se prueba antes de seguir):

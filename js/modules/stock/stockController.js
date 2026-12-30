@@ -62,6 +62,7 @@ import {
   leerUltimoBorrador,
   leerPendientes,
   quitarPendientesDelSector,
+  sumarDePendientes,
 } from "./stockBorrador.js";
 
 import { buildStockData, formatWhatsappText } from "./stockFormatter.js";
@@ -190,12 +191,16 @@ export function initStockApp() {
 
   function categoriasSinRevisar() {
     return Array.from(
-      listaProductos.querySelectorAll(".categoria-bloque:not(.categoria-revisada)"),
+      listaProductos.querySelectorAll(
+        ".categoria-bloque:not(.categoria-opcional):not(.categoria-revisada)",
+      ),
     );
   }
 
   function actualizarProgreso() {
-    const total = listaProductos.querySelectorAll(".categoria-bloque").length;
+    const total = listaProductos.querySelectorAll(
+      ".categoria-bloque:not(.categoria-opcional)",
+    ).length;
 
     if (!sectorRenderizado || !total) {
       progresoConteo.hidden = true;
@@ -701,15 +706,19 @@ export function initStockApp() {
   }
 
   // Lo que queda vacio se guarda como 0: si antes habia, se pregunta. true = guardar.
-  async function confirmarCeros(inputs, anterior) {
+  async function confirmarCeros(todos, anterior) {
+    // Los que no se cuentan siempre no pasan a 0 por quedar vacios.
+    const inputs = todos.filter((input) => !input.dataset.opcional);
     const vacios = inputs.filter((input) => input.value.trim() === "");
     const sectorNombre = obtenerNombreSectorSeleccionado();
     const guardarIgual = { accion: "guardar-igual", texto: "Guardar igual" };
 
-    if (vacios.length === inputs.length) {
+    if (vacios.length && !inputsCargados().length) {
       const accion = await preguntar(dialogoPregunta, {
         titulo: "No cargaste ninguna cantidad",
-        texto: `Si guardás así, todo ${sectorNombre} queda en 0.`,
+        texto:
+          `Si guardás así, todo ${sectorNombre} queda en 0` +
+          `${inputs.length < todos.length ? ", menos lo que no hace falta contar siempre" : ""}.`,
         acciones: [
           { accion: "seguir", texto: "Seguir contando", principal: true },
           { accion: "guardar-igual", texto: "Guardar todo en 0" },
@@ -797,6 +806,18 @@ export function initStockApp() {
 
     if (!(await confirmarCeros(inputs, anterior))) return false;
 
+    const aGuardar = inputs.filter(
+      (input) => !input.dataset.opcional || input.value.trim() !== "",
+    );
+
+    if (!aGuardar.length) {
+      renderAvisoGuardar(avisoGuardar, {
+        tipo: "atencion",
+        texto: "No cargaste ninguna cantidad: no hay nada para guardar.",
+      });
+      return false;
+    }
+
     const cantidades = Object.fromEntries(
       inputsCargados().map((input) => [input.dataset.id, input.value]),
     );
@@ -808,7 +829,7 @@ export function initStockApp() {
     };
     const contados = Object.keys(cantidades).length;
 
-    const registros = [];
+    let registros = [];
     const ultimaActualizacion = new Date().toISOString();
     const sectorNombre = obtenerNombreSectorSeleccionado();
     const empleado = appState.empleado;
@@ -816,7 +837,7 @@ export function initStockApp() {
     marcarGuardando(true);
 
     try {
-      inputs.forEach((input) => {
+      aGuardar.forEach((input) => {
         const cantidad = normalizarCantidad(input);
 
         registros.push({
@@ -827,6 +848,8 @@ export function initStockApp() {
           ultima_actualizacion: ultimaActualizacion,
         });
       });
+
+      registros = sumarDePendientes(registros, appState.sector);
 
       await guardarSinBorrados(registros, guardarInventario, getProductos);
 

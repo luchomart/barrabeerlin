@@ -4,7 +4,11 @@ Historial de cambios de Stock Barra.
 
 ## Sin publicar
 
+Requiere `docs/sql/contar-siempre-v0.10.0.sql` para marcar productos (sin el SQL, todo se cuenta siempre).
+
 ### Added
+- Encargados: "No hace falta contarlos siempre", por categoria entera o de a un producto (ej. vinos). Si quedan
+  vacios al contar conservan su stock, y se ve cuando se conto cada uno por ultima vez.
 - La app abre y deja contar todos los sectores sin internet. Los conteos quedan en el celular y se envian solos
   al volver la señal, con la hora original. Hay que abrirla una vez con internet.
 - Se puede agregar a la pantalla de inicio, con icono propio.

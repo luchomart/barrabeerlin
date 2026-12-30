@@ -147,3 +147,14 @@ Revisado con una consulta de solo lectura a `pg_proc`, `pg_policies` y permisos.
 - Probado en PGlite imitando roles y esquema: 17 casos OK (incluye permisos y el rollback).
 - Aplicado por Luciano el 2026-11-22. Verificacion: `inventario_numeric`, `snapshots_numeric`,
   `columna_ok`, `rpcs_sin_anon` y `snapshot_sigue_para_anon` en true; `productos_con_decimales = 0`.
+
+## Productos que no se cuentan siempre (v0.10.0, SIN APLICAR)
+
+`docs/sql/contar-siempre-v0.10.0.sql`:
+
+- Columna `productos.contar_siempre` (boolean, default true). En false, si el producto queda vacio al contar no se
+  envia y conserva su stock.
+- RPC `admin_contar_siempre(producto_ids, contar)`, para uno o varios productos: `SECURITY DEFINER`, solo
+  `authenticated`, exige `is_supervisor()`. Solo cambia esa columna.
+- La app anda antes y despues de aplicarlo: sin la columna, todos se cuentan siempre.
+- Probado en PGlite imitando roles y esquema: 13 casos OK (incluye permisos y rollback).
