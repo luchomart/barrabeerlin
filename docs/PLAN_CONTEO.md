@@ -7,7 +7,8 @@ Aprobado el 2026-12-29. El estado de cada etapa está en `ROADMAP.md`.
 ## Etapa 1: contar desde 0 y no olvidarse de guardar
 - Hecha y publicada en v0.8.0: ver `CHANGELOG.md`.
 
-## Etapa 2: usar la app sin internet (v0.9.0, sin SQL)
+## Etapa 2: usar la app sin internet (sin SQL)
+- Hecha y publicada en v0.11.0: ver `CHANGELOG.md` y `SIN_INTERNET.md` (las actualizaciones quedaron distintas a este plan).
 - Hoy aguanta un corte durante el conteo, pero sin señal no abre ni deja empezar otro sector.
 - Cómo se hace: el celu guarda una copia de la app (con un «service worker», un archivo que la abre aunque no haya red) y de la lista de productos, sectores y empleados.
 - Se puede abrir, contar **todos** los sectores y guardar sin señal. Los conteos quedan en el celu y se envían al volver internet, con la hora original.

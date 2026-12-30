@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   desenfocarAlCerrarTeclado,
   leerCantidadInput,
-  marcarCategoriaRevisada,
+  actualizarAvanceCategoria,
   preguntar,
   renderAvisoGuardar,
   renderComprobante,
@@ -483,7 +483,7 @@ describe("renderer", () => {
     expect(document.querySelector("footer").contains(badges[0])).toBe(true);
   });
 
-  it("abre varias categorias a la vez, las marca revisadas y avisa la apertura", () => {
+  it("abre varias categorias a la vez, abrirlas no las completa y avisa la apertura", () => {
     const onCategoriaAbierta = vi.fn();
     const lista = document.getElementById("lista-productos");
 
@@ -514,14 +514,13 @@ describe("renderer", () => {
     expect(tituloCervezas.getAttribute("aria-expanded")).toBe("true");
     expect(cervezas.querySelector(".categoria-productos").classList.contains("categoria-cerrada")).toBe(false);
     expect(aguas.querySelector(".categoria-productos").classList.contains("categoria-cerrada")).toBe(false);
-    expect(cervezas.classList.contains("categoria-revisada")).toBe(true);
-    expect(cervezas.querySelector(".categoria-estado").hidden).toBe(false);
+    expect(cervezas.classList.contains("categoria-completa")).toBe(false);
+    expect(cervezas.querySelector(".categoria-estado").hidden).toBe(true);
     expect(onCategoriaAbierta).toHaveBeenCalledTimes(2);
 
-    // Cerrarla no vuelve a avisar ni le saca la marca.
+    // Cerrarla no vuelve a avisar.
     tituloCervezas.click();
     expect(tituloCervezas.getAttribute("aria-expanded")).toBe("false");
-    expect(cervezas.classList.contains("categoria-revisada")).toBe(true);
     expect(onCategoriaAbierta).toHaveBeenCalledTimes(2);
   });
 
@@ -559,17 +558,48 @@ describe("renderer", () => {
     expect(onInput).toHaveBeenCalledTimes(2);
   });
 
-  it("marcarCategoriaRevisada tolera bloques nulos o ya marcados", () => {
-    expect(() => marcarCategoriaRevisada(null)).not.toThrow();
+  it("la categoria se completa recien con todas las cantidades cargadas", () => {
+    expect(() => actualizarAvanceCategoria(null)).not.toThrow();
 
-    const bloque = document.createElement("div");
-    bloque.innerHTML = '<span class="categoria-estado" hidden></span>';
+    const lista = document.getElementById("lista-productos");
 
-    marcarCategoriaRevisada(bloque);
-    marcarCategoriaRevisada(bloque);
+    renderProductos(
+      lista,
+      [{ id: 1, nombre: "Cervezas" }],
+      [
+        { id: 1, nombre: "IPA", categoria_id: 1 },
+        { id: 2, nombre: "Honey", categoria_id: 1 },
+        { id: 3, nombre: "Malbec", categoria_id: 1, contar_siempre: false },
+      ],
+      vi.fn(),
+    );
 
-    expect(bloque.classList.contains("categoria-revisada")).toBe(true);
+    const [bloque, opcional] = lista.querySelectorAll(".categoria-bloque");
+    const [ipa, honey] = bloque.querySelectorAll("input[data-id]");
+    const contador = bloque.querySelector(".categoria-count");
+    const resto = bloque.querySelector(".btn-resto");
+
+    expect(contador.textContent).toBe("2");
+    expect(resto.textContent).toBe("Está todo en 0");
+    expect(opcional.querySelector(".btn-resto")).toBeNull();
+
+    ipa.value = "4";
+    honey.value = "2,,5";
+    expect(actualizarAvanceCategoria(bloque)).toBe(false);
+    expect(contador.textContent).toBe("1 de 2");
+    expect(contador.getAttribute("aria-label")).toBe("1 de 2 productos cargados");
+    expect(resto.textContent).toBe("El resto está en 0");
+
+    // El 0 cuenta como cargado.
+    honey.value = "0";
+    expect(actualizarAvanceCategoria(bloque)).toBe(true);
     expect(bloque.querySelector(".categoria-estado").hidden).toBe(false);
+    expect(resto.hidden).toBe(true);
+    expect(contador.textContent).toBe("2");
+
+    ipa.value = "";
+    expect(actualizarAvanceCategoria(bloque)).toBe(false);
+    expect(bloque.querySelector(".categoria-estado").hidden).toBe(true);
   });
 
   it("renderiza el comprobante de guardado y el de pendiente sin conexion", () => {
@@ -705,7 +735,7 @@ describe("cantidades ilegibles", () => {
       estado: "resultados",
       texto: "ipa",
       ahora,
-      cantidad: 3,
+      cantidad: 4,
       resultados: [
         {
           nombre: "<img src=x>IPA",
@@ -714,11 +744,12 @@ describe("cantidades ilegibles", () => {
           ultimoConteo: new Date(2026, 10, 23, 21, 40),
         },
         { nombre: "Red Ipa", total: 0, sectores: [], ultimoConteo: new Date(2026, 10, 22, 20, 0) },
+        { nombre: "Session Ipa", total: 0, sectores: [], ultimoConteo: null },
       ],
     });
 
     const items = el.querySelectorAll(".consulta-item");
-    expect(items).toHaveLength(2);
+    expect(items).toHaveLength(3);
     expect(el.querySelector("img")).toBeNull();
     // Sin cantidades: el empleado no tiene de donde copiar el conteo anterior.
     expect(items[0].textContent).toContain("Hay");
@@ -726,6 +757,8 @@ describe("cantidades ilegibles", () => {
     expect(items[0].textContent).not.toContain("2,5");
     expect(items[1].textContent).toContain("No hay");
     expect(items[1].textContent).toContain("Último conteo: ayer 20:00");
+    // Lo que nunca se conto no se informa como faltante.
+    expect(items[2].querySelector(".consulta-estado").textContent).toBe("Sin contar");
     expect(el.textContent).toContain("Y 1 más");
 
     renderConsultaStock(el, { estado: "resultados", texto: "<b>x</b>", resultados: [] });

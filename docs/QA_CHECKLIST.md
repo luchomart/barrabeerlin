@@ -14,9 +14,9 @@ Usar esta lista corta antes de publicar cambios a produccion.
 1. Abrir `index.html`.
 2. Verificar que carguen empleado, sector y buscador.
 3. Seleccionar empleado + sector y confirmar que aparezcan productos con las cantidades vacias y
-   "0 de N categorias revisadas".
-4. Cambiar cantidades con el teclado y con los botones − / +: se marcan en amarillo y la categoria
-   queda con "Revisada". En el pie aparece "Sin guardar: sector, N productos".
+   "0 de N categorias completas".
+4. Cambiar cantidades con el teclado y con los botones − / +: la categoria muestra "3 de 8" y
+   dice "Completa" recien con todo cargado. `El resto está en 0` completa lo vacio y, si antes habia, pregunta. En el pie aparece "Sin guardar: sector, N productos".
 5. Cambiar de sector con cambios sin guardar: pregunta `Guardar`, `Seguir contando` o `Cambiar sin
    guardar`. Con la ultima, al volver al sector aparece lo contado.
 6. Tocar `Guardar` dejando vacio algo que antes tenia stock: "Quedan en 0 y antes habia" con la lista.
@@ -27,7 +27,7 @@ Usar esta lista corta antes de publicar cambios a produccion.
 9. Elegir primero el sector y despues el empleado: tienen que aparecer los productos.
 10. Indicador del header: "En linea"; con modo avion "Sin conexion"; con pendientes "N sin enviar".
 11. `¿Hay en stock?` (sin elegir empleado ni sector): buscar una bebida que haya en dos sectores ->
-    "Hay" con los sectores y la hora, sin cantidades; una en 0 -> "No hay". Si antes se escribio algo en el
+    "Hay" con los sectores y la hora, sin cantidades; una en 0 -> "No hay"; una que nunca se conto -> "Sin contar". Si antes se escribio algo en el
     buscador, el panel arranca con ese texto. `Cerrar` o tocar afuera lo cierran. Con modo avion:
     "No se pudo consultar el stock" y `Reintentar`.
 
@@ -67,13 +67,13 @@ Usar esta lista corta antes de publicar cambios a produccion.
 
 ## Administracion (supervisor)
 
-1. Con sesion de supervisor, tocar `Admin` y confirmar que cargan empleados, categorias y productos.
+1. Con sesion de supervisor, recorrer las pestañas `Productos`, `Reglas de conteo` y `Equipo y categorías` y confirmar que cargan.
 2. Agregar un empleado de prueba y verificar que aparece en el desplegable de `index.html`.
 3. Intentar agregar un nombre repetido (con otras mayusculas o acentos) y confirmar el error.
 4. Confirmar que el boton de borrar de una categoria con productos esta deshabilitado.
 5. Agregar una categoria y un producto de prueba; verificar que el producto aparece al contar en un sector.
 6. Borrar el producto de prueba: la confirmacion muestra su stock. Luego borrar la categoria y el empleado de prueba.
-7. Cerrar sesion y confirmar que el panel y el boton `Admin` desaparecen.
+7. Cerrar sesion y confirmar que el panel y las pestañas desaparecen.
 8. En "Se cuentan con decimales" agregar un producto. En el conteo, su casilla abre el teclado
    con coma: cargar `2,5`, tocar + (queda `3,5`) y guardar. El mensaje de WhatsApp muestra `3,5`.
    Sacarlo de la lista (pide confirmacion) y verificar que vuelve a contarse en enteros.

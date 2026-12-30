@@ -7,8 +7,9 @@
      reduce fatiga visual en conteos largos.
    - DM Mono para números: claridad absoluta en cantidades.
    - DM Sans para texto: legible, moderno, no genérico.
-   - Verde #00E87A: color de acción y de "listo". Amarillo: lo que cambiaste
-     o requiere atención. Rojo: error o pendiente.
+   - Verde #00E87A: color de acción y de "listo". Amarillo: solo lo que
+     requiere atención (sin guardar, sin enviar). Rojo: error o pendiente.
+     Lo normal (cantidades cargadas, salidas de stock) no lleva color de alarma.
    - Sin adornos: el color y el peso los ganan el estado y la acción principal.
    - Texto siempre >= 4.5:1 sobre cualquier superficie (WCAG AA).
    - Las fuentes se cargan con <link> en cada HTML (no @import, que bloquea).
@@ -349,6 +350,43 @@ header p {
   color: var(--text-primary);
 }
 
+/* Empleado y sector ya elegidos, en una linea (solo celu, mientras se cuenta) */
+.seleccion-actual {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .contando .seleccion-actual {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-1) var(--sp-6);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .contando > header {
+    padding-top: var(--sp-3);
+    padding-bottom: var(--sp-3);
+  }
+
+  .contando > header p,
+  .contando:not(.cambiando-seleccion) > .config {
+    display: none;
+  }
+
+  /* Compartir el stock total vuelve al guardar: mientras se cuenta le saca lugar a la lista */
+  .contando .acciones-stock {
+    display: none;
+  }
+}
+
+.seleccion-texto {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 /* =====================================================
    BUSCADOR (queda fijo arriba mientras se cuenta)
 ===================================================== */
@@ -490,6 +528,12 @@ header p {
   border: 1px solid var(--red-border);
 }
 
+.consulta-sin-contar {
+  color: var(--text-secondary);
+  background: var(--bg-overlay);
+  border: 1px solid var(--border-base);
+}
+
 .consulta-sectores {
   margin-top: var(--sp-1);
   font-size: 0.875rem;
@@ -519,7 +563,8 @@ header p {
 
 #buscar-producto,
 #buscar-consulta,
-#buscar-mercaderia {
+#buscar-mercaderia,
+#buscar-admin {
   width: 100%;
   min-height: 46px;
   padding: 0 14px 0 40px;
@@ -537,14 +582,16 @@ header p {
 
 #buscar-producto::placeholder,
 #buscar-consulta::placeholder,
-#buscar-mercaderia::placeholder {
+#buscar-mercaderia::placeholder,
+#buscar-admin::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
 
 #buscar-producto:focus,
 #buscar-consulta:focus,
-#buscar-mercaderia:focus {
+#buscar-mercaderia:focus,
+#buscar-admin:focus {
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--green-bg);
   background: var(--bg-overlay);
@@ -666,9 +713,11 @@ header p {
   border: 1px solid var(--border-base);
   font-weight: 500;
   letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
 }
 
-/* Marca de "ya la miraste" */
+/* Todos sus productos tienen cantidad */
 .categoria-estado {
   display: inline-flex;
   align-items: center;
@@ -691,6 +740,39 @@ header p {
 }
 
 .categoria-cerrada {
+  display: none;
+}
+
+/* Completa con 0 lo que quedo vacio en la categoria */
+.btn-resto {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--sp-4);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--border-strong);
+}
+
+.btn-resto:active {
+  background: var(--bg-overlay);
+}
+
+.btn-resto:focus-visible {
+  outline-offset: -2px;
+}
+
+.btn-resto:disabled {
+  color: var(--text-muted);
+  cursor: wait;
+}
+
+/* Buscando no se ven todos los productos: ponerlos en 0 seria a ciegas */
+.btn-resto[hidden],
+#lista-productos.buscando .btn-resto {
   display: none;
 }
 
@@ -794,10 +876,6 @@ header p {
   overflow-wrap: anywhere;
 }
 
-.producto-fila:has(.input-modificado) .producto-nombre {
-  color: var(--yellow);
-}
-
 /* Control de cantidad: − [ n ] + */
 .cantidad-control {
   display: flex;
@@ -861,11 +939,11 @@ header p {
   outline: none;
 }
 
-/* Estado modificado */
+/* Ya tiene una cantidad cargada */
 .producto-fila input.input-modificado {
-  border-color: var(--yellow);
-  background: var(--yellow-bg);
-  color: var(--yellow);
+  border-color: var(--green-border);
+  background: var(--green-bg);
+  color: var(--text-primary);
 }
 
 .producto-fila input.input-modificado:focus {
@@ -1242,7 +1320,7 @@ footer::before {
 }
 
 .acciones-stock button {
-  min-height: 40px;
+  min-height: var(--toque);
   padding: 0 var(--sp-4);
   border-radius: var(--r-md);
   border: 1px solid var(--border-base);
@@ -1463,7 +1541,7 @@ footer::before {
 
 .acciones-supervisor {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: var(--sp-2);
   padding: var(--sp-4);
   border-bottom: 1px solid var(--border-subtle);
@@ -1490,12 +1568,6 @@ footer::before {
 
 .acciones-supervisor button:active {
   background: var(--bg-hover);
-}
-
-#btn-admin[aria-expanded="true"] {
-  border-color: var(--yellow-border);
-  background: var(--yellow-bg);
-  color: var(--yellow);
 }
 
 .supervisor-section {
@@ -1631,6 +1703,11 @@ footer::before {
   text-transform: uppercase;
 }
 
+.supervisor-summary-neutral {
+  background: var(--bg-elevated);
+  border-color: var(--border-base);
+}
+
 .supervisor-summary-ok .supervisor-summary-label {
   color: var(--green);
 }
@@ -1736,15 +1813,14 @@ footer::before {
   border-color: var(--green-border);
 }
 
-.supervisor-change-down {
-  background: var(--red-bg);
-  border-color: var(--red-border);
-}
-
 .supervisor-change-icon {
   font-size: 1rem;
-  line-height: 1;
   flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.supervisor-change-up .supervisor-change-icon {
+  color: var(--green);
 }
 
 .supervisor-change-text {
@@ -1755,9 +1831,6 @@ footer::before {
 
 .supervisor-change-up .supervisor-change-text {
   color: var(--green);
-}
-.supervisor-change-down .supervisor-change-text {
-  color: var(--red);
 }
 
 .supervisor-change-neutral {
@@ -1796,10 +1869,7 @@ footer::before {
   color: var(--green);
 }
 
-.supervisor-change-group-title-down {
-  color: var(--red);
-}
-
+.supervisor-change-group-title-down,
 .supervisor-change-group-title-neutral {
   color: var(--text-secondary);
 }
@@ -1944,6 +2014,7 @@ footer::before {
 @media (max-width: 380px) {
   header,
   .config,
+  .contando .seleccion-actual,
   .busqueda {
     padding-left: var(--sp-4);
     padding-right: var(--sp-4);
@@ -1964,14 +2035,6 @@ footer::before {
 
   .producto-fila .cantidad-control input[data-decimales] {
     width: 68px;
-  }
-
-  .acciones-supervisor {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  #btn-admin {
-    grid-column: 1 / -1;
   }
 }
 
@@ -2069,7 +2132,7 @@ footer::before {
   place-items: center;
   border-radius: var(--r-sm);
   background: transparent;
-  color: var(--red);
+  color: var(--text-secondary);
   font-size: 16px;
   transition: background var(--ease-fast);
 }
@@ -2116,6 +2179,11 @@ footer::before {
   font-weight: 600;
 }
 
+.admin-borrar:active:not(:disabled) {
+  color: var(--red);
+  background: var(--red-bg);
+}
+
 .admin-borrar:disabled {
   color: var(--text-disabled);
   cursor: not-allowed;
@@ -2140,6 +2208,16 @@ footer::before {
   font-size: 16px; /* evita el zoom automatico en iOS */
 }
 
+.admin-form select {
+  padding-right: 34px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a93a8' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  text-overflow: ellipsis;
+}
+
 .admin-form input::placeholder {
   color: var(--text-muted);
   opacity: 1;
@@ -2147,19 +2225,20 @@ footer::before {
 
 .admin-form input:focus,
 .admin-form select:focus {
-  border-color: var(--yellow);
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-bg);
 }
 
 .admin-form button {
   flex: none;
   min-height: var(--toque);
   padding: 0 var(--sp-4);
-  border: 1px solid var(--yellow-border);
+  border: 1px solid var(--green-border);
   border-radius: var(--r-md);
-  background: var(--yellow-bg);
-  color: var(--yellow);
+  background: var(--green-bg);
+  color: var(--green);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .admin-form button:disabled,
@@ -2171,6 +2250,18 @@ footer::before {
 
 .admin-form-producto {
   margin-bottom: var(--sp-3);
+}
+
+/* En el celu: el nombre en su linea; categoria y Agregar juntos en la de abajo.
+   Actualizar y Enviar stock son del resumen (en PC van en el menu, siempre a mano). */
+@media (max-width: 899px) {
+  .admin-form-producto input {
+    flex-basis: 100%;
+  }
+
+  .con-sesion:not([data-vista="resumen"]) .acciones-supervisor {
+    display: none;
+  }
 }
 
 .admin-grupo {
@@ -2216,6 +2307,231 @@ footer::before {
   color: var(--red);
 }
 
+.admin-bloque .buscador-wrapper {
+  scroll-margin-top: 60px; /* debajo de las pestañas fijas */
+  margin-bottom: var(--sp-3);
+}
+
+/* Con pocos resultados la pagina queda corta y el buscador no podria subir */
+.admin-bloque.buscando {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+#buscar-admin {
+  background: var(--bg-surface);
+}
+
+.admin-vista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* display propio le gana al atributo hidden: hay que volver a ocultarlos */
+.admin-vista[hidden],
+.admin-item[hidden],
+.pestanas[hidden],
+.vista-resumen[hidden] {
+  display: none;
+}
+
+.supervisor-change-group summary {
+  min-height: var(--toque);
+  align-content: center;
+  cursor: pointer;
+}
+
+.supervisor-change-group[open] summary {
+  margin-bottom: var(--sp-2);
+}
+
+/* =====================================================
+   ENCARGADOS: PESTAÑAS Y PANTALLA DE PC
+===================================================== */
+
+/* En el celu lo lateral y el contenido van en una sola columna: pestañas y acciones
+   arriba, la sesion al final. */
+.encargados-lateral {
+  display: contents;
+}
+
+.pestanas {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pestanas button {
+  min-height: 48px;
+  padding: 0 var(--sp-1);
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pestanas button[aria-current="page"] {
+  border-bottom-color: var(--green);
+  color: var(--text-primary);
+}
+
+.pestanas button:focus-visible {
+  outline-offset: -2px;
+}
+
+.solo-pc {
+  display: none;
+}
+
+.encargados-contenido {
+  scroll-margin-top: 48px;
+}
+
+.con-sesion .supervisor-auth-shell {
+  order: 1;
+}
+
+.con-sesion .app-version-badge {
+  order: 2;
+}
+
+@media (min-width: 900px) {
+  .container-encargados.con-sesion {
+    max-width: 1440px;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  .con-sesion > header,
+  .con-sesion > .aviso-stock,
+  .con-sesion > .app-version-badge {
+    grid-column: 1 / -1;
+  }
+
+  .con-sesion > .app-version-badge {
+    grid-row: 4;
+  }
+
+  .con-sesion .encargados-lateral {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    padding: var(--sp-4) 0;
+  }
+
+  .con-sesion .encargados-contenido {
+    grid-column: 2;
+    grid-row: 3;
+    min-width: 0;
+    padding-bottom: var(--sp-6);
+    border-left: 1px solid var(--border-subtle);
+    scroll-margin-top: 0;
+  }
+
+  .pestanas {
+    position: static;
+    grid-template-columns: 1fr;
+    gap: var(--sp-1);
+    padding: 0 var(--sp-3);
+    border-bottom: none;
+  }
+
+  .pestanas button {
+    min-height: 44px;
+    padding: 0 var(--sp-3);
+    border-bottom: none;
+    border-radius: var(--r-sm);
+    font-size: 0.9375rem;
+    text-align: left;
+  }
+
+  .pestanas button[aria-current="page"] {
+    background: var(--bg-overlay);
+  }
+
+  .solo-pc {
+    display: inline;
+  }
+
+  .con-sesion .acciones-supervisor {
+    grid-template-columns: 1fr;
+    padding: var(--sp-4) var(--sp-3);
+    border-bottom: none;
+  }
+
+  .con-sesion .supervisor-auth-shell {
+    padding: 0 var(--sp-3);
+  }
+
+  .con-sesion .supervisor-auth-card-session {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .vista-resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    align-items: start;
+  }
+
+  .con-sesion .supervisor-section {
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+  }
+
+  .con-sesion .vista-resumen .supervisor-section {
+    padding-right: 0;
+  }
+
+  .con-sesion .vista-resumen {
+    padding-right: var(--sp-6);
+  }
+
+  .admin-vista[data-vista="reglas"]:not([hidden]),
+  .admin-vista[data-vista="equipo"]:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    align-items: start;
+  }
+
+  .admin-grupos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    column-gap: var(--sp-6);
+  }
+
+  /* La categoria abierta ocupa todo el ancho y sus productos van en columnas */
+  .admin-grupos .admin-grupo[open] {
+    grid-column: 1 / -1;
+  }
+
+  .admin-grupos .admin-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+}
+
+/* Con mouse los botones pueden ser mas bajos: entra mas en pantalla */
+@media (min-width: 900px) and (pointer: fine) {
+  .container-encargados {
+    --toque: 38px;
+  }
+
+  .container-encargados .admin-item {
+    min-height: 42px;
+  }
+}
+
 /* Aviso de conexion / conteos pendientes (pantalla de conteo) */
 .aviso-stock {
   margin: var(--sp-3) var(--sp-4) 0;
@@ -2247,6 +2563,68 @@ footer::before {
   background: var(--red-bg);
   border: 1px solid var(--red-border);
   color: var(--red);
+}
+
+/* =====================================================
+   CONTEO EN PC (el celu no cambia)
+===================================================== */
+
+@media (min-width: 900px) {
+  .container-conteo {
+    max-width: 1100px;
+    padding-bottom: 210px;
+  }
+
+  .container-conteo > .config {
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+  }
+
+  .container-conteo > .config .btn-mercaderia {
+    grid-column: auto;
+    min-height: 48px;
+    padding: 0 var(--sp-5);
+  }
+
+  .container-conteo #lista-productos {
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+  }
+
+  #lista-productos .categoria-productos:not(.categoria-cerrada) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--sp-5);
+  }
+
+  #lista-productos .btn-resto {
+    grid-column: 1 / -1;
+  }
+
+  /* Pie en una fila: guardar y stock total. Los avisos van arriba, a todo el ancho. */
+  .container-conteo footer {
+    max-width: 1100px;
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: var(--sp-4);
+  }
+
+  .container-conteo footer > .aviso-guardar,
+  .container-conteo footer > .sin-guardar,
+  .container-conteo footer > .progreso-conteo {
+    flex: 1 1 100%;
+  }
+
+  .container-conteo footer > #btn-guardar {
+    flex: 1;
+    width: auto;
+  }
+
+  .container-conteo footer > .acciones-stock {
+    flex: 0 0 auto;
+  }
 }
 
 /* Hover solo con mouse (en el celu el :hover queda pegado tras tocar) */
@@ -2285,6 +2663,10 @@ footer::before {
     color: var(--text-primary);
   }
 
+  .pestanas button:hover {
+    color: var(--text-primary);
+  }
+
   .acciones-supervisor button:hover {
     background: var(--bg-overlay);
     border-color: var(--border-strong);
@@ -2304,6 +2686,7 @@ footer::before {
   }
 
   .admin-borrar:hover:not(:disabled) {
+    color: var(--red);
     background: var(--red-bg);
   }
 }

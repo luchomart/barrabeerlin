@@ -6,9 +6,19 @@ import {
   redondearCantidad,
 } from "../utils/format.js";
 
-const ICONOS = {
-  cambioNeutral: "\u2696\uFE0F",
+const TRAZO_CAMBIO = {
+  entrada: "M8 13V3M4 7l4-4 4 4",
+  salida: "M8 3v10M4 9l4 4 4-4",
+  sin_cambio: "M3.5 6h9M3.5 10h9",
 };
+
+function iconoCambio(tipo) {
+  return (
+    '<svg class="icono" viewBox="0 0 16 16" focusable="false">' +
+    `<path d="${TRAZO_CAMBIO[tipo] || TRAZO_CAMBIO.sin_cambio}" fill="none" stroke="currentColor" ` +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  );
+}
 
 export function escapeHtml(texto) {
   return String(texto ?? "").replace(/[&<>"']/g, (char) => {
@@ -92,20 +102,22 @@ function crearFilaCambio(item) {
 
   div.className = `supervisor-change-row ${claseExtra}`;
   div.innerHTML = `
-    <span class="supervisor-change-icon" aria-hidden="true">${item.icono}</span>
+    <span class="supervisor-change-icon" aria-hidden="true">${iconoCambio(item.tipo)}</span>
     <span class="supervisor-change-text">${texto}</span>
   `;
 
   return div;
 }
 
-function crearGrupoCambios(titulo, claseTitulo, items = []) {
-  const bloque = document.createElement("div");
+function crearGrupoCambios(titulo, claseTitulo, items = [], { plegable = false, abierto = false } = {}) {
+  const bloque = document.createElement(plegable ? "details" : "div");
   bloque.className = "supervisor-change-group";
 
-  const encabezado = document.createElement("div");
+  const encabezado = document.createElement(plegable ? "summary" : "div");
   encabezado.className = `supervisor-change-group-title ${claseTitulo}`;
-  encabezado.textContent = titulo;
+  encabezado.textContent = plegable ? `${titulo} (${items.length})` : titulo;
+
+  if (plegable) bloque.open = abierto;
 
   const lista = document.createElement("div");
   lista.className = "supervisor-change-group-list";
@@ -165,17 +177,40 @@ const ICONO_FLECHA =
   '<path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="2" ' +
   'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-// Una categoria queda "revisada" cuando se abre o se toca alguno de sus productos.
-export function marcarCategoriaRevisada(bloque) {
-  if (!bloque || bloque.classList.contains("categoria-revisada")) return;
+// Cuanto falta en la categoria: "8" sin empezar, "3 de 8" a medias y "Completa" solo cuando
+// todos los productos tienen una cantidad (el 0 cuenta; vacio o ilegible, no).
+export function actualizarAvanceCategoria(bloque) {
+  if (!bloque) return false;
 
-  bloque.classList.add("categoria-revisada");
-
+  const inputs = [...bloque.querySelectorAll("input[data-id]")];
+  const total = inputs.length;
+  const cargados = inputs.filter(
+    (input) => input.value.trim() !== "" && !Number.isNaN(leerCantidadInput(input)),
+  ).length;
+  const completa = total > 0 && cargados === total;
+  const contador = bloque.querySelector(".categoria-count");
   const estado = bloque.querySelector(".categoria-estado");
+  const resto = bloque.querySelector(".btn-resto");
 
-  if (estado) {
-    estado.hidden = false;
+  bloque.classList.toggle("categoria-completa", completa);
+
+  if (contador) {
+    // Completa ya lo dice el tilde: repetir "8 de 8" parte los nombres largos en el celu.
+    contador.textContent = cargados && !completa ? `${cargados} de ${total}` : String(total);
+    contador.setAttribute(
+      "aria-label",
+      cargados ? `${cargados} de ${total} productos cargados` : `${total} productos`,
+    );
   }
+
+  if (estado) estado.hidden = !completa;
+
+  if (resto) {
+    resto.hidden = completa;
+    resto.textContent = cargados ? "El resto está en 0" : "Está todo en 0";
+  }
+
+  return completa;
 }
 
 // Fila de un producto con su cantidad y los botones − / +.
@@ -223,8 +258,9 @@ export function crearFilaProducto(producto, { onInput = () => {}, opcional = fal
   });
 
   input.addEventListener("focus", () => {
+    // select() vuelve a enfocar: si ya se salio del campo, dejaria el pie con Guardar oculto.
     setTimeout(() => {
-      input.select();
+      if (document.activeElement === input) input.select();
     }, 0);
   });
 
@@ -316,7 +352,7 @@ export function renderProductos(
         <span class="categoria-nombre">${escapeHtml(categoria.nombre)}</span>
         <span class="categoria-count" aria-label="${productosCategoria.length} productos">${productosCategoria.length}</span>
       </span>
-      <span class="categoria-estado" hidden>${ICONO_CHECK}<span>Revisada</span></span>
+      <span class="categoria-estado" hidden>${ICONO_CHECK}<span>Completa</span></span>
     `;
 
     const productosDiv = document.createElement("div");
@@ -330,7 +366,6 @@ export function renderProductos(
       titulo.setAttribute("aria-expanded", String(!abierta));
 
       if (!abierta) {
-        marcarCategoriaRevisada(contenedor);
         onCategoriaAbierta(contenedor);
       }
     });
@@ -339,8 +374,18 @@ export function renderProductos(
       productosDiv.appendChild(crearFilaProducto(producto, { onInput, opcional }));
     });
 
+    // Los opcionales vacios conservan su stock: ahi no se ofrece ponerlos en 0.
+    if (!opcional) {
+      const resto = document.createElement("button");
+      resto.type = "button";
+      resto.className = "btn-resto";
+      resto.dataset.accion = "resto-en-cero";
+      productosDiv.appendChild(resto);
+    }
+
     contenedor.appendChild(titulo);
     contenedor.appendChild(productosDiv);
+    actualizarAvanceCategoria(contenedor);
 
     listaProductos.appendChild(contenedor);
   });
@@ -502,13 +547,22 @@ export function preguntar(dialogo, { titulo, texto = "", lista = [], acciones = 
   return new Promise((resolve) => {
     let elegida = null;
 
+    // El evento "close" llega despues de cerrar: si ya se abrio otra pregunta, es de la anterior.
+    const terminar = () => {
+      if (dialogo.open) return;
+
+      dialogo.removeEventListener("close", terminar);
+      resolve(elegida);
+    };
+
     dialogo.querySelectorAll("button[data-accion]").forEach((boton) => {
       boton.addEventListener("click", () => {
         elegida = boton.dataset.accion;
         dialogo.close();
+        terminar();
       });
     });
-    dialogo.addEventListener("close", () => resolve(elegida), { once: true });
+    dialogo.addEventListener("close", terminar);
     dialogo.showModal();
   });
 }
@@ -552,6 +606,12 @@ export function renderConsultaStock(
   const items = resultados
     .map((item) => {
       const hay = item.total > 0;
+      // Nunca contado no es lo mismo que "No hay": no se sabe.
+      const estado = hay
+        ? { clase: "hay", texto: "Hay" }
+        : item.ultimoConteo
+          ? { clase: "no-hay", texto: "No hay" }
+          : { clase: "sin-contar", texto: "Sin contar" };
       const detalle = hay
         ? item.sectores
             .map((s) => {
@@ -565,16 +625,14 @@ export function renderConsultaStock(
         : `<li class="consulta-fecha">${
             item.ultimoConteo
               ? `Último conteo: ${escapeHtml(formatearFechaConteo(item.ultimoConteo, ahora))}`
-              : "Todavía no se contó"
+              : "Todavía no se contó en ningún sector"
           }</li>`;
 
       return `
         <li class="consulta-item">
           <div class="consulta-item-cabecera">
             <span class="consulta-nombre">${escapeHtml(item.nombre)}</span>
-            <span class="consulta-estado consulta-${hay ? "hay" : "no-hay"}">${
-              hay ? "Hay" : "No hay"
-            }</span>
+            <span class="consulta-estado consulta-${estado.clase}">${estado.texto}</span>
           </div>
           <ul class="consulta-sectores">${detalle}</ul>
         </li>
@@ -801,6 +859,9 @@ export function renderSupervisorEstadoSectores(
 }
 
 export function renderSupervisorCambios(listaCambios, reporte) {
+  // Se vuelve a dibujar solo cada 30 s: lo que estaba desplegado queda igual.
+  const sinCambiosAbierto = Boolean(listaCambios.querySelector("details")?.open);
+
   if (!reporte || typeof reporte !== "object") {
     listaCambios.innerHTML = `
       <div class="supervisor-empty">
@@ -833,7 +894,7 @@ export function renderSupervisorCambios(listaCambios, reporte) {
 
   listaCambios.innerHTML = `
     <div class="supervisor-summary supervisor-change-summary">
-      <div class="supervisor-summary-card supervisor-summary-pending">
+      <div class="supervisor-summary-card supervisor-summary-neutral">
         <span class="supervisor-summary-value">${formatearDiferencia(totalSalidas)}</span>
         <span class="supervisor-summary-label">Salida total</span>
       </div>
@@ -874,7 +935,6 @@ export function renderSupervisorCambios(listaCambios, reporte) {
   if (sinCambios.length) {
     const itemsSinCambios = sinCambios.map((item) => ({
       ...item,
-      icono: ICONOS.cambioNeutral,
       tipo: "sin_cambio",
     }));
 
@@ -883,6 +943,7 @@ export function renderSupervisorCambios(listaCambios, reporte) {
         "SIN CAMBIOS",
         "supervisor-change-group-title-neutral",
         itemsSinCambios,
+        { plegable: true, abierto: sinCambiosAbierto },
       ),
     );
   }

@@ -4,10 +4,32 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 
 ## Donde quedamos (2026-12-30)
 
+- **v0.12.0 publicada en `main` (beerlin.online) el 2026-12-30.** Sin SQL. Junta encargados con pestañas, la vista de PC
+  (encargados y conteo) y la pasada de diseño de abajo.
+- **Pasada de diseño con `impeccable`, cinco cambios:**
+  1. La categoria muestra "3 de 8" y dice "Completa" solo con todo cargado (antes "Revisada" con solo abrirla).
+     "El resto está en 0" completa lo vacio y pregunta en el momento por lo que antes tenia stock.
+  2. "¿Hay en stock?" dice "Sin contar" para lo que nunca se conto.
+  3. Amarillo solo para avisos; lo cargado y las salidas de stock ya no parecen alarma.
+  4. En el celu, al contar, empleado y sector quedan en una linea. "Llegó mercadería" queda dentro de `Cambiar`.
+  5. Encargados en el celu: campos sin cortar, `Actualizar` y `Enviar stock` solo en Resumen.
+  Tests: 134 unitarios + 55 smoke OK. Probada en el Moto G9 por adb con datos simulados: conteo y encargados. De ahi
+  salio que el buscador de encargados suba al escribir (el teclado tapaba todos los resultados).
+  De paso, dos fallas viejas de tiempos: salir enseguida de una cantidad volvia a meter el foco (y ocultaba Guardar), y
+  una pregunta abierta justo al cerrarse otra quedaba sin responder.
+- **Al retomar:** etapa 3 (panel de encargados). Antes, avisarles a los chicos de "El resto está en 0" y de que
+  "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
+  La etapa 3 entra como una pestaña mas.
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
-- **Proximo paso:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.11.0; 2) recien ahi marcar
-  vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Despues, etapa 3 (panel de encargados).
+- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.12.0 (sirve desde v0.11.0); 2) recien ahi marcar
+  vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Despues, etapa 3 (panel de encargados),
+  que ahora tambien muestra los ingresos (`ingresos_stock`: que llego, cuando y quien lo cargo).
+- **Camara:** se guardo de nuevo el 2026-12-30 a las 00:42 y quedo con 46 productos con stock (verificado en solo
+  lectura). Falta confirmar con quien conto que este completa.
+- Avisarles a los chicos: cuando llega un pedido se usa "Llegó mercadería", no un conteo.
+- Decisiones 2026-12-30: "Llegó mercadería" lo usa cualquier empleado, solo con internet, y no cuenta como "contado";
+  la app abre siempre la copia completa y cambia de version entera cuando nadie esta contando.
 - **v0.8.0 publicada en `main` (beerlin.online) el 2026-12-29 (etapa 1):** contar siempre desde 0, avisos
   para no olvidarse de guardar, "Corregir" y "¿Hay en stock?" sin cantidades. Ver CHANGELOG. Sin SQL nuevo.
   Tests: 122 unitarios + 39 smoke OK. Probada en el Moto G9 por adb con datos simulados.

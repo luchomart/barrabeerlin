@@ -2,6 +2,35 @@
 
 Historial de cambios de Stock Barra.
 
+## v0.12.0 - 2026-12-30
+
+Sin SQL nuevo.
+
+### Added
+- Encargados: buscador de productos (sin importar mayusculas ni acentos).
+- Conteo: "El resto está en 0" completa lo vacio de una categoria. Si algo de eso antes tenia stock, pregunta.
+
+### Changed
+- Encargados tiene pestañas (Resumen, Productos, Reglas de conteo, Equipo y categorías) en lugar del boton
+  "Administrar". En PC usa el ancho de la pantalla, con el menu a la izquierda; en el celu van arriba.
+- Conteo en PC: mas ancho, productos en 2 columnas y pie en una sola fila.
+- "Sin cambios" de Cambios de stock viene plegado.
+- Conteo: cada categoria muestra cuanto falta ("3 de 8") y dice "Completa" solo con todo cargado. Antes decia
+  "Revisada" con solo abrirla.
+- Colores: el amarillo queda solo para avisos (sin guardar, sin enviar). Lo cargado va en blanco con borde verde, las
+  salidas de stock sin rojo y los botones "Agregar" en verde.
+- Conteo en el celu: con empleado y sector elegidos, quedan en una linea ("Karen · Camara", `Cambiar`) y entra mas
+  lista. "Llegó mercadería" queda dentro de `Cambiar`; `Copiar` y `WhatsApp` vuelven al guardar.
+- Encargados en el celu: los campos ya no se cortan y `Actualizar` y `Enviar stock` estan solo en Resumen. Las ✕ de
+  borrar van en gris.
+- "¿Hay en stock?" dice "Sin contar" para lo que nunca se conto, en lugar de "No hay".
+- Encargados se actualiza sin tapar con "Cargando…" lo que ya se ve, y volver a la ventana no cierra lo abierto.
+- Encargados en el celu: al buscar un producto, el buscador sube para que el teclado no tape los resultados.
+
+### Fixed
+- Salir enseguida de una cantidad ya no vuelve a meter el foco en el campo (dejaba el boton Guardar oculto).
+- Una pregunta abierta justo al cerrarse otra ya no queda sin responder.
+
 ## v0.11.0 - 2026-12-30
 
 Requiere `docs/sql/contar-siempre-v0.10.0.sql` para marcar productos (sin el SQL, todo se cuenta siempre) y

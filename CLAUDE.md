@@ -46,6 +46,9 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 - Recorrido visual sin Supabase real: script en el scratchpad que importa `chromium` de
   `node_modules/@playwright/test/index.mjs` y `mockAppServices` de `tests/e2e/support/mockApp.js` (headless: false).
 - Smoke: en un `input type=search` con texto, el primer Escape lo borra y recién el segundo cierra un `<dialog>`.
+- Publicar (solo si lo pide): `APP_VERSION`, CHANGELOG y ROADMAP, `npm run sw`, commit "Release vX" en `dev`, y en `main`
+  `git merge --no-ff dev -m "Merge dev vX into main"`. Mejor a la tarde: cuentan entre las 23:59 y las 2.
+- Probar una RPC en produccion sin riesgo de escribir: por GET (`/rest/v1/rpc/<nombre>?param=...`), corre en solo lectura.
 - Verificar un deploy: `gh run list --branch main --limit 1` y `curl -s https://beerlin.online/js/config.js | head -1` (muestra `APP_VERSION`).
 - Probar en el celu sin Luciano (Moto G9 por USB): `adb reverse tcp:8091 tcp:8091` + server en
   `127.0.0.1:8091` (el 8080 suele estar ocupado), abrir con `adb shell am start -a android.intent.action.VIEW -d URL com.android.chrome`.
@@ -55,3 +58,9 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 - Cantidades: nunca `type="number"` (Chrome de Android ignora `enterkeyhint` y pone "Siguiente").
 - Probar guardados en el celu sin tocar Supabase real: server local en `127.0.0.1:8091` que devuelva los mocks de
   `mockAppServices` (pasarle un `page` falso con `route` que junte los `body`) en lugar de `js/services/*.js`.
+  Con la copia local activa, armar `sw.js` con `generarSw(raiz, leer)` como en `tests/e2e/sin-internet.spec.js`; si no, la
+  huella no coincide. Al terminar, desregistrar el service worker y borrar los datos de `127.0.0.1:8091` en el celu.
+- Pantallas con buscador: mirarlas en el celu con el teclado abierto y varios productos cargados (tapa media pantalla).
+- Mostrarle la app a Luciano en la PC: Claude si puede servir en `127.0.0.1` (lo bloqueado es `0.0.0.0`). Usa datos reales.
+- Pestaña nueva en encargados: boton `data-pestana` en `supervisor.html`, titulo en `TITULOS_ADMIN` y `.admin-vista` en
+  `adminRenderer.js`. Si la vista lleva `display` propio, sumarla a la regla `[hidden]` de `style.css`.

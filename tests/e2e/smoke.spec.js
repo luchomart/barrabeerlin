@@ -221,13 +221,13 @@ test("stock smoke: progreso por categoria y aviso de lo que queda en 0 y antes h
   const progreso = page.locator("#progreso-conteo");
   const total = await page.locator(".categoria-bloque").count();
 
-  await expect(progreso).toHaveText(`0 de ${total} categorías revisadas`);
+  await expect(progreso).toHaveText(`0 de ${total} categorías completas`);
 
-  // Abrir una categoria la marca como revisada.
+  // Abrir una categoria no la completa: hace falta cargar todo o decir que el resto esta en 0.
   const primera = page.locator(".categoria-bloque").first();
   await primera.locator(".categoria-titulo").click();
-  await expect(primera.locator(".categoria-estado")).toBeVisible();
-  await expect(progreso).toHaveText(`1 de ${total} categorías revisadas`);
+  await expect(primera.locator(".categoria-estado")).toBeHidden();
+  await expect(progreso).toHaveText(`0 de ${total} categorías completas`);
 
   // Se carga solo Gin: el resto de lo que habia queda en 0 y se avisa antes de guardar.
   await page.fill("#buscar-producto", "gin");
@@ -839,9 +839,11 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   const mensaje = page.locator("#admin-mensaje");
 
   await expect(admin).toBeHidden();
-  await page.click("#btn-admin");
+  const irA = (pestana) => page.click(`[data-pestana="${pestana}"]`);
+  await irA("equipo");
   await expect(admin).toBeVisible();
-  await expect(page.locator("#btn-admin")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#vista-resumen")).toBeHidden();
+  await expect(page.locator('[data-pestana="equipo"]')).toHaveAttribute("aria-current", "page");
 
   // Empleados
   const bloqueEmpleados = admin.locator('[data-bloque="empleados"]');
@@ -870,6 +872,7 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   await expect(mensaje).toHaveText('Categoría "Sidras" agregada.');
 
   // Productos
+  await irA("productos");
   const bloqueProductos = admin.locator('[data-bloque="productos"]');
   await bloqueProductos.locator('input[name="nombre"]').fill("Sidra Pera");
   await bloqueProductos.locator('select[name="categoria_id"]').selectOption({ label: "Sidras" });
@@ -920,6 +923,7 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   ).toBeVisible();
 
   // No avisar si esta en 0
+  await irA("reglas");
   const bloqueSinAviso = admin.locator('[data-bloque="sin-aviso"]');
   await expect(bloqueSinAviso).toContainText("Todos los productos avisan.");
   await bloqueSinAviso.locator("select").selectOption({ label: "Gin" });
@@ -979,20 +983,46 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   ]);
 });
 
-test("supervisor smoke: sin sesion no se ve el boton de admin y al cerrar sesion se oculta el panel", async ({ page }) => {
+test("supervisor smoke: buscar productos en encargados y conservar lo buscado al cambiar de pestaña", async ({ page }) => {
+  await mockAppServices(page, { authenticatedSupervisor: true });
+  await page.goto("/supervisor.html");
+  await page.click('[data-pestana="productos"]');
+
+  const productos = page.locator('[data-bloque="productos"]');
+  const visibles = productos.locator(".admin-item:visible");
+  await expect(visibles).toHaveCount(0);
+
+  await page.fill("#buscar-admin", "CHÍVAS");
+  await expect(visibles).toHaveCount(2);
+
+  await page.click('[data-pestana="equipo"]');
+  await expect(productos).toBeHidden();
+  await page.click('[data-pestana="productos"]');
+  await expect(visibles).toHaveCount(2);
+
+  await page.fill("#buscar-admin", "no existe");
+  await expect(page.locator("#admin-sin-resultados")).toBeVisible();
+
+  // Al borrar lo buscado, las categorias vuelven a quedar cerradas.
+  await page.fill("#buscar-admin", "");
+  await expect(visibles).toHaveCount(0);
+  await expect(productos.locator("details:visible")).toHaveCount(4);
+});
+
+test("supervisor smoke: sin sesion no se ven las pestañas y al cerrar sesion se oculta el panel", async ({ page }) => {
   await mockAppServices(page);
   await page.goto("/supervisor.html");
 
-  await expect(page.locator("#btn-admin")).toBeHidden();
+  await expect(page.locator("#pestanas-encargados")).toBeHidden();
   await expect(page.locator("#seccion-admin")).toBeHidden();
 
   await mockAppServices(page, { authenticatedSupervisor: true });
   await page.goto("/supervisor.html");
-  await page.click("#btn-admin");
+  await page.click('[data-pestana="productos"]');
   await expect(page.locator("#seccion-admin")).toBeVisible();
 
   await page.click("#btn-cerrar-sesion-supervisor");
-  await expect(page.locator("#btn-admin")).toBeHidden();
+  await expect(page.locator("#pestanas-encargados")).toBeHidden();
   await expect(page.locator("#seccion-admin")).toBeHidden();
 });
 
@@ -1013,7 +1043,7 @@ test("stock smoke: ¿Hay en stock? busca en todos los sectores", async ({ page }
   await expect(coca.locator("li")).toHaveText([/^Estantes Barra · hoy/, /^Camara · hoy/]);
 
   await page.fill("#buscar-consulta", "stout");
-  await expect(dialogo.locator(".consulta-item .consulta-estado")).toHaveText("No hay");
+  await expect(dialogo.locator(".consulta-item .consulta-estado")).toHaveText("Sin contar");
 
   await page.fill("#buscar-consulta", "fernet");
   await expect(dialogo).toContainText('No hay ningún producto con "fernet"');
@@ -1051,6 +1081,42 @@ test("stock smoke: ¿Hay en stock? arranca con lo buscado y avisa sin internet",
   await expect(page.locator("#dialogo-consulta .consulta-estado")).toHaveText("Hay");
 });
 
+test("stock smoke: el resto en 0 completa la categoria y avisa si antes habia", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+
+  // Barriles: antes habia IPA (4) y Red Ipa (2). Se carga solo IPA.
+  const barriles = page.locator(".categoria-bloque", { hasText: "Barriles (sin pinchar)" });
+  const contador = barriles.locator(".categoria-count");
+  await barriles.locator(".categoria-titulo").click();
+  const total = await barriles.locator("input[data-id]").count();
+  await page.locator('input[data-id="101"]').fill("3");
+  await expect(contador).toHaveText(`1 de ${total}`);
+
+  // Buscando no se ofrece: habria productos ocultos.
+  await page.fill("#buscar-producto", "ipa");
+  await expect(barriles.locator(".btn-resto")).toBeHidden();
+  await page.fill("#buscar-producto", "");
+  await barriles.locator(".categoria-titulo").click();
+
+  await barriles.locator(".btn-resto").click();
+  await expect(page.locator("#dialogo-pregunta li")).toHaveText(["Red Ipa (2)"]);
+  await responder(page, "revisar");
+  await expect(page.locator('input[data-id="108"]')).toBeFocused();
+  await expect(page.locator('input[data-id="108"]')).toHaveValue("");
+
+  await barriles.locator(".btn-resto").click();
+  await responder(page, "guardar-igual");
+  await expect(page.locator('input[data-id="108"]')).toHaveValue("0");
+  await expect(page.locator('input[data-id="101"]')).toHaveValue("3");
+  await expect(barriles.locator(".categoria-estado")).toBeVisible();
+  await expect(barriles.locator(".btn-resto")).toBeHidden();
+  await expect(page.locator("#progreso-conteo")).toContainText("1 de");
+  await expect(page.locator("#sin-guardar")).toContainText(`${total} productos`);
+});
+
 test("stock smoke: lo que no se cuenta siempre conserva su stock si queda vacio", async ({ page }) => {
   await mockAppServices(page);
   await page.addInitScript(() => {
@@ -1073,7 +1139,7 @@ test("stock smoke: lo que no se cuenta siempre conserva su stock si queda vacio"
   await expect(page.locator(".categoria-bloque")).toHaveCount(3);
   await expect(page.locator(".categoria-bloque").last()).toHaveClass(/categoria-opcional/);
   await expect(page.locator(".nota-opcionales")).toContainText("siguen como estaban");
-  await expect(page.locator("#progreso-conteo")).toHaveText("0 de 2 categorías revisadas");
+  await expect(page.locator("#progreso-conteo")).toHaveText("0 de 2 categorías completas");
 
   await page.locator(".categoria-titulo").first().click();
   await page.locator('input[data-id="201"]').fill("5");
@@ -1381,4 +1447,113 @@ test("stock smoke: cerrar la pestaña con algo sin guardar dispara el aviso del 
   await expect(page.locator("#comprobante-conteo")).toBeVisible();
   await page.reload();
   expect(tipos).toHaveLength(1);
+});
+
+test("stock smoke: en el celu, al contar, empleado y sector quedan en una linea", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 780 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await mockAppServices(page);
+  await page.goto("/");
+
+  const cambiar = page.locator("#btn-cambiar-seleccion");
+  const compartir = page.locator("#btn-wpp-stock");
+  await expect(cambiar).toBeHidden();
+  await expect(compartir).toBeVisible();
+
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await expect(page.locator("#seleccion-texto")).toHaveText("Karen · Camara");
+  await expect(page.locator("#select-sector")).toBeHidden();
+  await expect(compartir).toBeHidden();
+
+  // La lista arranca en el primer tercio de la pantalla.
+  const lista = await page.locator("#lista-productos").boundingBox();
+  expect(lista.y).toBeLessThan(260);
+
+  await cambiar.click();
+  await expect(cambiar).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#btn-mercaderia")).toBeVisible();
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+  await expect(page.locator("#seleccion-texto")).toHaveText("Karen · Estantes Barra");
+  await expect(page.locator("#select-sector")).toBeHidden();
+
+  // Al guardar vuelve todo a la vista para elegir otro sector.
+  await page.locator(".categoria-titulo").first().click();
+  await page.locator("#lista-productos input:visible").first().fill("2");
+  await page.locator("#lista-productos input:visible").first().blur();
+  await guardarConteo(page);
+  await expect(page.locator("#comprobante-conteo")).toBeVisible();
+  await expect(page.locator("#select-sector")).toBeVisible();
+  await expect(compartir).toBeVisible();
+  await context.close();
+});
+
+test("stock smoke: salir enseguida de una cantidad no vuelve a meter el foco", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+  await page.locator(".categoria-titulo").first().click();
+
+  const tieneFoco = await page.evaluate(async () => {
+    const input = document.querySelector("#lista-productos input");
+    input.focus();
+    input.blur();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    return document.activeElement === input;
+  });
+
+  expect(tieneFoco).toBe(false);
+});
+
+test("stock smoke: una pregunta que se abre al cerrarse otra tambien se puede contestar", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await page.locator(".categoria-titulo").first().click();
+  await page.locator('input[data-id="101"]').fill("7");
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+  await expect(page.locator("#dialogo-pregunta")).toContainText("sin guardar");
+
+  // En el mismo instante: contesta la primera y vuelve a cambiar de sector.
+  await page.evaluate(() => {
+    document.querySelector('#dialogo-pregunta [data-accion="seguir"]').click();
+    const sector = document.getElementById("select-sector");
+    sector.value = "2";
+    sector.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  await responder(page, "sin-guardar");
+  await expect(page.locator("#select-sector")).toHaveValue("2");
+});
+
+test("supervisor smoke: en el celu, Actualizar y Enviar stock estan solo en Resumen", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 780 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await mockAppServices(page, { authenticatedSupervisor: true });
+  await page.goto("/supervisor.html");
+
+  await expect(page.locator("#btn-recargar")).toBeVisible();
+  await page.click('[data-pestana="productos"]');
+  await expect(page.locator("#buscar-admin")).toBeVisible();
+  await expect(page.locator("#btn-recargar")).toBeHidden();
+  await expect(page.locator("#btn-whatsapp")).toBeHidden();
+
+  // Al buscar, el buscador sube hasta las pestañas: el teclado tapa media pantalla.
+  await page.fill("#buscar-admin", "chivas");
+  await expect
+    .poll(async () => (await page.locator("#buscar-admin").boundingBox()).y)
+    .toBeLessThan(80);
+  await page.click('[data-pestana="resumen"]');
+  await expect(page.locator("#btn-whatsapp")).toBeVisible();
+  await context.close();
 });

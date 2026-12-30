@@ -25,6 +25,8 @@ import {
 } from "../../services/adminService.js";
 
 import {
+  filtrarProductosAdmin,
+  mostrarVistaAdmin,
   renderAdminMensaje,
   renderAdminPanel,
   renderFormMover,
@@ -85,9 +87,9 @@ export function textoConfirmacionProducto(nombre, stock) {
   return lineas.join("\n");
 }
 
-export function initAdminPanel({ section, contenido, button } = {}) {
-  if (!section || !contenido || !button) {
-    return { ocultar() {} };
+export function initAdminPanel({ section, contenido } = {}) {
+  if (!section || !contenido) {
+    return { mostrar() {}, ocultar() {}, async recargar() {} };
   }
 
   let datos = null;
@@ -197,22 +199,37 @@ export function initAdminPanel({ section, contenido, button } = {}) {
 
   function ocultar() {
     section.hidden = true;
-    button.setAttribute("aria-expanded", "false");
   }
 
-  button.setAttribute("aria-controls", section.id);
-  button.setAttribute("aria-expanded", "false");
+  // Entre vistas del panel no se vuelve a cargar: no se pierde lo que se estaba escribiendo.
+  function mostrar(vista) {
+    if (contenido.dataset.vista !== vista) renderAdminMensaje(contenido);
 
-  button.addEventListener("click", async () => {
-    if (!section.hidden) {
-      ocultar();
-      return;
-    }
+    mostrarVistaAdmin(contenido, vista);
+
+    if (!section.hidden) return;
 
     section.hidden = false;
-    button.setAttribute("aria-expanded", "true");
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+    datos = null;
+    cargar();
+  }
+
+  async function recargar() {
+    if (section.hidden || ocupado) return;
+
     await cargar();
+  }
+
+  contenido.addEventListener("input", (event) => {
+    if (event.target.id !== "buscar-admin") return;
+
+    filtrarProductosAdmin(contenido, event.target.value);
+
+    // En el celu el teclado tapa media pantalla: sube el buscador para que se vean los resultados.
+    if (globalThis.matchMedia?.("(pointer: coarse)").matches) {
+      event.target.closest(".admin-bloque")?.classList.toggle("buscando", Boolean(event.target.value));
+      event.target.closest(".buscador-wrapper")?.scrollIntoView({ block: "start" });
+    }
   });
 
   contenido.addEventListener("submit", async (event) => {
@@ -393,5 +410,5 @@ export function initAdminPanel({ section, contenido, button } = {}) {
     }
   });
 
-  return { ocultar };
+  return { mostrar, ocultar, recargar };
 }

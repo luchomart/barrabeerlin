@@ -35,6 +35,12 @@ import {
 
 import { initAdminPanel } from "./adminController.js";
 
+const TITULOS_ADMIN = {
+  productos: "Productos",
+  reglas: "Reglas de conteo",
+  equipo: "Equipo y categorías",
+};
+
 const SUPERVISOR_EMAIL_STORAGE_KEY = "stock-barra:supervisor-email";
 
 function obtenerInicioDeHoy() {
@@ -108,15 +114,14 @@ export function initSupervisorApp() {
   const btnRecargar = document.getElementById("btn-recargar");
   const btnVolver = document.getElementById("btn-volver");
   const btnWhatsapp = document.getElementById("btn-whatsapp");
-  const btnAdmin = document.getElementById("btn-admin");
-  // La seccion de admin se abre aparte con su boton, no junto con el resto.
-  const seccionesSupervisor = Array.from(
-    document.querySelectorAll(".supervisor-section:not(.admin-section)"),
-  );
+  const contenedor = document.querySelector(".container-encargados");
+  const contenidoEncargados = document.querySelector(".encargados-contenido");
+  const pestanas = document.getElementById("pestanas-encargados");
+  const vistaResumen = document.getElementById("vista-resumen");
+  const adminTitulo = document.getElementById("admin-titulo");
   const adminPanel = initAdminPanel({
     section: document.getElementById("seccion-admin"),
     contenido: document.getElementById("admin-contenido"),
-    button: btnAdmin,
   });
 
   const authShell =
@@ -134,19 +139,48 @@ export function initSupervisorApp() {
   let authLoading = false;
   let supervisorHabilitado = false;
   let emailSupervisor = leerEmailSupervisorGuardado();
+  let pestanaActual = "resumen";
+  // Al refrescar no se tapa lo que ya se ve con "Cargando…".
+  let resumenCargado = false;
+  let cambiosCargados = false;
+
+  function mostrarPestana(pestana) {
+    pestanaActual = pestana;
+    contenedor.dataset.vista = pestana;
+
+    pestanas.querySelectorAll("[data-pestana]").forEach((boton) => {
+      if (boton.dataset.pestana === pestana) {
+        boton.setAttribute("aria-current", "page");
+      } else {
+        boton.removeAttribute("aria-current");
+      }
+    });
+
+    vistaResumen.hidden = pestana !== "resumen";
+
+    if (pestana === "resumen") {
+      adminPanel.ocultar();
+      return;
+    }
+
+    adminTitulo.textContent = TITULOS_ADMIN[pestana];
+    adminPanel.mostrar(pestana);
+  }
 
   function actualizarVisibilidadSupervisor(visible) {
     supervisorHabilitado = visible;
 
-    seccionesSupervisor.forEach((section) => {
-      section.hidden = !visible;
-    });
+    contenedor.classList.toggle("con-sesion", visible);
+    pestanas.hidden = !visible;
 
-    if (!visible) {
+    if (visible) {
+      mostrarPestana(pestanaActual);
+    } else {
+      vistaResumen.hidden = true;
       adminPanel.ocultar();
     }
 
-    [btnRecargar, btnWhatsapp, btnAdmin].forEach((button) => {
+    [btnRecargar, btnWhatsapp].forEach((button) => {
       if (!button) return;
 
       button.hidden = !visible;
@@ -189,15 +223,17 @@ export function initSupervisorApp() {
   function iniciarAutoRefresh() {
     detenerAutoRefresh();
     autoRefreshId = window.setInterval(() => {
-      if (!supervisorHabilitado) return;
+      if (!supervisorHabilitado || pestanaActual !== "resumen") return;
 
       actualizarSupervisor();
     }, 30000);
   }
 
   async function cargarResumen() {
-    renderSupervisorLoader(listaConteos, "Cargando últimos conteos…");
-    renderSupervisorLoader(estadoSectores, "Cargando estado de sectores…");
+    if (!resumenCargado) {
+      renderSupervisorLoader(listaConteos, "Cargando últimos conteos…");
+      renderSupervisorLoader(estadoSectores, "Cargando estado de sectores…");
+    }
 
     try {
       const [conteos, sectores] = await Promise.all([
@@ -214,6 +250,7 @@ export function initSupervisorApp() {
         Array.isArray(sectores) ? sectores : [],
         obtenerSectoresContados(Array.isArray(conteos) ? conteos : []),
       );
+      resumenCargado = true;
     } catch (error) {
       console.error(error);
       renderSupervisorError(listaConteos, "Error cargando conteos");
@@ -222,7 +259,9 @@ export function initSupervisorApp() {
   }
 
   async function cargarCambiosStock() {
-    renderSupervisorLoader(listaCambiosStock, "Calculando cambios de stock…");
+    if (!cambiosCargados) {
+      renderSupervisorLoader(listaCambiosStock, "Calculando cambios de stock…");
+    }
 
     try {
       const [diferencias, productos] = await Promise.all([
@@ -233,6 +272,7 @@ export function initSupervisorApp() {
       const cambios = buildStockChangesReport(diferencias, productos);
 
       renderSupervisorCambios(listaCambiosStock, cambios);
+      cambiosCargados = true;
     } catch (error) {
       console.error(error);
       renderSupervisorError(listaCambiosStock, "Error cargando cambios");
@@ -312,9 +352,20 @@ export function initSupervisorApp() {
     }
   }
 
+  function salirDelPanel() {
+    pestanaActual = "resumen";
+    resumenCargado = false;
+    cambiosCargados = false;
+    actualizarVisibilidadSupervisor(false);
+  }
+
   async function resolverAccesoSupervisor({ mostrarLoader = true } = {}) {
     detenerAutoRefresh();
-    actualizarVisibilidadSupervisor(false);
+
+    // Con el panel abierto (ej. al volver a la ventana) se verifica sin taparlo.
+    if (mostrarLoader || !supervisorHabilitado) {
+      actualizarVisibilidadSupervisor(false);
+    }
 
     if (mostrarLoader) {
       renderSupervisorAuthPanel(authShell, {
@@ -329,6 +380,7 @@ export function initSupervisorApp() {
       authLoading = false;
 
       if (!user) {
+        salirDelPanel();
         renderAuthLogin();
         return;
       }
@@ -347,6 +399,7 @@ export function initSupervisorApp() {
     } catch (error) {
       console.error(error);
       authLoading = false;
+      actualizarVisibilidadSupervisor(false);
       renderAuthError("No se pudo verificar la sesión del supervisor.");
     }
   }
@@ -403,6 +456,7 @@ export function initSupervisorApp() {
     try {
       await signOutSupervisor();
       authLoading = false;
+      salirDelPanel();
       renderAuthLogin();
     } catch (error) {
       console.error(error);
@@ -415,8 +469,31 @@ export function initSupervisorApp() {
     window.location.href = "index.html";
   });
 
-  btnRecargar.addEventListener("click", () => {
-    actualizarSupervisor();
+  pestanas.addEventListener("click", (event) => {
+    const pestana = event.target.closest("[data-pestana]")?.dataset.pestana;
+
+    if (!pestana || pestana === pestanaActual) return;
+
+    mostrarPestana(pestana);
+
+    // Si estaba scrolleado, la seccion nueva arranca desde arriba.
+    if (contenidoEncargados.getBoundingClientRect().top < 0) {
+      contenidoEncargados.scrollIntoView({ block: "start" });
+    }
+
+    if (pestana === "resumen") actualizarSupervisor();
+  });
+
+  btnRecargar.addEventListener("click", async () => {
+    btnRecargar.disabled = true;
+    btnRecargar.textContent = "Actualizando…";
+
+    try {
+      await Promise.all([actualizarSupervisor(), adminPanel.recargar()]);
+    } finally {
+      btnRecargar.disabled = !supervisorHabilitado;
+      btnRecargar.textContent = "Actualizar";
+    }
   });
   btnWhatsapp.addEventListener("click", enviarStockWhatsapp);
 
