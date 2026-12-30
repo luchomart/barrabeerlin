@@ -2,6 +2,22 @@
 
 Historial de cambios de Stock Barra.
 
+## Sin publicar
+
+Sin SQL nuevo.
+
+### Added
+- Encargados: pestaña "Stock" con el total de cada producto y cuanto hay en cada sector, con buscador y filtro por sector.
+- Encargados, Resumen: "Mercadería que llegó" muestra los ingresos de los ultimos 7 dias.
+
+### Changed
+- Encargados, Resumen: "Últimos conteos" se junto con "Estado de sectores". Cada sector dice quien lo conto por ultima
+  vez, que dia y a que hora, aunque no haya sido hoy.
+- "Contado / Pendiente" va por jornada de 8 a 8 (antes cortaba a medianoche). Hasta las 20 se ve la de anoche.
+
+### Fixed
+- "Contado / Pendiente" comparaba el sector como texto contra numero: con los datos reales quedaba siempre en Pendiente.
+
 ## v0.12.0 - 2026-12-30
 
 Sin SQL nuevo.

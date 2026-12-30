@@ -329,6 +329,21 @@ export async function sumarStock({ id, sector_id: sectorId, empleado, productos 
   return data;
 }
 
+// Mercaderia que llego desde esa fecha, una fila por producto. Solo la puede leer el supervisor.
+export async function getIngresosDesde(fechaIso) {
+  const { data, error } = await conLimite(
+    db
+      .from("ingresos_stock")
+      .select("ingreso_id, producto_id, sector_id, cantidad, empleado, fecha")
+      .gte("fecha", fechaIso)
+      .order("fecha", { ascending: false }),
+  );
+
+  if (error) throw error;
+
+  return data;
+}
+
 export async function getInventarioTotal() {
   const { data, error } = await conLimite(
     db.from("inventario").select("producto_id, cantidad"),

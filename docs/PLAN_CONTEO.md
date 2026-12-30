@@ -22,6 +22,7 @@ Aprobado el 2026-12-29. El estado de cada etapa está en `ROADMAP.md`.
 - Archivos: `sw.js` y `manifest.webmanifest` (nuevos), `supabaseClient.js`, `catalogoService.js`, `inventarioService.js`, `stockBorrador.js`, `stockController.js`, los dos HTML y tests.
 
 ## Etapa 3: panel de encargados
+- Hecha en `dev`, sin publicar: ver `CHANGELOG.md`.
 - **Acá sí se ve todo:** si hay o no, cuánto hay en total y cuánto en cada sector, con buscador. Es lo del último conteo: las ventas no descuentan solas.
 - Cada sector muestra quién lo cargó por última vez, qué día y a qué hora, aunque no haya sido hoy.
 - «Contado / Pendiente» va por jornada de 8 a 8. Hoy corta a medianoche, justo cuando están contando.

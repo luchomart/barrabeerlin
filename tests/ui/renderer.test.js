@@ -16,9 +16,10 @@ import {
   renderSupervisorAuthPanel,
   renderProductos,
   renderSupervisorCambios,
-  renderSupervisorConteos,
   renderSupervisorError,
   renderSupervisorEstadoSectores,
+  renderSupervisorIngresos,
+  renderStockEncargados,
   renderSupervisorLoader,
   renderSectores,
   validarInputCantidad,
@@ -331,42 +332,36 @@ describe("renderer", () => {
     expect(container.innerHTML).not.toContain("<script>alert");
   });
 
-  it("renderiza conteos vacios y cards de conteos", () => {
-    const container = document.getElementById("lista-cambios-stock");
-
-    renderSupervisorConteos(container, []);
-    expect(container.textContent).toContain("Sin conteos hoy");
-
-    renderSupervisorConteos(container, [
-      {
-        empleado: "Karen",
-        ultima_actualizacion: "2026-04-16T19:30:00.000Z",
-        sectores: { nombre: "Camara" },
-      },
-    ]);
-
-    expect(container.textContent).toContain("Karen");
-    expect(container.textContent).toContain("Camara");
-  });
-
   it("escapa nombres de empleados, sectores, categorias y productos", () => {
     const ataque = '<img src=x onerror="window.__xss=1">';
     const container = document.getElementById("lista-cambios-stock");
     const lista = document.getElementById("lista-productos");
 
-    renderSupervisorConteos(container, [
-      {
-        empleado: ataque,
-        ultima_actualizacion: "2026-04-16T19:30:00.000Z",
-        sectores: { nombre: ataque },
-      },
+    const fecha = new Date();
+    const producto = {
+      nombre: ataque,
+      total: 1,
+      ultimoConteo: fecha,
+      sectores: [{ sector: ataque, cantidad: 1 }],
+    };
+
+    renderSupervisorIngresos(container, [
+      { sector: ataque, empleado: ataque, fecha, productos: [{ nombre: ataque, cantidad: 1 }] },
     ]);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("h3").textContent).toBe(ataque);
 
-    renderSupervisorEstadoSectores(container, [{ id: "1", nombre: ataque }], new Set());
+    renderSupervisorEstadoSectores(
+      container,
+      [{ id: 1, nombre: ataque, contado: true, empleado: ataque, fecha }],
+      fecha,
+    );
     expect(container.querySelector("img")).toBeNull();
-    expect(container.textContent).toContain(ataque);
+    expect(container.querySelector("strong").textContent).toBe(ataque);
+
+    renderStockEncargados(container, [{ id: "1", nombre: ataque, productos: [producto] }]);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".consulta-nombre").textContent).toBe(ataque);
 
     renderProductos(
       lista,
@@ -379,24 +374,26 @@ describe("renderer", () => {
     expect(lista.querySelector(".categoria-titulo").textContent).toContain(ataque);
   });
 
-  it("renderiza estado de sectores con contados y pendientes", () => {
+  it("renderiza estado de sectores con quien conto y cuando", () => {
     const container = document.getElementById("lista-cambios-stock");
+    const ahora = new Date(2026, 11, 30, 10, 0);
 
     renderSupervisorEstadoSectores(
       container,
       [
-        { id: "1", nombre: "Camara" },
-        { id: "2", nombre: "Estantes Barra" },
+        { nombre: "Camara", contado: true, empleado: "Karen", fecha: new Date(2026, 11, 30, 0, 42) },
+        { nombre: "Estante Cocina", contado: false, empleado: "", fecha: null },
       ],
-      new Set(["1"]),
+      new Date(2026, 11, 29, 8, 0),
+      ahora,
     );
 
-    expect(container.textContent).toContain("Contados");
-    expect(container.textContent).toContain("Pendientes");
-    expect(container.textContent).toContain("Camara");
-    expect(container.textContent).toContain("Estantes Barra");
-    expect(container.textContent).toContain("Contado");
-    expect(container.textContent).toContain("Pendiente");
+    const [contado, pendiente] = container.querySelectorAll(".supervisor-status-row");
+    expect(container.querySelector(".jornada-nota").textContent).toBe("Conteos desde ayer 08:00");
+    expect(contado.textContent).toContain("Karen · hoy 00:42");
+    expect(contado.querySelector(".supervisor-status-label").textContent).toBe("Contado");
+    expect(pendiente.textContent).toContain("Nunca se contó");
+    expect(pendiente.querySelector(".supervisor-status-label").textContent).toBe("Pendiente");
   });
 
   it("renderiza resumen y grupos de cambios del supervisor", () => {

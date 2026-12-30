@@ -61,7 +61,8 @@ Usar esta lista corta antes de publicar cambios a produccion.
 1. Abrir `supervisor.html`.
 2. Verificar que sin sesion activa aparezca el login y el panel quede bloqueado.
 3. Iniciar sesion con la cuenta de supervisor y confirmar que carguen:
-   estado de sectores, ultimos conteos y cambios de stock.
+   estado de sectores (quien conto y cuando), mercaderia que llego y cambios de stock.
+   En `Stock`, buscar un producto y comparar el total y los sectores con la pantalla de conteo.
 4. Probar `Actualizar`, `Enviar stock`, `Cerrar sesion` y `Volver`.
 5. Revisar estados vacios y de error sin layout roto.
 

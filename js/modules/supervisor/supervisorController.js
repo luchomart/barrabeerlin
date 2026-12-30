@@ -5,6 +5,8 @@ import {
 } from "../../services/catalogoService.js";
 
 import {
+  getIngresosDesde,
+  getInventarioDetalle,
   getSupervisorConteosDesde,
   getSupervisorDiferenciasStock,
   getSupervisorInventarioConSectores,
@@ -25,15 +27,23 @@ import {
 import { buildCatalogoStockTotal } from "../stock/stockCatalog.js";
 
 import {
+  cerrarTecladoConEnter,
+  renderStockEncargados,
   renderSupervisorAuthPanel,
   renderSupervisorCambios,
-  renderSupervisorConteos,
   renderSupervisorError,
   renderSupervisorEstadoSectores,
+  renderSupervisorIngresos,
   renderSupervisorLoader,
 } from "../../ui/renderer.js";
 
 import { initAdminPanel } from "./adminController.js";
+import {
+  buildEstadoSectores,
+  buildIngresos,
+  buildStockEncargados,
+  inicioJornada,
+} from "./supervisorStock.js";
 
 const TITULOS_ADMIN = {
   productos: "Productos",
@@ -43,27 +53,9 @@ const TITULOS_ADMIN = {
 
 const SUPERVISOR_EMAIL_STORAGE_KEY = "stock-barra:supervisor-email";
 
-function obtenerInicioDeHoy() {
-  const hoy = new Date();
-  hoy.setHours(0, 0, 0, 0);
-  return hoy.toISOString();
-}
-
-function obtenerUltimoConteoPorSector(conteos = []) {
-  const conteosPorSector = {};
-
-  conteos.forEach((conteo) => {
-    if (!conteosPorSector[conteo.sector_id]) {
-      conteosPorSector[conteo.sector_id] = conteo;
-    }
-  });
-
-  return Object.values(conteosPorSector);
-}
-
-function obtenerSectoresContados(conteos = []) {
-  return new Set(conteos.map((conteo) => conteo.sector_id));
-}
+// Alcanza para traer el ultimo conteo de cada sector, por viejo que sea.
+const DESDE_SIEMPRE = new Date(0).toISOString();
+const DIAS_INGRESOS = 7;
 
 function leerEmailSupervisorGuardado() {
   return localStorage.getItem(SUPERVISOR_EMAIL_STORAGE_KEY) || "";
@@ -108,7 +100,7 @@ function obtenerMensajeAuth(error) {
 export function initSupervisorApp() {
   const authShellExistente = document.getElementById("supervisor-auth-shell");
   const accionesSupervisor = document.querySelector(".acciones-supervisor");
-  const listaConteos = document.getElementById("lista-conteos");
+  const listaIngresos = document.getElementById("lista-ingresos");
   const estadoSectores = document.getElementById("estado-sectores");
   const listaCambiosStock = document.getElementById("lista-cambios-stock");
   const btnRecargar = document.getElementById("btn-recargar");
@@ -118,6 +110,10 @@ export function initSupervisorApp() {
   const contenidoEncargados = document.querySelector(".encargados-contenido");
   const pestanas = document.getElementById("pestanas-encargados");
   const vistaResumen = document.getElementById("vista-resumen");
+  const vistaStock = document.getElementById("vista-stock");
+  const listaStock = document.getElementById("lista-stock");
+  const buscarStock = document.getElementById("buscar-stock");
+  const filtroSector = document.getElementById("filtro-sector");
   const adminTitulo = document.getElementById("admin-titulo");
   const adminPanel = initAdminPanel({
     section: document.getElementById("seccion-admin"),
@@ -142,7 +138,10 @@ export function initSupervisorApp() {
   let pestanaActual = "resumen";
   // Al refrescar no se tapa lo que ya se ve con "Cargando…".
   let resumenCargado = false;
+  let ingresosCargados = false;
   let cambiosCargados = false;
+  let datosStock = null;
+  const categoriasAbiertas = new Set();
 
   function mostrarPestana(pestana) {
     pestanaActual = pestana;
@@ -157,8 +156,9 @@ export function initSupervisorApp() {
     });
 
     vistaResumen.hidden = pestana !== "resumen";
+    vistaStock.hidden = pestana !== "stock";
 
-    if (pestana === "resumen") {
+    if (!TITULOS_ADMIN[pestana]) {
       adminPanel.ocultar();
       return;
     }
@@ -177,6 +177,7 @@ export function initSupervisorApp() {
       mostrarPestana(pestanaActual);
     } else {
       vistaResumen.hidden = true;
+      vistaStock.hidden = true;
       adminPanel.ocultar();
     }
 
@@ -223,38 +224,100 @@ export function initSupervisorApp() {
   function iniciarAutoRefresh() {
     detenerAutoRefresh();
     autoRefreshId = window.setInterval(() => {
-      if (!supervisorHabilitado || pestanaActual !== "resumen") return;
+      if (!supervisorHabilitado) return;
 
       actualizarSupervisor();
     }, 30000);
   }
 
-  async function cargarResumen() {
+  async function cargarEstadoSectores() {
     if (!resumenCargado) {
-      renderSupervisorLoader(listaConteos, "Cargando últimos conteos…");
       renderSupervisorLoader(estadoSectores, "Cargando estado de sectores…");
     }
 
     try {
       const [conteos, sectores] = await Promise.all([
-        getSupervisorConteosDesde(obtenerInicioDeHoy()),
+        getSupervisorConteosDesde(DESDE_SIEMPRE),
         getSectores(),
       ]);
+      const desde = inicioJornada();
 
-      renderSupervisorConteos(
-        listaConteos,
-        obtenerUltimoConteoPorSector(Array.isArray(conteos) ? conteos : []),
-      );
       renderSupervisorEstadoSectores(
         estadoSectores,
-        Array.isArray(sectores) ? sectores : [],
-        obtenerSectoresContados(Array.isArray(conteos) ? conteos : []),
+        buildEstadoSectores({ sectores, conteos, desde }),
+        desde,
       );
       resumenCargado = true;
     } catch (error) {
       console.error(error);
-      renderSupervisorError(listaConteos, "Error cargando conteos");
       renderSupervisorError(estadoSectores, "Error cargando sectores");
+    }
+  }
+
+  async function cargarIngresos() {
+    if (!ingresosCargados) {
+      renderSupervisorLoader(listaIngresos, "Cargando mercadería…");
+    }
+
+    try {
+      const desde = new Date();
+      desde.setDate(desde.getDate() - DIAS_INGRESOS);
+
+      const [ingresos, productos, sectores] = await Promise.all([
+        getIngresosDesde(desde.toISOString()),
+        getProductos(),
+        getSectores(),
+      ]);
+
+      renderSupervisorIngresos(listaIngresos, buildIngresos({ ingresos, productos, sectores }));
+      ingresosCargados = true;
+    } catch (error) {
+      console.error(error);
+      renderSupervisorError(listaIngresos, "Error cargando mercadería");
+    }
+  }
+
+  function dibujarStock() {
+    if (!datosStock) return;
+
+    const texto = buscarStock.value.trim();
+    const sector = filtroSector.value;
+
+    renderStockEncargados(
+      listaStock,
+      buildStockEncargados(datosStock, { texto, sectorId: sector }),
+      { buscando: Boolean(texto), sector, abiertas: categoriasAbiertas },
+    );
+  }
+
+  async function cargarStock() {
+    if (!datosStock) {
+      renderSupervisorLoader(listaStock, "Cargando stock…");
+    }
+
+    try {
+      const [categorias, productos, sectores, inventario] = await Promise.all([
+        getCategorias(),
+        getProductos(),
+        getSectores(),
+        getInventarioDetalle(),
+      ]);
+
+      // La lista de sectores se arma una sola vez: si no, el refresco cerraria el desplegable.
+      if (filtroSector.options.length === 1) {
+        sectores.forEach(({ id, nombre }) => filtroSector.add(new Option(nombre, id)));
+      }
+
+      datosStock = { categorias, productos, sectores, inventario };
+      dibujarStock();
+    } catch (error) {
+      console.error(error);
+      datosStock = null;
+      renderSupervisorError(
+        listaStock,
+        "Error cargando stock",
+        "Revisá la conexión. Se vuelve a intentar solo en unos segundos.",
+      );
     }
   }
 
@@ -284,7 +347,12 @@ export function initSupervisorApp() {
       return;
     }
 
-    await Promise.all([cargarResumen(), cargarCambiosStock()]);
+    // Productos, Reglas y Equipo los carga adminPanel.
+    if (pestanaActual === "resumen") {
+      await Promise.all([cargarEstadoSectores(), cargarIngresos(), cargarCambiosStock()]);
+    } else if (pestanaActual === "stock") {
+      await cargarStock();
+    }
   }
 
   async function detectarErrores() {
@@ -355,7 +423,10 @@ export function initSupervisorApp() {
   function salirDelPanel() {
     pestanaActual = "resumen";
     resumenCargado = false;
+    ingresosCargados = false;
     cambiosCargados = false;
+    datosStock = null;
+    listaStock.innerHTML = "";
     actualizarVisibilidadSupervisor(false);
   }
 
@@ -481,7 +552,33 @@ export function initSupervisorApp() {
       contenidoEncargados.scrollIntoView({ block: "start" });
     }
 
-    if (pestana === "resumen") actualizarSupervisor();
+    actualizarSupervisor();
+  });
+
+  buscarStock.addEventListener("input", () => {
+    dibujarStock();
+
+    // En el celu el teclado tapa media pantalla: sube el buscador para que se vean los resultados.
+    if (globalThis.matchMedia?.("(pointer: coarse)").matches) {
+      buscarStock.closest(".admin-bloque").classList.toggle("buscando", Boolean(buscarStock.value));
+      buscarStock.closest(".buscador-wrapper").scrollIntoView({ block: "start" });
+    }
+  });
+  cerrarTecladoConEnter(buscarStock);
+  filtroSector.addEventListener("change", dibujarStock);
+
+  // Que categorias dejo abiertas. Buscando estan todas desplegadas: eso no cuenta.
+  // El click llega antes de que cambie `open`: queda abierta si todavia esta cerrada.
+  listaStock.addEventListener("click", (event) => {
+    const categoria = event.target.closest("summary")?.parentElement;
+
+    if (!categoria || buscarStock.value.trim()) return;
+
+    if (categoria.open) {
+      categoriasAbiertas.delete(categoria.dataset.categoria);
+    } else {
+      categoriasAbiertas.add(categoria.dataset.categoria);
+    }
   });
 
   btnRecargar.addEventListener("click", async () => {
