@@ -839,9 +839,11 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   const mensaje = page.locator("#admin-mensaje");
 
   await expect(admin).toBeHidden();
-  await page.click("#btn-admin");
+  const irA = (pestana) => page.click(`[data-pestana="${pestana}"]`);
+  await irA("equipo");
   await expect(admin).toBeVisible();
-  await expect(page.locator("#btn-admin")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#vista-resumen")).toBeHidden();
+  await expect(page.locator('[data-pestana="equipo"]')).toHaveAttribute("aria-current", "page");
 
   // Empleados
   const bloqueEmpleados = admin.locator('[data-bloque="empleados"]');
@@ -870,6 +872,7 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   await expect(mensaje).toHaveText('Categoría "Sidras" agregada.');
 
   // Productos
+  await irA("productos");
   const bloqueProductos = admin.locator('[data-bloque="productos"]');
   await bloqueProductos.locator('input[name="nombre"]').fill("Sidra Pera");
   await bloqueProductos.locator('select[name="categoria_id"]').selectOption({ label: "Sidras" });
@@ -920,6 +923,7 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   ).toBeVisible();
 
   // No avisar si esta en 0
+  await irA("reglas");
   const bloqueSinAviso = admin.locator('[data-bloque="sin-aviso"]');
   await expect(bloqueSinAviso).toContainText("Todos los productos avisan.");
   await bloqueSinAviso.locator("select").selectOption({ label: "Gin" });
@@ -979,20 +983,46 @@ test("supervisor smoke: admin agrega y elimina empleados, categorias y productos
   ]);
 });
 
-test("supervisor smoke: sin sesion no se ve el boton de admin y al cerrar sesion se oculta el panel", async ({ page }) => {
+test("supervisor smoke: buscar productos en encargados y conservar lo buscado al cambiar de pestaña", async ({ page }) => {
+  await mockAppServices(page, { authenticatedSupervisor: true });
+  await page.goto("/supervisor.html");
+  await page.click('[data-pestana="productos"]');
+
+  const productos = page.locator('[data-bloque="productos"]');
+  const visibles = productos.locator(".admin-item:visible");
+  await expect(visibles).toHaveCount(0);
+
+  await page.fill("#buscar-admin", "CHÍVAS");
+  await expect(visibles).toHaveCount(2);
+
+  await page.click('[data-pestana="equipo"]');
+  await expect(productos).toBeHidden();
+  await page.click('[data-pestana="productos"]');
+  await expect(visibles).toHaveCount(2);
+
+  await page.fill("#buscar-admin", "no existe");
+  await expect(page.locator("#admin-sin-resultados")).toBeVisible();
+
+  // Al borrar lo buscado, las categorias vuelven a quedar cerradas.
+  await page.fill("#buscar-admin", "");
+  await expect(visibles).toHaveCount(0);
+  await expect(productos.locator("details:visible")).toHaveCount(4);
+});
+
+test("supervisor smoke: sin sesion no se ven las pestañas y al cerrar sesion se oculta el panel", async ({ page }) => {
   await mockAppServices(page);
   await page.goto("/supervisor.html");
 
-  await expect(page.locator("#btn-admin")).toBeHidden();
+  await expect(page.locator("#pestanas-encargados")).toBeHidden();
   await expect(page.locator("#seccion-admin")).toBeHidden();
 
   await mockAppServices(page, { authenticatedSupervisor: true });
   await page.goto("/supervisor.html");
-  await page.click("#btn-admin");
+  await page.click('[data-pestana="productos"]');
   await expect(page.locator("#seccion-admin")).toBeVisible();
 
   await page.click("#btn-cerrar-sesion-supervisor");
-  await expect(page.locator("#btn-admin")).toBeHidden();
+  await expect(page.locator("#pestanas-encargados")).toBeHidden();
   await expect(page.locator("#seccion-admin")).toBeHidden();
 });
 

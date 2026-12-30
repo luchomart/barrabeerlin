@@ -4,6 +4,11 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 
 ## Donde quedamos (2026-12-30)
 
+- **En `dev`, sin publicar: encargados con pestañas y vista de PC.** Sin SQL. Pedido de Luciano: en la PC se veia
+  como en el celu y habia que scrollear mucho. Tests: 134 unitarios + 50 smoke OK. Falta: que lo mire Luciano y,
+  si le gusta, seguir con la pantalla de conteo en PC (mas ancha, productos en 2 columnas; el celu queda igual).
+  La etapa 3 entra como una pestaña mas.
+
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
 - **Proximo paso:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.11.0; 2) recien ahi marcar

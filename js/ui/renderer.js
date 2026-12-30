@@ -99,13 +99,15 @@ function crearFilaCambio(item) {
   return div;
 }
 
-function crearGrupoCambios(titulo, claseTitulo, items = []) {
-  const bloque = document.createElement("div");
+function crearGrupoCambios(titulo, claseTitulo, items = [], { plegable = false, abierto = false } = {}) {
+  const bloque = document.createElement(plegable ? "details" : "div");
   bloque.className = "supervisor-change-group";
 
-  const encabezado = document.createElement("div");
+  const encabezado = document.createElement(plegable ? "summary" : "div");
   encabezado.className = `supervisor-change-group-title ${claseTitulo}`;
-  encabezado.textContent = titulo;
+  encabezado.textContent = plegable ? `${titulo} (${items.length})` : titulo;
+
+  if (plegable) bloque.open = abierto;
 
   const lista = document.createElement("div");
   lista.className = "supervisor-change-group-list";
@@ -801,6 +803,9 @@ export function renderSupervisorEstadoSectores(
 }
 
 export function renderSupervisorCambios(listaCambios, reporte) {
+  // Se vuelve a dibujar solo cada 30 s: lo que estaba desplegado queda igual.
+  const sinCambiosAbierto = Boolean(listaCambios.querySelector("details")?.open);
+
   if (!reporte || typeof reporte !== "object") {
     listaCambios.innerHTML = `
       <div class="supervisor-empty">
@@ -883,6 +888,7 @@ export function renderSupervisorCambios(listaCambios, reporte) {
         "SIN CAMBIOS",
         "supervisor-change-group-title-neutral",
         itemsSinCambios,
+        { plegable: true, abierto: sinCambiosAbierto },
       ),
     );
   }

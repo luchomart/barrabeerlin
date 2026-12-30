@@ -14,7 +14,7 @@
   </head>
 
   <body>
-    <div class="container">
+    <div class="container container-encargados">
       <header>
         <div class="header-fila">
           <h1>Supervisor</h1>
@@ -27,48 +27,60 @@
         Sin internet: esta pantalla necesita conexión para ver y cambiar datos.
       </div>
 
-      <section id="supervisor-auth-shell" class="supervisor-auth-shell">
-        <div class="supervisor-loader">
-          <span class="supervisor-loader-spinner"></span>
-          <span>Verificando acceso de supervisor…</span>
+      <div class="encargados-lateral">
+        <nav id="pestanas-encargados" class="pestanas" aria-label="Secciones de encargados" hidden>
+          <button type="button" data-pestana="resumen" aria-current="page">Resumen</button>
+          <button type="button" data-pestana="productos">Productos</button>
+          <button type="button" data-pestana="reglas">Reglas<span class="solo-pc"> de conteo</span></button>
+          <button type="button" data-pestana="equipo">Equipo<span class="solo-pc"> y categorías</span></button>
+        </nav>
+
+        <section class="acciones-supervisor">
+          <button id="btn-recargar" type="button" hidden>Actualizar</button>
+          <button id="btn-whatsapp" type="button" hidden>Enviar stock</button>
+        </section>
+
+        <section id="supervisor-auth-shell" class="supervisor-auth-shell">
+          <div class="supervisor-loader">
+            <span class="supervisor-loader-spinner"></span>
+            <span>Verificando acceso de supervisor…</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="encargados-contenido">
+        <div id="vista-resumen" class="vista-resumen" hidden>
+          <section class="supervisor-section">
+            <h2>Estado de sectores</h2>
+
+            <div id="estado-sectores">
+              <div class="loader">Cargando estado…</div>
+            </div>
+          </section>
+
+          <section class="supervisor-section">
+            <h2>Últimos conteos</h2>
+
+            <main id="lista-conteos">
+              <div class="loader">Cargando conteos…</div>
+            </main>
+          </section>
+
+          <section class="supervisor-section">
+            <h2>Cambios de stock</h2>
+
+            <div id="lista-cambios-stock">
+              <div class="loader">Cargando cambios…</div>
+            </div>
+          </section>
         </div>
-      </section>
 
-      <section class="acciones-supervisor">
-        <button id="btn-recargar" type="button" hidden>Actualizar</button>
-        <button id="btn-whatsapp" type="button" hidden>Enviar stock</button>
-        <button id="btn-admin" type="button" hidden>Administrar</button>
-      </section>
+        <section id="seccion-admin" class="supervisor-section admin-section" hidden>
+          <h2 id="admin-titulo">Administración</h2>
 
-      <section id="seccion-admin" class="supervisor-section admin-section" hidden>
-        <h2>Administración</h2>
-
-        <div id="admin-contenido"></div>
-      </section>
-
-      <section class="supervisor-section" hidden>
-        <h2>Estado de sectores</h2>
-
-        <div id="estado-sectores">
-          <div class="loader">Cargando estado…</div>
-        </div>
-      </section>
-
-      <section class="supervisor-section" hidden>
-        <h2>Últimos conteos</h2>
-
-        <main id="lista-conteos">
-          <div class="loader">Cargando conteos…</div>
-        </main>
-      </section>
-
-      <section class="supervisor-section" hidden>
-        <h2>Cambios de stock</h2>
-
-        <div id="lista-cambios-stock">
-          <div class="loader">Cargando cambios…</div>
-        </div>
-      </section>
+          <div id="admin-contenido"></div>
+        </section>
+      </div>
     </div>
 
     <script type="module" src="js/supervisor.js"></script>

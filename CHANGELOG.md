@@ -2,6 +2,19 @@
 
 Historial de cambios de Stock Barra.
 
+## Sin publicar
+
+Sin SQL nuevo.
+
+### Added
+- Encargados: buscador de productos (sin importar mayusculas ni acentos).
+
+### Changed
+- Encargados tiene pestañas (Resumen, Productos, Reglas de conteo, Equipo y categorías) en lugar del boton
+  "Administrar". En PC usa el ancho de la pantalla, con el menu a la izquierda; en el celu van arriba.
+- "Sin cambios" de Cambios de stock viene plegado.
+- Encargados se actualiza sin tapar con "Cargando…" lo que ya se ve, y volver a la ventana no cierra lo abierto.
+
 ## v0.11.0 - 2026-12-30
 
 Requiere `docs/sql/contar-siempre-v0.10.0.sql` para marcar productos (sin el SQL, todo se cuenta siempre) y

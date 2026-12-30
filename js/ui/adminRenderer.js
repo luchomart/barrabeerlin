@@ -1,5 +1,5 @@
-import { formatearCantidad, formatearFechaConteo } from "../utils/format.js";
-import { escapeHtml } from "./renderer.js";
+import { formatearCantidad, formatearFechaConteo, normalizarTexto } from "../utils/format.js";
+import { cerrarTecladoConEnter, escapeHtml } from "./renderer.js";
 
 const SIN_CATEGORIA_ID = "sin-categoria";
 
@@ -184,7 +184,7 @@ function renderProductos(grupos = [], stockPorProducto = {}, abiertos = new Set(
 
   return `
     <div class="admin-bloque" data-bloque="productos">
-      <h3>Productos</h3>
+      <h3>Agregar producto</h3>
       <form class="admin-form admin-form-producto" data-form="producto" autocomplete="off">
         <input name="nombre" type="text" maxlength="80" placeholder="Nombre del producto" aria-label="Nombre del producto" required />
         <select name="categoria_id" aria-label="Categoría del producto" required>
@@ -193,7 +193,16 @@ function renderProductos(grupos = [], stockPorProducto = {}, abiertos = new Set(
         </select>
         <button type="submit">Agregar</button>
       </form>
-      ${bloques}
+      <input
+        id="buscar-admin"
+        type="search"
+        placeholder="Buscar producto…"
+        aria-label="Buscar producto"
+        autocomplete="off"
+        enterkeyhint="done"
+      />
+      <div class="admin-grupos">${bloques}</div>
+      <p id="admin-sin-resultados" class="admin-vacio" role="status" hidden>Ningún producto con ese nombre.</p>
     </div>
   `;
 }
@@ -374,6 +383,51 @@ function renderNoContar(grupos = [], ultimoConteo = {}, abiertos = new Set()) {
   `;
 }
 
+// Muestra solo los productos que coinciden, con su categoria desplegada. Al borrar lo
+// buscado, cada categoria vuelve a quedar abierta o cerrada como estaba.
+export function filtrarProductosAdmin(container, texto = "") {
+  const bloque = container?.querySelector('[data-bloque="productos"]');
+
+  if (!bloque) return;
+
+  const buscado = normalizarTexto(texto).trim();
+  let hayResultados = false;
+
+  bloque.querySelectorAll("details.admin-grupo").forEach((grupo) => {
+    let coincidencias = 0;
+
+    grupo.querySelectorAll(".admin-item").forEach((item) => {
+      const nombre = item.querySelector(".admin-item-nombre").textContent;
+      item.hidden = Boolean(buscado) && !normalizarTexto(nombre).includes(buscado);
+      if (!item.hidden) coincidencias += 1;
+    });
+
+    grupo.hidden = !coincidencias;
+    if (coincidencias) hayResultados = true;
+
+    if (buscado) {
+      grupo.dataset.antes ??= grupo.open ? "1" : "0";
+      grupo.open = true;
+    } else if (grupo.dataset.antes) {
+      grupo.open = grupo.dataset.antes === "1";
+      delete grupo.dataset.antes;
+    }
+  });
+
+  bloque.querySelector("#admin-sin-resultados").hidden = !buscado || hayResultados;
+}
+
+// Muestra una sola vista del panel. Sin vista elegida se ven todas.
+export function mostrarVistaAdmin(container, vista = container?.dataset.vista) {
+  if (!container) return;
+
+  if (vista) container.dataset.vista = vista;
+
+  container.querySelectorAll(".admin-vista").forEach((elemento) => {
+    elemento.hidden = Boolean(vista) && elemento.dataset.vista !== vista;
+  });
+}
+
 export function renderAdminPanel(container, datos = {}) {
   if (!container) return;
 
@@ -387,24 +441,38 @@ export function renderAdminPanel(container, datos = {}) {
 
   // Conserva que categorias de productos estaban abiertas entre recargas.
   const abiertos = new Set(
-    Array.from(container.querySelectorAll("details.admin-grupo[open]")).map(
-      (detalle) => detalle.dataset.categoria,
-    ),
+    Array.from(container.querySelectorAll("details.admin-grupo"))
+      .filter(({ open, dataset }) => (dataset.antes ? dataset.antes === "1" : open))
+      .map((detalle) => detalle.dataset.categoria),
   );
+  const buscado = container.querySelector("#buscar-admin")?.value || "";
   const mensajeAnterior = container.querySelector("#admin-mensaje");
   const grupos = agruparProductosPorCategoria(categorias, productos);
 
   container.innerHTML = `
     <div class="admin-panel">
       <p id="admin-mensaje" class="admin-mensaje" role="status" aria-live="polite" hidden></p>
-      ${renderEmpleados(Array.isArray(empleados) ? empleados : [])}
-      ${renderCategorias(grupos)}
-      ${renderProductos(grupos, stockPorProducto, abiertos)}
-      ${renderNoContar(grupos, ultimoConteo, abiertos)}
-      ${renderSinAviso(grupos)}
-      ${renderDecimales(grupos)}
+      <div class="admin-vista" data-vista="productos">
+        ${renderProductos(grupos, stockPorProducto, abiertos)}
+      </div>
+      <div class="admin-vista" data-vista="reglas">
+        ${renderNoContar(grupos, ultimoConteo, abiertos)}
+        ${renderSinAviso(grupos)}
+        ${renderDecimales(grupos)}
+      </div>
+      <div class="admin-vista" data-vista="equipo">
+        ${renderEmpleados(Array.isArray(empleados) ? empleados : [])}
+        ${renderCategorias(grupos)}
+      </div>
     </div>
   `;
+
+  mostrarVistaAdmin(container);
+
+  const buscador = container.querySelector("#buscar-admin");
+  cerrarTecladoConEnter(buscador);
+  buscador.value = buscado;
+  if (buscado) filtrarProductosAdmin(container, buscado);
 
   if (mensajeAnterior && !mensajeAnterior.hidden) {
     const nuevo = container.querySelector("#admin-mensaje");

@@ -51,18 +51,14 @@ async function esperar() {
 
 function montarPanel() {
   document.body.innerHTML = `
-    <button id="btn-admin"></button>
     <section id="admin" hidden><div id="admin-contenido"></div></section>
   `;
 
   const section = document.getElementById("admin");
   const contenido = document.getElementById("admin-contenido");
-  const button = document.getElementById("btn-admin");
+  const panel = initAdminPanel({ section, contenido });
 
-  section.scrollIntoView = vi.fn();
-  initAdminPanel({ section, contenido, button });
-
-  return { section, contenido, button };
+  return { section, contenido, panel };
 }
 
 function nombresEmpleados(contenido) {
@@ -97,11 +93,11 @@ describe("adminController", () => {
       .mockReturnValueOnce(vieja.promise)
       .mockResolvedValueOnce([{ id: 1, nombre: "Nueva" }]);
 
-    const { button, contenido } = montarPanel();
+    const { panel, contenido } = montarPanel();
 
-    button.click(); // abre: carga 1 (queda colgada)
-    button.click(); // cierra
-    button.click(); // abre: carga 2
+    panel.mostrar("equipo"); // abre: carga 1 (queda colgada)
+    panel.ocultar(); // cierra
+    panel.mostrar("equipo"); // abre: carga 2
     await esperar();
 
     expect(nombresEmpleados(contenido)).toContain("Nueva");
@@ -122,10 +118,10 @@ describe("adminController", () => {
       .mockReturnValueOnce(nueva.promise); // reapertura mientras tanto
     servicios.agregarEmpleado.mockResolvedValue({ id: 9, nombre: "Eve" });
 
-    const { button, contenido } = montarPanel();
+    const { panel, contenido } = montarPanel();
     vi.spyOn(console, "error").mockImplementation(() => {});
 
-    button.click();
+    panel.mostrar("equipo");
     await esperar();
 
     const form = contenido.querySelector('form[data-form="empleado"]');
@@ -133,8 +129,8 @@ describe("adminController", () => {
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await esperar();
 
-    button.click(); // cierra
-    button.click(); // abre: carga mas nueva
+    panel.ocultar(); // cierra
+    panel.mostrar("equipo"); // abre: carga mas nueva
     vieja.resolve([{ id: 9, nombre: "Eve" }]);
     await esperar();
     nueva.reject(new Error("sin red"));
@@ -149,10 +145,10 @@ describe("adminController", () => {
       .mockRejectedValueOnce(new Error("sin red"));
     servicios.agregarEmpleado.mockResolvedValue({ id: 9, nombre: "Eve" });
 
-    const { button, contenido } = montarPanel();
+    const { panel, contenido } = montarPanel();
     vi.spyOn(console, "error").mockImplementation(() => {});
 
-    button.click();
+    panel.mostrar("equipo");
     await esperar();
 
     const form = contenido.querySelector('form[data-form="empleado"]');

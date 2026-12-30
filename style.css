@@ -519,7 +519,8 @@ header p {
 
 #buscar-producto,
 #buscar-consulta,
-#buscar-mercaderia {
+#buscar-mercaderia,
+#buscar-admin {
   width: 100%;
   min-height: 46px;
   padding: 0 14px 0 40px;
@@ -537,14 +538,16 @@ header p {
 
 #buscar-producto::placeholder,
 #buscar-consulta::placeholder,
-#buscar-mercaderia::placeholder {
+#buscar-mercaderia::placeholder,
+#buscar-admin::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
 
 #buscar-producto:focus,
 #buscar-consulta:focus,
-#buscar-mercaderia:focus {
+#buscar-mercaderia:focus,
+#buscar-admin:focus {
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--green-bg);
   background: var(--bg-overlay);
@@ -1463,7 +1466,7 @@ footer::before {
 
 .acciones-supervisor {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: var(--sp-2);
   padding: var(--sp-4);
   border-bottom: 1px solid var(--border-subtle);
@@ -1490,12 +1493,6 @@ footer::before {
 
 .acciones-supervisor button:active {
   background: var(--bg-hover);
-}
-
-#btn-admin[aria-expanded="true"] {
-  border-color: var(--yellow-border);
-  background: var(--yellow-bg);
-  color: var(--yellow);
 }
 
 .supervisor-section {
@@ -1965,14 +1962,6 @@ footer::before {
   .producto-fila .cantidad-control input[data-decimales] {
     width: 68px;
   }
-
-  .acciones-supervisor {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  #btn-admin {
-    grid-column: 1 / -1;
-  }
 }
 
 /* =====================================================
@@ -2216,6 +2205,222 @@ footer::before {
   color: var(--red);
 }
 
+#buscar-admin {
+  padding: 0 14px;
+  margin-bottom: var(--sp-3);
+  background: var(--bg-surface);
+}
+
+.admin-vista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* display propio le gana al atributo hidden: hay que volver a ocultarlos */
+.admin-vista[hidden],
+.admin-item[hidden],
+.pestanas[hidden],
+.vista-resumen[hidden] {
+  display: none;
+}
+
+.supervisor-change-group summary {
+  min-height: var(--toque);
+  align-content: center;
+  cursor: pointer;
+}
+
+.supervisor-change-group[open] summary {
+  margin-bottom: var(--sp-2);
+}
+
+/* =====================================================
+   ENCARGADOS: PESTAÑAS Y PANTALLA DE PC
+===================================================== */
+
+/* En el celu lo lateral y el contenido van en una sola columna: pestañas y acciones
+   arriba, la sesion al final. */
+.encargados-lateral {
+  display: contents;
+}
+
+.pestanas {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pestanas button {
+  min-height: 48px;
+  padding: 0 var(--sp-1);
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pestanas button[aria-current="page"] {
+  border-bottom-color: var(--green);
+  color: var(--text-primary);
+}
+
+.pestanas button:focus-visible {
+  outline-offset: -2px;
+}
+
+.solo-pc {
+  display: none;
+}
+
+.encargados-contenido {
+  scroll-margin-top: 48px;
+}
+
+.con-sesion .supervisor-auth-shell {
+  order: 1;
+}
+
+.con-sesion .app-version-badge {
+  order: 2;
+}
+
+@media (min-width: 900px) {
+  .container-encargados.con-sesion {
+    max-width: 1440px;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  .con-sesion > header,
+  .con-sesion > .aviso-stock,
+  .con-sesion > .app-version-badge {
+    grid-column: 1 / -1;
+  }
+
+  .con-sesion > .app-version-badge {
+    grid-row: 4;
+  }
+
+  .con-sesion .encargados-lateral {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    padding: var(--sp-4) 0;
+  }
+
+  .con-sesion .encargados-contenido {
+    grid-column: 2;
+    grid-row: 3;
+    min-width: 0;
+    padding-bottom: var(--sp-6);
+    border-left: 1px solid var(--border-subtle);
+    scroll-margin-top: 0;
+  }
+
+  .pestanas {
+    position: static;
+    grid-template-columns: 1fr;
+    gap: var(--sp-1);
+    padding: 0 var(--sp-3);
+    border-bottom: none;
+  }
+
+  .pestanas button {
+    min-height: 44px;
+    padding: 0 var(--sp-3);
+    border-bottom: none;
+    border-radius: var(--r-sm);
+    font-size: 0.9375rem;
+    text-align: left;
+  }
+
+  .pestanas button[aria-current="page"] {
+    background: var(--bg-overlay);
+  }
+
+  .solo-pc {
+    display: inline;
+  }
+
+  .con-sesion .acciones-supervisor {
+    grid-template-columns: 1fr;
+    padding: var(--sp-4) var(--sp-3);
+    border-bottom: none;
+  }
+
+  .con-sesion .supervisor-auth-shell {
+    padding: 0 var(--sp-3);
+  }
+
+  .con-sesion .supervisor-auth-card-session {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .vista-resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    align-items: start;
+  }
+
+  .con-sesion .supervisor-section {
+    padding-left: var(--sp-6);
+    padding-right: var(--sp-6);
+  }
+
+  .con-sesion .vista-resumen .supervisor-section {
+    padding-right: 0;
+  }
+
+  .con-sesion .vista-resumen {
+    padding-right: var(--sp-6);
+  }
+
+  .admin-vista[data-vista="reglas"]:not([hidden]),
+  .admin-vista[data-vista="equipo"]:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    align-items: start;
+  }
+
+  .admin-grupos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    column-gap: var(--sp-6);
+  }
+
+  /* La categoria abierta ocupa todo el ancho y sus productos van en columnas */
+  .admin-grupos .admin-grupo[open] {
+    grid-column: 1 / -1;
+  }
+
+  .admin-grupos .admin-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+}
+
+/* Con mouse los botones pueden ser mas bajos: entra mas en pantalla */
+@media (min-width: 900px) and (pointer: fine) {
+  .container-encargados {
+    --toque: 38px;
+  }
+
+  .container-encargados .admin-item {
+    min-height: 42px;
+  }
+}
+
 /* Aviso de conexion / conteos pendientes (pantalla de conteo) */
 .aviso-stock {
   margin: var(--sp-3) var(--sp-4) 0;
@@ -2282,6 +2487,10 @@ footer::before {
 
   #btn-cerrar-sesion-supervisor:hover {
     background: var(--bg-overlay);
+    color: var(--text-primary);
+  }
+
+  .pestanas button:hover {
     color: var(--text-primary);
   }
 
