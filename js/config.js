@@ -25,6 +25,17 @@ export const PRODUCTOS_BARRILES_CAMARA = [
   "Red Ipa",
 ];
 
+// Orden de "Barra delante", que hasta la fusion de sectores se llama "Exhibidoras".
+const ORDEN_BARRA_DELANTE = [
+  "Gaseosas",
+  "Aguas",
+  "Aguas saborizadas",
+  "Cervezas",
+  "Energ\u00E9ticas",
+  "Vinos",
+  "Destilados, licores y aperitivos",
+];
+
 export const ORDEN_CATEGORIAS_SECTOR = {
   camara: [
     "Gaseosas",
@@ -52,14 +63,8 @@ export const ORDEN_CATEGORIAS_SECTOR = {
     "Energ\u00E9ticas",
   ],
 
-  exhibidoras: [
-    "Gaseosas",
-    "Aguas",
-    "Aguas saborizadas",
-    "Cervezas",
-    "Energ\u00E9ticas",
-    "Vinos",
-  ],
+  exhibidoras: ORDEN_BARRA_DELANTE,
+  "barra delante": ORDEN_BARRA_DELANTE,
 };
 
 // Sectores que van juntos en la planilla de todos los dias (una hoja doble faz). El primero que

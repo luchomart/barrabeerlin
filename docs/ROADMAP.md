@@ -29,8 +29,13 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
   el 2026-12-30: una hoja doble faz por dia (2 fotos) con Camara y Exhibidoras juntas (`SECTORES_PLANILLA_DIARIA`);
   los demas sectores tienen su hoja aparte. Sin fecha de impresion, porque se imprimen muchas de una tirada.
   - En la diaria, barriles y productos con decimales se cuentan solo en Camara. Entran unos 110 productos.
-  - Sectores: quedarian Deposito Superior, Camara y Exhibidoras (pasaria a llamarse "Barra delante"). Antes de borrar
-    Estante Cocina y Estantes Barra hay que pasar su stock. Al renombrar, sumar el nombre a `ORDEN_CATEGORIAS_SECTOR`.
+- **Fusion de sectores (decidida el 2026-12-30), SQL listo y SIN aplicar:**
+  `docs/sql/pendientes/fusionar-sectores-2026-12-30.sql`. Estante Cocina pasa a Camara y Estantes Barra a Exhibidoras
+  (que pasa a llamarse "Barra delante"), sumando el stock; Deposito Superior queda igual. Probado en PGlite con las cantidades reales (16 casos, con rollback).
+  - Correrlo a la tarde, sin conteos a medias ni "sin enviar" en ningun celu. Desde ahi, contar Camara incluye el estante
+    de la cocina, y contar Barra delante incluye los estantes de la barra: el conteo pisa lo anterior.
+  - Despues: sacar los sectores viejos de `ORDEN_CATEGORIAS_SECTOR` y actualizar `docs/DATABASE.md`. `registrar_venta`
+    (ventas, sin uso en la app) busca los sectores por nombre: corregirla antes de usarla.
   - Reglas impresas: por ahora dicen "pasá los números a la app"; lo de la foto se suma en la etapa 6.
   - Los que no hace falta contar siempre van al final con su nota, igual que en la app.
   - El QR (`textoQr` en `planilla.js`) dice sectores, carilla y cada renglon.
