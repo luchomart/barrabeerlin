@@ -25,14 +25,14 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
     y `sectores.id` es numero. Los mocks de los smoke ahora imitan esos tipos.
   - Tests: 138 unitarios + 56 smoke OK. Buscador probado en el Moto G9 por adb con datos simulados.
   - Verificada con la sesion de Luciano y datos reales (sectores, 102 productos y un ingreso de mercaderia).
-- **Etapa 4 (planilla A4) hecha en `dev`, sin publicar.** Sin SQL. Pestaña "Planillas" en encargados. Decidido
+- **Etapa 4 (planilla A4) hecha en `dev`, sin publicar.** Pestaña "Planillas" en encargados. Decidido
   el 2026-12-30: una hoja doble faz por dia (2 fotos) con Camara y Barra delante juntas (`SECTORES_PLANILLA_DIARIA`);
   los demas sectores tienen su hoja aparte. Sin fecha de impresion, porque se imprimen muchas de una tirada.
   - En la diaria, barriles y productos con decimales se cuentan solo en Camara. Entran unos 110 productos.
   - Reglas impresas: por ahora dicen "pasá los números a la app"; lo de la foto se suma en la etapa 6.
   - Los que no hace falta contar siempre van al final con su nota, igual que en la app.
   - El QR (`textoQr` en `planilla.js`) dice sectores, carilla y cada renglon.
-  - Tests: 146 unitarios + 58 smoke OK (repetidos tras la fusion). Falta: imprimirla en papel, probarla desde el celu y publicarla.
+  - Tests: 146 unitarios + 58 smoke OK al hacerla; hoy 151 + 59. Probada en papel. Falta: probarla desde el celu y publicarla.
   - El tamaño de los casilleros se confirma en la etapa 5: no imprimir muchas todavia.
 - **Fusion de sectores aplicada el 2026-12-30** (`docs/sql/fusionar-sectores-2026-12-30.sql`, verificada). Quedan Camara
   (con el estante de la cocina), Barra delante (exhibidoras y estantes de la barra) y Deposito Superior.
@@ -50,7 +50,7 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
   - QR: `jsQR` fallo en 3 de 6 fotos; `zxing-wasm` leyo las 6 (30 de 30 variantes). Usar ZXing.
   - Las fotos pueden venir giradas y sin dato de orientacion: enderezar con las marcas y el QR.
   - Aparecen dos cifras en un casillero ("10"), numeros sueltos en el casillero del medio, ceros cruzados (Ø) y el ½
-    marcado con cruz, con circulo o pintado entero. Cualquier marca en ½ tiene que valer.
+    marcado con cruz, con circulo o pintado entero. Cruz o circulo valen ½; garabateado se pregunta.
   - Tachado sin numero nuevo: preguntar, no adivinar.
 - **Etapa 5 (prueba de lectura) empezada el 2026-12-30**, en `lectura/` (no es parte de la app; las fotos y los datos no se
   suben: el repo es publico). Primera medicion con 4 fotos de 2 personas, 204 renglones:
@@ -61,14 +61,22 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
     cantidades escritas, varias letras) antes de decidir si se sigue.
   - Reglas acordadas: se lee solo lo claro. Se pregunta con el recorte si el numero esta corrido, hay dos cifras juntas, esta
     tachado, el ½ esta garabateado o la cantidad es muy distinta del ultimo conteo. Nunca guarda sola.
+  - Reentrenar con digitos mas angostos no lo arreglo (161 de 165, mismo error): se descarto. Sospecha: los "1 con visera"
+    agregados al entrenamiento se parecen a un 9 angosto. No seguir ajustando sobre esa foto.
+  - Falta programar: el aviso de ½ garabateado y el de saltos raros. En la app, `zxing-wasm` pesa casi 1 MB.
+  - `hoja.mjs` genera el PDF para imprimir y las medidas de los casilleros. Las fotos estan en `lectura/fotos/`, solo en esta PC.
   - Orden para repetirla: `verdad.py`, `extraer.mjs`, `entrenar.py <epocas> <semilla>`, `medir.py` (con `.venv` y `npm i`).
 - Los navegadores no dejan pedir doble faz desde una pagina, y esta PC no tiene CUPS: se imprimio desde un PDF.
 - **Al retomar, en este orden:**
-  1. Luciano corre el SQL (`docs/sql/pendientes/pegar.html`), sin nadie contando y justo antes de publicar.
-  2. Publicar (hoja nueva ya probada en papel; solo si Luciano lo pide). Hasta publicar, "Barra delante" sale en la app
-     con las categorias en el orden general.
-  3. Avisarles a los chicos: 3 sectores, y hielo, frutas, vasos y sorbetes se cuentan una vez, con Camara.
-  4. Etapa 5 (prueba de lectura) con las fotos de la hoja nueva.
+  1. **Fotos de 2 o 3 hojas nuevas** (las trae Luciano): llenadas por personas distintas y casi completas, con
+     `~/Descargas/planilla-diaria-stock-barra-v3.pdf`. Son el examen del lector: cargarlas en `verdad.py` y medir ANTES de
+     tocar nada. Si falla poco, corregir lo puntual y medir con otra hoja; si falla bastante, proponer entrenar con letra
+     del bar o el plan B (Gemini gratuito).
+  2. **Publicar etapa 4 y productos sin sector** (solo si Luciano lo pide, a la tarde): primero corre el SQL
+     (`docs/sql/pendientes/pegar.html`), sin nadie contando, y enseguida se publica. Hasta entonces la app publicada muestra
+     "Barra delante" con las categorias en el orden general.
+  3. Al publicar, avisarles a los chicos: hielo, frutas, vasos y sorbetes se cuentan una sola vez, con Camara. (Lo de los
+     3 sectores habia que avisarlo antes del conteo del 2026-12-30: confirmar con Luciano.)
 - Avisarles tambien de "El resto está en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
 - Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en
   lugar de "Supervisor".

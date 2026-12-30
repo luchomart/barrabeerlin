@@ -76,3 +76,6 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 - Ids: las RPC de supervisor devuelven `sector_id` como texto y las tablas como numero: comparar siempre con `String()`.
 - Planilla A4: revisarla en PDF (`page.pdf({ preferCSSPageSize: true })` de Playwright), no en pantalla. Para leer el QR
   desde el PDF, pasarlo a imagen a 150 dpi o mas. `style.css` tiene estilos globales de `footer`: no usar esa etiqueta en la hoja.
+- Smoke mas rapido: dos `npx playwright test --shard=N/2` a la vez, cada uno con su `PORT` y su `--output` (con el mismo puerto falla).
+- Lector de la planilla (`lectura/`): no subir fotos ni `datos/`. Usa su propio `.venv` (torch) y `node_modules`.
+- PDF de la planilla para imprimir: `lectura/hoja.mjs`. En esta PC no hay CUPS: Luciano imprime el PDF desde otro lado.
