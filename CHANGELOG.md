@@ -13,12 +13,14 @@ Sin SQL nuevo.
 ### Changed
 - Encargados tiene pestañas (Resumen, Productos, Reglas de conteo, Equipo y categorías) en lugar del boton
   "Administrar". En PC usa el ancho de la pantalla, con el menu a la izquierda; en el celu van arriba.
-- Conteo en PC: mas ancho, productos en 2 columnas y pie en una sola fila. En el celu no cambia nada.
+- Conteo en PC: mas ancho, productos en 2 columnas y pie en una sola fila.
 - "Sin cambios" de Cambios de stock viene plegado.
 - Conteo: cada categoria muestra cuanto falta ("3 de 8") y dice "Completa" solo con todo cargado. Antes decia
   "Revisada" con solo abrirla.
 - Colores: el amarillo queda solo para avisos (sin guardar, sin enviar). Lo cargado va en blanco con borde verde, las
   salidas de stock sin rojo y los botones "Agregar" en verde.
+- Conteo en el celu: con empleado y sector elegidos, quedan en una linea ("Karen · Camara", `Cambiar`) y entra mas
+  lista. "Llegó mercadería" queda dentro de `Cambiar`; `Copiar` y `WhatsApp` vuelven al guardar.
 - "¿Hay en stock?" dice "Sin contar" para lo que nunca se conto, en lugar de "No hay".
 - Encargados se actualiza sin tapar con "Cargando…" lo que ya se ve, y volver a la ventana no cierra lo abierto.
 

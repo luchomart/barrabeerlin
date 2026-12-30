@@ -4,14 +4,14 @@
 // - La version nueva espera a que la pagina avise ("activar"): nunca cambia en medio de un conteo.
 // La lista la escribe `npm run sw`. No editarla a mano.
 /* ARCHIVOS */
-const VERSION = "c94efe1b1b3e";
+const VERSION = "2192ef76e933";
 const ARCHIVOS = {
   "fonts/dm-mono-400.woff2": "sha256-4YlrE7KxuxEvrC+Vcb1sQOEYdG53pFEe2/Q/u0G/Ph4=",
   "fonts/dm-mono-500.woff2": "sha256-mWRgioSTlr0AxL/XA0r+A0hkadzyC09rjL390xA2mVE=",
   "fonts/dm-sans.woff2": "sha256-ynLSvOqPTap4Pb36LZtGBow844Fo4FkY+4Z6pFO0+JA=",
   "icons/icono-192.png": "sha256-cH1W2Pr/q688ai6ALaTtZ9+EtXhKH12iqQQtgGx42rE=",
   "icons/icono-512.png": "sha256-b1JO7Fce9rMNq6WiaLtYgoFWhmAupMtMVu9aeFkZBSE=",
-  "index.html": "sha256-8JNG3ytR5be5wQ1cOEjSem3oQT9BNf0I4pF77f5fPQA=",
+  "index.html": "sha256-C/5KFx90tfCbrOAKXqM54ON5Z7yg8ddaAxlPdQr1ygM=",
   "js/app.js": "sha256-OhoOeM2UmXV2bAh0Cqt1Jtn3IRIeZTxdgR89xUv1zE0=",
   "js/config.js": "sha256-LyZqAhwitOa+TrCfJfJYEXXttR1HcybMQAQOUBZmUTI=",
   "js/core/appState.js": "sha256-BOAUDTQ/kEd9G/ZiMivlW529yVEVhqAhRe/B7aryIWI=",
@@ -19,7 +19,7 @@ const ARCHIVOS = {
   "js/modules/stock/stockBorrador.js": "sha256-fZ9673q/lezX/ZyUd31Uo1WBfdFtYxPYdCyiv/d4cf8=",
   "js/modules/stock/stockCatalog.js": "sha256-ijH5GqAt8eO91O71C7GXDVLrUd5jA8+/My5jREzmlLc=",
   "js/modules/stock/stockConsulta.js": "sha256-4qeRh/gUxOhFzf+Ij5egNkb13rDiN9NuMVi4c41yLO4=",
-  "js/modules/stock/stockController.js": "sha256-hHGwJuwIRR4PE4LuNH/AFNUSaiR7EVuoBIpn0ALc04w=",
+  "js/modules/stock/stockController.js": "sha256-aAz34MfGhY2tsUL42hsHU0T0JjKULTiyvR8Y4GpilX8=",
   "js/modules/stock/stockFormatter.js": "sha256-JMv770OQjDZ3FUeS7KnpgnV+riY08QNuxn3njx4Z64I=",
   "js/modules/stock/stockMercaderia.js": "sha256-0rUuLiFWOYIflPimi8SsIStB2jkaje5fboye04ERWr8=",
   "js/modules/supervisor/adminController.js": "sha256-SF/TFo2Utq0lGPjguMHJPL7l5gHbdDBbEw0WFsEXKSc=",
@@ -38,7 +38,7 @@ const ARCHIVOS = {
   "js/utils/red.js": "sha256-e4iUMisfb/KPPlgEDFd/pEfxgRyvKqt/G38EpMAeJxY=",
   "js/vendor/supabase.js": "sha256-XmnFlG4xTbEONaoKA9q3mPCN+txOKDyBPo944OK2cnw=",
   "manifest.webmanifest": "sha256-DBsyqP6Cbcl1vZUxtHlTwJF7FjwKX+qZRKoAXEU0uSs=",
-  "style.css": "sha256-6GcU/uohajCryzP8uCptfsmtjLMtRKBhfPypl9dyogU=",
+  "style.css": "sha256-EXfhDI8HjncavY3ovHEAJg0VIXPEuyKRO1AhSoyBIBo=",
   "supervisor.html": "sha256-uh+6OiO6D/sRThnmQPBw6D+XAav5ZZhvskhSOA5sZrM="
 };
 /* FIN ARCHIVOS */

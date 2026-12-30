@@ -99,6 +99,9 @@ export function initStockApp() {
   const sinGuardar = document.getElementById("sin-guardar");
   const dialogoPregunta = document.getElementById("dialogo-pregunta");
   const estadoConexion = document.getElementById("estado-conexion");
+  const contenedor = document.querySelector(".container-conteo");
+  const seleccionTexto = document.getElementById("seleccion-texto");
+  const btnCambiarSeleccion = document.getElementById("btn-cambiar-seleccion");
 
   const btnGuardar = document.getElementById("btn-guardar");
   const btnCopiarStock = document.getElementById("btn-copiar-stock");
@@ -267,8 +270,25 @@ export function initStockApp() {
     selectSector.value = appState.sector;
   }
 
+  // En el celu, mientras se cuenta, empleado y sector quedan en una linea (el resto es CSS).
+  function abrirSeleccion(abierta) {
+    contenedor?.classList.toggle("cambiando-seleccion", abierta);
+    btnCambiarSeleccion?.setAttribute("aria-expanded", String(abierta));
+    if (btnCambiarSeleccion) btnCambiarSeleccion.textContent = abierta ? "Listo" : "Cambiar";
+  }
+
+  function actualizarSeleccion() {
+    const { empleado, sector } = appState;
+
+    contenedor?.classList.toggle("contando", Boolean(empleado && sector));
+    if (seleccionTexto) seleccionTexto.textContent = `${empleado} · ${nombreSector(sector)}`;
+    abrirSeleccion(false);
+  }
+
   function validarSeleccion() {
     const { empleado, sector } = appState;
+
+    actualizarSeleccion();
 
     if (!empleado || !sector) {
       listaProductos.style.display = "none";
@@ -1620,6 +1640,9 @@ export function initStockApp() {
 
   selectEmpleado.addEventListener("change", manejarCambioEmpleado);
   selectSector.addEventListener("change", manejarCambioSector);
+  btnCambiarSeleccion?.addEventListener("click", () => {
+    abrirSeleccion(btnCambiarSeleccion.getAttribute("aria-expanded") !== "true");
+  });
 
   configurarBuscador();
   configurarConsultaStock();

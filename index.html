@@ -37,7 +37,18 @@
         hidden
       ></div>
 
-      <section class="config">
+      <div id="seleccion-actual" class="seleccion-actual">
+        <p id="seleccion-texto" class="seleccion-texto"></p>
+        <button
+          id="btn-cambiar-seleccion"
+          type="button"
+          class="btn-texto"
+          aria-expanded="false"
+          aria-controls="seleccion-campos"
+        >Cambiar</button>
+      </div>
+
+      <section id="seleccion-campos" class="config">
         <div class="campo">
           <label for="select-empleado">Empleado</label>
           <select id="select-empleado"></select>

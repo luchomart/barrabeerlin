@@ -350,6 +350,43 @@ header p {
   color: var(--text-primary);
 }
 
+/* Empleado y sector ya elegidos, en una linea (solo celu, mientras se cuenta) */
+.seleccion-actual {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .contando .seleccion-actual {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-1) var(--sp-6);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .contando > header {
+    padding-top: var(--sp-3);
+    padding-bottom: var(--sp-3);
+  }
+
+  .contando > header p,
+  .contando:not(.cambiando-seleccion) > .config {
+    display: none;
+  }
+
+  /* Compartir el stock total vuelve al guardar: mientras se cuenta le saca lugar a la lista */
+  .contando .acciones-stock {
+    display: none;
+  }
+}
+
+.seleccion-texto {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 /* =====================================================
    BUSCADOR (queda fijo arriba mientras se cuenta)
 ===================================================== */
@@ -1281,7 +1318,7 @@ footer::before {
 }
 
 .acciones-stock button {
-  min-height: 40px;
+  min-height: var(--toque);
   padding: 0 var(--sp-4);
   border-radius: var(--r-md);
   border: 1px solid var(--border-base);
@@ -1975,6 +2012,7 @@ footer::before {
 @media (max-width: 380px) {
   header,
   .config,
+  .contando .seleccion-actual,
   .busqueda {
     padding-left: var(--sp-4);
     padding-right: var(--sp-4);

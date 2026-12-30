@@ -1448,3 +1448,46 @@ test("stock smoke: cerrar la pestaña con algo sin guardar dispara el aviso del 
   await page.reload();
   expect(tipos).toHaveLength(1);
 });
+
+test("stock smoke: en el celu, al contar, empleado y sector quedan en una linea", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 780 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await mockAppServices(page);
+  await page.goto("/");
+
+  const cambiar = page.locator("#btn-cambiar-seleccion");
+  const compartir = page.locator("#btn-wpp-stock");
+  await expect(cambiar).toBeHidden();
+  await expect(compartir).toBeVisible();
+
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await expect(page.locator("#seleccion-texto")).toHaveText("Karen · Camara");
+  await expect(page.locator("#select-sector")).toBeHidden();
+  await expect(compartir).toBeHidden();
+
+  // La lista arranca en el primer tercio de la pantalla.
+  const lista = await page.locator("#lista-productos").boundingBox();
+  expect(lista.y).toBeLessThan(260);
+
+  await cambiar.click();
+  await expect(cambiar).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#btn-mercaderia")).toBeVisible();
+  await page.selectOption("#select-sector", { label: "Estantes Barra" });
+  await expect(page.locator("#seleccion-texto")).toHaveText("Karen · Estantes Barra");
+  await expect(page.locator("#select-sector")).toBeHidden();
+
+  // Al guardar vuelve todo a la vista para elegir otro sector.
+  await page.locator(".categoria-titulo").first().click();
+  await page.locator("#lista-productos input:visible").first().fill("2");
+  await page.locator("#lista-productos input:visible").first().blur();
+  await guardarConteo(page);
+  await expect(page.locator("#comprobante-conteo")).toBeVisible();
+  await expect(page.locator("#select-sector")).toBeVisible();
+  await expect(compartir).toBeVisible();
+  await context.close();
+});
