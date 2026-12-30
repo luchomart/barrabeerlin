@@ -5,7 +5,7 @@ import { escapeHtml } from "./renderer.js";
 
 const REGLAS = [
   "Contá todo desde cero, no copies el conteo anterior.",
-  "Un número por casillero, grande y con birome oscura.",
+  "Un número por casillero, contra la derecha: un 8 solo va en el último.",
   "Si no hay, dejalo vacío: vale 0. Si hay medio más, marcá ½ con una cruz.",
   "Si te equivocás, tachá y escribí el número arriba o al costado.",
   "Poné tu nombre y la fecha.",

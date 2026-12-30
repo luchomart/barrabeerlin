@@ -45,13 +45,27 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
   - El QR pasa a `SB2`. La hoja impresa con `SB1` es solo de prueba.
   - SQL listo y SIN aplicar: `docs/sql/pendientes/sin-sector-2026-12-30.sql` (probado en PGlite, con rollback).
   - Falta: elegir la unidad desde encargados (un producto nuevo queda sin unidad).
-- **Prueba en papel (2026-12-30):** las 4 marcas salen enteras. El QR se leyo en fotos con sombra y hoja curva, pero el de
-  la carilla 2 solo a 1500x2000: no achicar la foto antes de leerlo. Para la etapa 5: leer el numero sin importar en que
-  casillero cae (escribieron un 8 en el primero) y preguntar por los tachados sin numero nuevo.
+- **Prueba en papel (2026-12-30), 2 hojas completadas por 2 personas:** las 4 marcas salen enteras y los numeros se
+  distinguen aun con sombra. Para la etapa 5:
+  - QR: `jsQR` fallo en 3 de 6 fotos; `zxing-wasm` leyo las 6 (30 de 30 variantes). Usar ZXing.
+  - Las fotos pueden venir giradas y sin dato de orientacion: enderezar con las marcas y el QR.
+  - Aparecen dos cifras en un casillero ("10"), numeros sueltos en el casillero del medio, ceros cruzados (Ø) y el ½
+    marcado con cruz, con circulo o pintado entero. Cualquier marca en ½ tiene que valer.
+  - Tachado sin numero nuevo: preguntar, no adivinar.
+- **Etapa 5 (prueba de lectura) empezada el 2026-12-30**, en `lectura/` (no es parte de la app; las fotos y los datos no se
+  suben: el repo es publico). Primera medicion con 4 fotos de 2 personas, 204 renglones:
+  - QR, marcas y casilleros ubicados en las 4. Vacio/escrito: sin errores en 1.123 casilleros.
+  - Tres redes chicas entrenadas con MNIST: 162 de 165 digitos. Por cantidad escrita (138), con umbral 0,6: 120 bien solas,
+    17 preguntas y 1 mal sin avisar (un 9 finito leido como 1).
+  - Ojo: las reglas y el entrenamiento se armaron mirando estas mismas fotos. Falta medir con hojas nuevas (minimo 200
+    cantidades escritas, varias letras) antes de decidir si se sigue.
+  - Reglas acordadas: se lee solo lo claro. Se pregunta con el recorte si el numero esta corrido, hay dos cifras juntas, esta
+    tachado, el ½ esta garabateado o la cantidad es muy distinta del ultimo conteo. Nunca guarda sola.
+  - Orden para repetirla: `verdad.py`, `extraer.mjs`, `entrenar.py <epocas> <semilla>`, `medir.py` (con `.venv` y `npm i`).
 - Los navegadores no dejan pedir doble faz desde una pagina, y esta PC no tiene CUPS: se imprimio desde un PDF.
 - **Al retomar, en este orden:**
   1. Luciano corre el SQL (`docs/sql/pendientes/pegar.html`), sin nadie contando y justo antes de publicar.
-  2. Probar en papel la hoja nueva y publicar (solo si Luciano lo pide). Hasta publicar, "Barra delante" sale en la app
+  2. Publicar (hoja nueva ya probada en papel; solo si Luciano lo pide). Hasta publicar, "Barra delante" sale en la app
      con las categorias en el orden general.
   3. Avisarles a los chicos: 3 sectores, y hielo, frutas, vasos y sorbetes se cuentan una vez, con Camara.
   4. Etapa 5 (prueba de lectura) con las fotos de la hoja nueva.

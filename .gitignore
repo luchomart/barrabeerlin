@@ -6,3 +6,7 @@ playwright-report/
 test-results/
 .playwright-mcp/
 docs/sql/pendientes/pegar.html
+lectura/fotos/
+lectura/datos/
+lectura/.venv/
+lectura/node_modules/
