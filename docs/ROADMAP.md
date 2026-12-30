@@ -5,17 +5,18 @@ Roadmap actualizado segun el estado real del proyecto al 2026-09-18.
 ## Donde quedamos (2026-12-30)
 
 - **En `dev`, sin publicar: encargados con pestañas, y vista de PC en encargados y en el conteo.** Sin SQL. Pedido
-  de Luciano: en la PC se veia como en el celu y habia que scrollear mucho. En el conteo es solo CSS desde 900 px:
-  el celu queda igual. Tests: 134 unitarios + 50 smoke OK. Falta: que lo mire Luciano, probar las pestañas en un
-  celu real, y publicar (v0.12.0). La etapa 3 entra como una pestaña mas.
-
+  de Luciano: en la PC se veia como en el celu y habia que scrollear mucho. Lo miro en la PC y le gusto. En el
+  conteo es solo CSS desde 900 px: el celu queda igual. Tests: 134 unitarios + 50 smoke OK.
+- **Al retomar:** 1) pasada de diseño con la skill `impeccable` (pedido de Luciano); 2) probar las pestañas de
+  encargados en un celu real (Moto G9 por adb): ahi si cambiaron; 3) publicar como v0.12.0 cuando lo pida.
+  La etapa 3 entra como una pestaña mas.
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
-- **Proximo paso:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.11.0; 2) recien ahi marcar
+- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.11.0; 2) recien ahi marcar
   vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Despues, etapa 3 (panel de encargados),
   que ahora tambien muestra los ingresos (`ingresos_stock`: que llego, cuando y quien lo cargo).
-- **Ojo con Camara:** a las 00:37 del 2026-12-30 seguia casi toda en 0 (un solo producto con stock, guardado el 29 a
-  las 18:01). Hay que recontarla entera. Al retomar, verificar que se haya hecho.
+- **Camara:** se guardo de nuevo el 2026-12-30 a las 00:42 y quedo con 46 productos con stock (verificado en solo
+  lectura). Falta confirmar con quien conto que este completa.
 - Avisarles a los chicos: cuando llega un pedido se usa "Llegó mercadería", no un conteo.
 - Decisiones 2026-12-30: "Llegó mercadería" lo usa cualquier empleado, solo con internet, y no cuenta como "contado";
   la app abre siempre la copia completa y cambia de version entera cuando nadie esta contando.

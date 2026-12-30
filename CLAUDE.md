@@ -61,3 +61,6 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
   Con la copia local activa, armar `sw.js` con `generarSw(raiz, leer)` como en `tests/e2e/sin-internet.spec.js`; si no, la
   huella no coincide. Al terminar, desregistrar el service worker y borrar los datos de `127.0.0.1:8091` en el celu.
 - Pantallas con buscador: mirarlas en el celu con el teclado abierto y varios productos cargados (tapa media pantalla).
+- Mostrarle la app a Luciano en la PC: Claude si puede servir en `127.0.0.1` (lo bloqueado es `0.0.0.0`). Usa datos reales.
+- Pestaña nueva en encargados: boton `data-pestana` en `supervisor.html`, titulo en `TITULOS_ADMIN` y `.admin-vista` en
+  `adminRenderer.js`. Si la vista lleva `display` propio, sumarla a la regla `[hidden]` de `style.css`.
