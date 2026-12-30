@@ -98,7 +98,7 @@ describe("stockCatalog", () => {
     ];
 
     const resultado = buildCatalogoRenderizable({
-      sectorNombre: "Estantes Barra",
+      sectorNombre: "Barra delante",
       categorias,
       productos,
       ordenCategoriasSector: ORDEN_CATEGORIAS_SECTOR,
@@ -114,10 +114,10 @@ describe("stockCatalog", () => {
       "Gin",
     ]);
     expect(resultado.categorias.map((categoria) => categoria.nombre)).toEqual([
-      "Destilados, licores y aperitivos",
+      "Gaseosas",
       "Aguas",
       "Cervezas",
-      "Gaseosas",
+      "Destilados, licores y aperitivos",
     ]);
   });
 
@@ -183,16 +183,16 @@ describe("stockCatalog", () => {
         .map((producto) => producto.nombre),
     ).toEqual(["IPA", "Pale Ale Nueva"]);
 
-    const barra = buildCatalogoRenderizable({ ...base, sectorNombre: "Estantes Barra" });
+    const barra = buildCatalogoRenderizable({ ...base, sectorNombre: "Barra delante" });
     expect(barra.productos.map((producto) => producto.nombre)).toEqual(["Coca Cola"]);
   });
 
-  it("el orden de categorias de Estante Cocina coincide con el sector real", () => {
+  it("el orden de categorias de Deposito Superior coincide con el sector real", () => {
     const resultado = buildCatalogoRenderizable({
-      sectorNombre: "Estante Cocina",
+      sectorNombre: "Deposito Superior",
       categorias: [
-        { id: 1, nombre: "Gaseosas" },
-        { id: 2, nombre: "Aguas" },
+        { id: 1, nombre: "Espumantes" },
+        { id: 2, nombre: "Vinos" },
       ],
       productos: [],
       ordenCategoriasSector: ORDEN_CATEGORIAS_SECTOR,
@@ -201,8 +201,8 @@ describe("stockCatalog", () => {
     });
 
     expect(resultado.categorias.map((categoria) => categoria.nombre)).toEqual([
-      "Aguas",
-      "Gaseosas",
+      "Vinos",
+      "Espumantes",
     ]);
   });
 

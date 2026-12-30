@@ -25,17 +25,6 @@ export const PRODUCTOS_BARRILES_CAMARA = [
   "Red Ipa",
 ];
 
-// Orden de "Barra delante", que hasta la fusion de sectores se llama "Exhibidoras".
-const ORDEN_BARRA_DELANTE = [
-  "Gaseosas",
-  "Aguas",
-  "Aguas saborizadas",
-  "Cervezas",
-  "Energ\u00E9ticas",
-  "Vinos",
-  "Destilados, licores y aperitivos",
-];
-
 export const ORDEN_CATEGORIAS_SECTOR = {
   camara: [
     "Gaseosas",
@@ -54,19 +43,17 @@ export const ORDEN_CATEGORIAS_SECTOR = {
     "Destilados, licores y aperitivos",
   ],
 
-  "estante cocina": ["Aguas", "Cervezas", "Gaseosas", "Aguas saborizadas"],
-
-  "estantes barra": [
-    "Destilados, licores y aperitivos",
+  "barra delante": [
+    "Gaseosas",
     "Aguas",
     "Aguas saborizadas",
+    "Cervezas",
     "Energ\u00E9ticas",
+    "Vinos",
+    "Destilados, licores y aperitivos",
   ],
-
-  exhibidoras: ORDEN_BARRA_DELANTE,
-  "barra delante": ORDEN_BARRA_DELANTE,
 };
 
 // Sectores que van juntos en la planilla de todos los dias (una hoja doble faz). El primero que
 // exista marca el orden de los productos. Los demas sectores tienen su propia planilla.
-export const SECTORES_PLANILLA_DIARIA = ["camara", "exhibidoras", "barra delante"];
+export const SECTORES_PLANILLA_DIARIA = ["camara", "barra delante"];

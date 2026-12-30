@@ -66,7 +66,11 @@ Revisado con una consulta de solo lectura a `pg_proc`, `pg_policies` y permisos.
 "aplicado" en los docs no estaba verificado.
 
 - Aplicados: `supervisor-hardening-v0.3.2.sql`, `snapshot-rpc-v0.3.3.sql`, `ventas-automaticas-v0.4.0.sql`.
-- Sectores reales: `Camara` (5), `Deposito Superior` (1), `Estante Cocina` (2), `Estantes Barra` (3), `Exhibidoras` (4).
+- Sectores reales: `Camara` (5), `Deposito Superior` (1), `Barra delante` (4).
+  Desde el 2026-12-30 (`docs/sql/fusionar-sectores-2026-12-30.sql`): `Estante Cocina` (2) paso a Camara, y `Estantes Barra` (3)
+  y `Exhibidoras` (4) son `Barra delante`. Quedan las copias `respaldo_fusion_sectores`, `respaldo_fusion_inventario` y
+  `respaldo_fusion_ingresos` (sin acceso desde la app), para borrar dentro de unas semanas.
+- `registrar_venta` (sin uso en la app) todavia busca los sectores por los nombres viejos: corregirla antes de usarla.
 - Un usuario de Auth con `app_metadata.role = "supervisor"`.
 - RLS activo en todas las tablas. Sin triggers en `public`.
 - `anon` puede ejecutar todas las RPCs (default de Supabase); las del supervisor devuelven vacio sin `is_supervisor()`.

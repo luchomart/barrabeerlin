@@ -24,8 +24,8 @@ const productos = [
   ...lista(400, 8, 26),
 ];
 const camara = { id: 5, nombre: "Camara" };
-const barra = { id: 3, nombre: "Estantes Barra" };
-const exhibidoras = { id: 4, nombre: "Exhibidoras" };
+const deposito = { id: 1, nombre: "Deposito Superior" };
+const barraDelante = { id: 4, nombre: "Barra delante" };
 const items = (carillas) => carillas.flatMap((carilla) => carilla.columnas.flat());
 const ids = (carillas) =>
   items(carillas).filter(({ tipo }) => tipo === "fila").map(({ producto }) => producto.id);
@@ -33,12 +33,12 @@ const ids = (carillas) =>
 describe("buildPlanilla", () => {
   it("trae cada producto una sola vez, con los barriles solo en Camara", () => {
     const enCamara = ids(buildPlanilla({ sectores: [camara], categorias, productos }));
-    const enBarra = ids(buildPlanilla({ sectores: [barra], categorias, productos }));
+    const enDeposito = ids(buildPlanilla({ sectores: [deposito], categorias, productos }));
 
     expect([...enCamara].sort()).toEqual(productos.map(({ id }) => id).sort());
     expect(enCamara[0]).toBe(400);
-    expect(enBarra).toHaveLength(93);
-    expect(enBarra).not.toContain(400);
+    expect(enDeposito).toHaveLength(93);
+    expect(enDeposito).not.toContain(400);
   });
 
   it("entra en dos carillas con unos 100 productos, sin pasarse ni dejar un titulo al pie", () => {
@@ -63,7 +63,7 @@ describe("buildPlanilla", () => {
 
   it("deja al final, con su nota, los que no hace falta contar siempre", () => {
     const carillas = buildPlanilla({
-      sectores: [barra],
+      sectores: [deposito],
       categorias,
       productos: [...lista(1, 1, 1, { contar_siempre: false }), ...lista(2, 1, 7)],
     });
@@ -76,27 +76,24 @@ describe("buildPlanilla", () => {
 
   it("el QR dice sector, carilla y cada renglon", () => {
     const [carilla] = buildPlanilla({
-      sectores: [barra],
+      sectores: [deposito],
       categorias,
       productos: [...lista(1, 1, 1), ...lista(2, 1, 1, { permite_decimales: true })],
     });
 
-    expect(carilla.qr).toBe("SB1:3:1:1:H.1.2D");
+    expect(carilla.qr).toBe("SB1:1:1:1:H.1.2D");
   });
 });
 
 describe("planilla diaria", () => {
-  const sectores = [camara, exhibidoras];
+  const sectores = [camara, barraDelante];
 
   it("junta Camara y la barra de adelante, y deja los otros sectores aparte", () => {
     const nombres = (lista) => buildOpcionesPlanilla(lista).map(({ id, nombre }) => [id, nombre]);
 
-    expect(nombres([barra, exhibidoras, camara])).toEqual([
-      ["5-4", "Camara y Exhibidoras"],
-      ["3", "Estantes Barra"],
-    ]);
-    expect(nombres([{ id: 4, nombre: "Barra delante" }, camara])).toEqual([
+    expect(nombres([deposito, barraDelante, camara])).toEqual([
       ["5-4", "Camara y Barra delante"],
+      ["1", "Deposito Superior"],
     ]);
     expect(nombres([])).toEqual([]);
   });
@@ -135,7 +132,7 @@ describe("renderPlanillas", () => {
     renderPlanillas(
       contenedor,
       buildPlanilla({
-        sectores: [barra],
+        sectores: [deposito],
         categorias,
         productos: [
           { id: 1, nombre: "<b>Soda</b>", categoria_id: 1 },

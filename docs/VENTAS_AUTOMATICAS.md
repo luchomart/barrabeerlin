@@ -7,6 +7,8 @@ Estado:
 - SQL de base aplicado en Supabase.
 - No implementado todavia en UI.
 - Pendiente integrar service y UI.
+- **Desactualizado:** usa los sectores de antes de la fusion del 2026-12-30 (hoy: Camara, Barra delante y Deposito
+  Superior). Corregir la RPC `registrar_venta` y este documento antes de usarla.
 
 ## Objetivo
 

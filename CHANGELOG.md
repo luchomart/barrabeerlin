@@ -4,11 +4,15 @@ Historial de cambios de Stock Barra.
 
 ## Sin publicar
 
-Sin SQL nuevo.
+SQL: `docs/sql/fusionar-sectores-2026-12-30.sql` (aplicado el 2026-12-30).
 
 ### Added
 - Encargados: pestaña "Planillas" con hojas A4 para contar en papel, para imprimir o guardar como PDF. La de todos los
-  dias junta Camara y Exhibidoras en una hoja doble faz; los demas sectores tienen la suya. Siguen el orden de la app y llevan reglas, marcas en las esquinas y un QR con los productos de cada carilla.
+  dias junta Camara y Barra delante en una hoja doble faz; los demas sectores tienen la suya. Siguen el orden de la app y llevan reglas, marcas en las esquinas y un QR con los productos de cada carilla.
+
+### Changed
+- Quedan 3 sectores: Camara (incluye el estante de la cocina), Barra delante (exhibidoras y estantes de la barra) y
+  Deposito Superior.
 
 ## v0.13.0 - 2026-12-30
 

@@ -26,29 +26,23 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
   - Tests: 138 unitarios + 56 smoke OK. Buscador probado en el Moto G9 por adb con datos simulados.
   - Verificada con la sesion de Luciano y datos reales (sectores, 102 productos y un ingreso de mercaderia).
 - **Etapa 4 (planilla A4) hecha en `dev`, sin publicar.** Sin SQL. Pestaña "Planillas" en encargados. Decidido
-  el 2026-12-30: una hoja doble faz por dia (2 fotos) con Camara y Exhibidoras juntas (`SECTORES_PLANILLA_DIARIA`);
+  el 2026-12-30: una hoja doble faz por dia (2 fotos) con Camara y Barra delante juntas (`SECTORES_PLANILLA_DIARIA`);
   los demas sectores tienen su hoja aparte. Sin fecha de impresion, porque se imprimen muchas de una tirada.
   - En la diaria, barriles y productos con decimales se cuentan solo en Camara. Entran unos 110 productos.
   - Reglas impresas: por ahora dicen "pasá los números a la app"; lo de la foto se suma en la etapa 6.
   - Los que no hace falta contar siempre van al final con su nota, igual que en la app.
   - El QR (`textoQr` en `planilla.js`) dice sectores, carilla y cada renglon.
-  - Tests: 146 unitarios + 58 smoke OK. Falta: imprimirla en papel, probarla desde el celu y publicarla.
+  - Tests: 146 unitarios + 58 smoke OK (repetidos tras la fusion). Falta: imprimirla en papel, probarla desde el celu y publicarla.
   - El tamaño de los casilleros se confirma en la etapa 5: no imprimir muchas todavia.
-- **Fusion de sectores (decidida el 2026-12-30), SQL listo y SIN aplicar:**
-  `docs/sql/pendientes/fusionar-sectores-2026-12-30.sql`. Estante Cocina pasa a Camara y Estantes Barra a Exhibidoras
-  (que pasa a llamarse "Barra delante"), sumando el stock; Deposito Superior queda igual. Probado en PGlite con las cantidades reales (16 casos, con rollback).
-  - Correrlo a la tarde, sin conteos a medias ni "sin enviar" en ningun celu. Desde ahi, contar Camara incluye el estante
-    de la cocina, y contar Barra delante incluye los estantes de la barra: el conteo pisa lo anterior.
-  - Despues: sacar los sectores viejos de `ORDEN_CATEGORIAS_SECTOR` y actualizar `docs/DATABASE.md`. `registrar_venta`
-    (ventas, sin uso en la app) busca los sectores por nombre: corregirla antes de usarla.
+- **Fusion de sectores aplicada el 2026-12-30** (`docs/sql/fusionar-sectores-2026-12-30.sql`, verificada). Quedan Camara
+  (con el estante de la cocina), Barra delante (exhibidoras y estantes de la barra) y Deposito Superior.
+  - Sectores viejos sacados del codigo en `dev`. `registrar_venta` (sin uso) sigue con los nombres viejos.
+  - Dentro de unas semanas, borrar las tablas `respaldo_fusion_*` (comando al final del SQL).
 - **Al retomar, en este orden:**
-  1. Luciano corre el SQL de la fusion (`docs/sql/pendientes/pegar.html`) y pasa el resultado. Tiene que dar
-     `quedan = "Barra delante, Camara, Deposito Superior"` y lo demas `true`.
-  2. Avisarles a los chicos antes del proximo conteo: son 3 sectores, Camara incluye el estante de la cocina y Barra
-     delante incluye los estantes de la barra.
-  3. Claude: mover el SQL a `docs/sql/`, `npm run sql`, sacar los sectores viejos, `docs/DATABASE.md`, `npm run sw`, tests.
-  4. Imprimir una hoja diaria doble faz al 100 %, completarla, revisar casilleros y las 4 marcas, y guardarla.
-  5. Publicar la etapa 4 (solo si Luciano lo pide) y seguir con la etapa 5 (prueba de lectura) usando esa hoja.
+  1. Avisarles a los chicos antes del proximo conteo: son 3 sectores, Camara incluye el estante de la cocina y Barra
+     delante incluye los estantes de la barra. El conteo pisa lo anterior.
+  2. Imprimir una hoja diaria doble faz al 100 %, completarla, revisar casilleros y las 4 marcas, y guardarla.
+  3. Publicar la etapa 4 (solo si Luciano lo pide) y seguir con la etapa 5 (prueba de lectura) usando esa hoja.
 - Avisarles tambien de "El resto está en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
 - Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en
   lugar de "Supervisor".
