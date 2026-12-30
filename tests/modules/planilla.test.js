@@ -81,7 +81,7 @@ describe("buildPlanilla", () => {
       productos: [...lista(1, 1, 1), ...lista(2, 1, 1, { permite_decimales: true })],
     });
 
-    expect(carilla.qr).toBe("SB1:1:1:1:H.1.2D");
+    expect(carilla.qr).toBe("SB2:1:1:1:H.1.2D");
   });
 });
 
@@ -116,17 +116,44 @@ describe("planilla diaria", () => {
     const contenedor = document.createElement("div");
     renderPlanillas(contenedor, [corta]);
 
-    expect(corta.qr).toBe("SB1:5-4:1:1:H.3U.H.1.2D");
+    expect(corta.qr).toBe("SB2:5-4:1:1:H.3U.H.1.2D");
     expect(
       [...contenedor.querySelectorAll(".planilla-fila")].map((fila) =>
         [...fila.querySelectorAll(".planilla-grupos > div")].map((g) => g.children.length),
       ),
-    ).toEqual([[3], [3, 3], [6]]);
+    ).toEqual([[3], [3, 3], [3, 1]]);
+  });
+
+  it("lo que no tiene sector lleva una sola cantidad, con ½, unidad u opciones", () => {
+    const conSinSector = [...categorias, { id: 27, nombre: "Produccion" }];
+    const datos = {
+      categorias: conSinSector,
+      productos: [
+        ...lista(1, 1, 27, { unidad: "cajon", permite_decimales: true }),
+        ...lista(2, 1, 27, { unidad: "bolsa" }),
+        ...lista(3, 1, 27, { unidad: "nivel" }),
+      ],
+    };
+    const [carilla] = buildPlanilla({ sectores, ...datos });
+    const contenedor = document.createElement("div");
+    renderPlanillas(contenedor, [carilla]);
+
+    expect(carilla.qr).toBe("SB2:5-4:1:1:H.1D.2U.3V");
+    expect(contenedor.querySelector(".planilla-categoria .planilla-grupos").textContent).toBe(
+      "Cantidad total",
+    );
+    expect(
+      [...contenedor.querySelectorAll(".planilla-fila")].map((fila) => [
+        fila.querySelectorAll("i").length,
+        fila.querySelector(".planilla-grupos").textContent.trim(),
+      ]),
+    ).toEqual([[4, "½cajones"], [3, "bolsas"], [3, "NadaPocosBien"]]);
+    expect(buildPlanilla({ sectores: [deposito], ...datos })).toEqual([]);
   });
 });
 
 describe("renderPlanillas", () => {
-  it("dibuja 3 casilleros, 5 con decimales, y escapa los nombres", () => {
+  it("dibuja 3 casilleros, uno mas si lleva medio, y escapa los nombres", () => {
     const contenedor = document.createElement("div");
 
     renderPlanillas(
@@ -142,7 +169,7 @@ describe("renderPlanillas", () => {
     );
 
     const filas = [...contenedor.querySelectorAll(".planilla-fila")];
-    expect(filas.map((fila) => fila.querySelectorAll("i").length)).toEqual([3, 5]);
+    expect(filas.map((fila) => fila.querySelectorAll("i").length)).toEqual([3, 4]);
     expect(filas[0].querySelector("span").textContent).toBe("<b>Soda</b>");
     expect(contenedor.querySelectorAll(".planilla-marca")).toHaveLength(4);
     expect(contenedor.querySelector(".planilla-qr path").getAttribute("d")).toMatch(/^M/);

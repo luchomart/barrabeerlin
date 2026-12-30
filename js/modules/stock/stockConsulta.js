@@ -1,4 +1,5 @@
 import { normalizarTexto, redondearCantidad } from "../../utils/format.js";
+import { obtenerIdsSinSector } from "./stockCatalog.js";
 
 // "¿Hay en stock?": busca un producto en todos los sectores y dice si hay, cuanto y donde.
 // El dato es el del ultimo conteo de cada sector (las ventas todavia no descuentan solas).
@@ -14,7 +15,14 @@ function fechaValida(valor) {
 }
 
 // Une catalogo e inventario: un item por producto con total, sectores con stock y ultimo conteo.
-export function buildConsultaStock({ productos = [], sectores = [], inventario = [] } = {}) {
+// Con `categorias`, lo que no tiene sector dice "En el bar" en lugar del sector donde se guarda.
+export function buildConsultaStock({
+  categorias = [],
+  productos = [],
+  sectores = [],
+  inventario = [],
+} = {}) {
+  const idsSinSector = obtenerIdsSinSector(categorias);
   const nombresSector = new Map(
     sectores.map((sector) => [String(sector.id), sector.nombre || `Sector ${sector.id}`]),
   );
@@ -41,12 +49,19 @@ export function buildConsultaStock({ productos = [], sectores = [], inventario =
       .sort((a, b) => b.cantidad - a.cantidad || a.sector.localeCompare(b.sector, "es"));
     const fechas = filas.map((fila) => fila.fecha).filter(Boolean);
 
+    const sinSector = idsSinSector.has(String(producto.categoria_id));
+
     return {
       id: producto.id,
+      unidad: producto.unidad || "",
       nombre: producto.nombre || `Producto ${producto.id}`,
       nombreNormalizado: normalizarTexto(producto.nombre),
       total: redondearCantidad(conStock.reduce((suma, fila) => suma + fila.cantidad, 0)),
-      sectores: conStock.map(({ sector, cantidad, fecha }) => ({ sector, cantidad, fecha })),
+      sectores: conStock.map(({ sector, cantidad, fecha }) => ({
+        sector: sinSector ? "En el bar" : sector,
+        cantidad,
+        fecha,
+      })),
       ultimoConteo: fechas.length
         ? new Date(Math.max(...fechas.map((fecha) => fecha.getTime())))
         : null,

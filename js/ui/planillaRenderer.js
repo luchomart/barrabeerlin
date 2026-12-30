@@ -1,17 +1,18 @@
 import { qrcode } from "../vendor/qrcode.js";
+import { NIVELES } from "../config.js";
+import { esNivel, nombreUnidad } from "../utils/format.js";
 import { escapeHtml } from "./renderer.js";
 
 const REGLAS = [
   "Contá todo desde cero, no copies el conteo anterior.",
   "Un número por casillero, grande y con birome oscura.",
-  "Si no hay, dejalo vacío: vale 0.",
-  "Si te equivocás, tachá todo el casillero y escribí el número al lado.",
+  "Si no hay, dejalo vacío: vale 0. Si hay medio más, marcá ½ con una cruz.",
+  "Si te equivocás, tachá y escribí el número arriba o al costado.",
   "Poné tu nombre y la fecha.",
   "<strong>Esta hoja no guarda nada:</strong> pasá los números a la app y <strong>tocá Guardar</strong>.",
 ];
 
-const CASILLEROS_ENTEROS = 3;
-const CASILLEROS_DECIMALES = 2;
+const CASILLEROS = 3;
 
 // SVG y no una imagen: sale nitido a cualquier tamaño y el navegador siempre lo imprime
 // (los fondos de CSS suele sacarlos).
@@ -35,11 +36,12 @@ export function renderQr(texto) {
 
 const casilleros = (cantidad) => "<i></i>".repeat(cantidad);
 
-function renderItem({ tipo, nombre, producto, sectores: enSectores }, sectores) {
+function renderItem({ tipo, nombre, producto, sinSector, sectores: enSectores }, sectores) {
   if (tipo === "categoria") {
     // Con varios sectores, cada titulo repite cual es cada grupo de casilleros.
-    const nombres =
-      sectores.length > 1
+    const nombres = sinSector
+      ? '<div class="planilla-grupos planilla-total"><small>Cantidad total</small></div>'
+      : sectores.length > 1
         ? `<div class="planilla-grupos">${sectores.map((s) => `<small>${escapeHtml(s.nombre)}</small>`).join("")}</div>`
         : "";
 
@@ -50,14 +52,25 @@ function renderItem({ tipo, nombre, producto, sectores: enSectores }, sectores) 
     return `<p class="planilla-nota"><strong>No hace falta contarlos siempre.</strong> Vacío: queda como estaba. Si no hay más, poné 0.</p>`;
   }
 
-  const decimales = producto.permite_decimales ? `<b>,</b>${casilleros(CASILLEROS_DECIMALES)}` : "";
-  const grupo = `<div>${casilleros(CASILLEROS_ENTEROS)}${decimales}</div>`;
+  const texto = `<span>${escapeHtml(producto.nombre)}</span>`;
 
-  return `
-    <div class="planilla-fila${producto.permite_decimales ? " planilla-decimal" : ""}">
-      <span>${escapeHtml(producto.nombre)}</span>
-      <div class="planilla-grupos">${grupo.repeat(enSectores)}</div>
-    </div>`;
+  if (esNivel(producto)) {
+    const opciones = NIVELES.map((nivel) => `<div><i></i><em>${nivel}</em></div>`).join("");
+
+    return `<div class="planilla-fila">${texto}<div class="planilla-grupos planilla-nivel">${opciones}</div></div>`;
+  }
+
+  const grupo = `<div>${casilleros(CASILLEROS)}</div>`;
+  const unidad = nombreUnidad(producto.unidad);
+
+  // Una sola cantidad: casilleros, el de medio (si lleva) y la unidad.
+  if (producto.permite_decimales || unidad) {
+    const medio = `<div class="planilla-medio">${producto.permite_decimales ? "<i>½</i>" : ""}</div>`;
+
+    return `<div class="planilla-fila">${texto}<div class="planilla-grupos planilla-total">${grupo}${medio}<em>${escapeHtml(unidad)}</em></div></div>`;
+  }
+
+  return `<div class="planilla-fila">${texto}<div class="planilla-grupos">${grupo.repeat(enSectores)}</div></div>`;
 }
 
 function renderCarilla(carilla) {

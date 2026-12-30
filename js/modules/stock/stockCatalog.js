@@ -1,10 +1,21 @@
 import {
+  CATEGORIAS_SIN_SECTOR,
   CATEGORIA_VIRTUAL_BARRILES,
   NOMBRE_CATEGORIA_BARRILES,
   ORDEN_CATEGORIAS_SECTOR,
   PRODUCTOS_BARRILES_CAMARA,
+  SECTOR_SIN_SECTOR,
 } from "../../config.js";
 import { normalizarTexto } from "../../utils/format.js";
+
+// Ids de las categorias que se cuentan una sola vez para todo el bar (hielo, frutas, vasos).
+export function obtenerIdsSinSector(categorias = []) {
+  return new Set(
+    (Array.isArray(categorias) ? categorias : [])
+      .filter((categoria) => CATEGORIAS_SIN_SECTOR.includes(normalizarTexto(categoria?.nombre)))
+      .map((categoria) => String(categoria.id)),
+  );
+}
 
 function ordenarCategoriasPorSector(
   categorias = [],
@@ -78,7 +89,7 @@ export function obtenerProductosBarriles(
 export function buildCatalogoRenderizable({
   sectorNombre = "",
   categorias = [],
-  productos = [],
+  productos: todos = [],
   ordenCategoriasSector = {},
   categoriaVirtualBarriles = null,
   nombresBarrilesNormalizados = [],
@@ -86,6 +97,11 @@ export function buildCatalogoRenderizable({
 } = {}) {
   const sectorNormalizado = normalizarTexto(sectorNombre);
   const esCamara = sectorNormalizado === "camara";
+  const idsSinSector = obtenerIdsSinSector(categorias);
+  const productos = (Array.isArray(todos) ? todos : []).filter(
+    (producto) =>
+      sectorNormalizado === SECTOR_SIN_SECTOR || !idsSinSector.has(String(producto.categoria_id)),
+  );
   const categoriasOrdenadas = ordenarCategoriasPorSector(
     categorias,
     sectorNombre,
@@ -101,7 +117,7 @@ export function buildCatalogoRenderizable({
     const idsBarriles = new Set(
       barriles.map((producto) => String(producto.id)),
     );
-    const productosNoBarriles = (Array.isArray(productos) ? productos : []).filter(
+    const productosNoBarriles = productos.filter(
       (producto) => !idsBarriles.has(String(producto.id)),
     );
     const barrilesAgrupados = barriles.map((producto) => ({
@@ -125,7 +141,7 @@ export function buildCatalogoRenderizable({
     barriles,
     sinBarrilesConfigurados: false,
     categorias: categoriasOrdenadas,
-    productos: (Array.isArray(productos) ? productos : []).filter(
+    productos: productos.filter(
       (producto) =>
         !esProductoBarril(
           producto,

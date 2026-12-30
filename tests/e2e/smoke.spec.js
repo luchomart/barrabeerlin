@@ -1710,3 +1710,65 @@ test("supervisor smoke: la planilla diaria entra en la hoja aunque haya nombres 
   });
   expect(problemas).toEqual([]);
 });
+
+test("stock smoke: lo que no tiene sector se cuenta solo en Camara, con unidad u opciones", async ({ page }) => {
+  await mockAppServices(page);
+  await page.addInitScript(() => {
+    globalThis.__mockCatalogo = {
+      productos: [
+        { id: 201, nombre: "Coca Cola", categoria_id: 2, orden: 1 },
+        { id: 127, nombre: "Naranja", categoria_id: 27, orden: 2, permite_decimales: true, unidad: "cajon" },
+        { id: 140, nombre: "Sorbetes", categoria_id: 28, orden: 3, unidad: "nivel" },
+      ],
+      categorias: [
+        { id: 2, nombre: "Gaseosas" },
+        { id: 27, nombre: "Produccion" },
+        { id: 28, nombre: "Deposito" },
+      ],
+      empleados: [{ id: 1, nombre: "Karen" }],
+    };
+    globalThis.__mockInventarioSector = {
+      1: [{ producto_id: 127, cantidad: 2.5 }, { producto_id: 140, cantidad: 1 }],
+    };
+  });
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+
+  await page.selectOption("#select-sector", { label: "Barra delante" });
+  await expect(page.locator(".categoria-bloque")).toHaveCount(1);
+  await expect(page.locator(".nota-sin-sector")).toHaveCount(0);
+
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await expect(page.locator(".nota-sin-sector")).toHaveCount(1);
+  await expect(filaProducto(page, 127)).toContainText("cajones");
+  await page.locator(".categoria-titulo", { hasText: "Gaseosas" }).click();
+  await page.locator('input[data-id="201"]').fill("4");
+
+  // El aviso de lo que queda en 0 habla en cajones y en "Pocos".
+  await page.click("#btn-guardar");
+  await expect(page.locator("#dialogo-pregunta li")).toHaveText(["Naranja (2,5 cajones)", "Sorbetes (Pocos)"]);
+  await responder(page, "revisar");
+
+  await page.locator('input[data-id="127"]').fill("1,5");
+  await page.locator(".categoria-titulo", { hasText: "Deposito" }).click();
+  const bien = filaProducto(page, 140).locator(".btn-nivel", { hasText: "Bien" });
+  await bien.click();
+  await expect(bien).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#progreso-conteo")).toHaveText("Todas las categorías completas");
+
+  // Lo elegido sigue al volver al sector sin haber guardado.
+  await page.selectOption("#select-sector", { label: "Barra delante" });
+  await responder(page, "sin-guardar");
+  await expect(filaProducto(page, 140)).toHaveCount(0);
+  await page.selectOption("#select-sector", { label: "Camara" });
+  await expect(bien).toHaveAttribute("aria-pressed", "true");
+
+  await guardarConteo(page);
+  await expect(page.locator("#comprobante-conteo")).toContainText("Camara guardado");
+  const guardado = await page.evaluate(() => globalThis.__mockUltimoGuardado);
+  expect(guardado.map(({ producto_id: id, cantidad }) => [String(id), cantidad])).toEqual([
+    ["201", 4],
+    ["127", 1.5],
+    ["140", 2],
+  ]);
+});

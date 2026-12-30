@@ -1,6 +1,6 @@
 import { SECTORES_PLANILLA_DIARIA } from "../../config.js";
-import { normalizarTexto } from "../../utils/format.js";
-import { buildCatalogoSector } from "../stock/stockCatalog.js";
+import { esNivel, normalizarTexto } from "../../utils/format.js";
+import { buildCatalogoSector, obtenerIdsSinSector } from "../stock/stockCatalog.js";
 
 // Planilla A4 para contar en papel: que va en cada carilla y en que orden (el mismo de la app).
 
@@ -12,9 +12,12 @@ const COLUMNAS = 2;
 const alto = (items) => items.reduce((total, item) => total + ALTO[item.tipo], 0);
 
 function buildBloques(categorias, productos, opcional) {
+  const idsSinSector = obtenerIdsSinSector(categorias);
+
   return categorias
     .map((categoria) => ({
       nombre: categoria.nombre,
+      sinSector: idsSinSector.has(String(categoria.id)),
       productos: productos.filter(
         (producto) =>
           String(producto.categoria_id) === String(categoria.id) &&
@@ -45,10 +48,10 @@ function repartir(bloques, limite) {
   const columnas = [[]];
   const entra = (items) => alto(columnas.at(-1)) + alto(items) <= limite;
 
-  bloques.forEach(({ nombre, productos, nota }) => {
+  bloques.forEach(({ nombre, productos, nota, sinSector }) => {
     productos.forEach((producto, indice) => {
       const fila = { tipo: "fila", producto };
-      const inicio = [{ tipo: "categoria", nombre }];
+      const inicio = [{ tipo: "categoria", nombre, sinSector }];
 
       if (nota && indice === 0) inicio.unshift({ tipo: "nota" });
 
@@ -69,19 +72,21 @@ function repartir(bloques, limite) {
 // Texto del QR: que hay en cada renglon, para leer bien una planilla vieja aunque cambie el
 // catalogo. Sin fecha: se imprimen muchas juntas. Solo usa caracteres del modo alfanumerico
 // (mayusculas), que ocupa menos.
-//   SB1:sectores (con "-"):carilla:carillas:columna/columna
-//   En cada columna, separados por ".": H = titulo, N = nota, id del producto, con U si solo se
-//   cuenta en el primer sector y D si lleva decimales (con dos sectores, tambien solo en el primero).
+//   SB2:sectores (con "-"):carilla:carillas:columna/columna
+//   En cada columna, separados por ".": H = titulo, N = nota, id del producto, con U si tiene una
+//   sola cantidad (va al primer sector), D si ademas lleva el casillero ½ y V si es Nada/Pocos/Bien.
+//   (SB1 fue la version de prueba del 2026-12-30: D eran dos casilleros despues de la coma.)
 export function textoQr({ sectores, numero, total, columnas }) {
   const codigo = ({ tipo, producto, sectores: enSectores }) => {
     if (tipo === "categoria") return "H";
     if (tipo === "nota") return "N";
+    if (esNivel(producto)) return `${producto.id}V`;
     if (producto.permite_decimales) return `${producto.id}D`;
     return `${producto.id}${enSectores < sectores.length ? "U" : ""}`;
   };
   const cuerpo = columnas.map((items) => items.map(codigo).join(".")).join("/");
 
-  return `SB1:${sectores.map(({ id }) => id).join("-")}:${numero}:${total}:${cuerpo}`;
+  return `SB2:${sectores.map(({ id }) => id).join("-")}:${numero}:${total}:${cuerpo}`;
 }
 
 // Las carillas de una planilla. Usa la menor cantidad posible y reparte parejo entre ellas.
@@ -91,7 +96,7 @@ export function buildPlanilla({ sectores, categorias = [], productos = [] }) {
     ({ nombre }) =>
       new Set(buildCatalogoSector(nombre, categorias, productos).productos.map(({ id }) => id)),
   );
-  // Con decimales no entran dos grupos de casilleros en el renglon: van solo en el primer sector.
+  // Con el casillero ½ no entran dos grupos de casilleros en el renglon: van solo en el primer sector.
   const contarSectores = (producto) =>
     producto.permite_decimales ? 1 : idsPorSector.filter((ids) => ids.has(producto.id)).length;
   const bloques = buildBloques(catalogo.categorias, catalogo.productos, false);

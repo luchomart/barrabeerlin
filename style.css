@@ -849,6 +849,40 @@ header p {
   display: none;
 }
 
+.producto-unidad {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+/* Nada / Pocos / Bien, para lo que no se cuenta de a uno. */
+.producto-nivel {
+  flex-wrap: wrap;
+}
+
+.nivel-control {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-nivel {
+  min-width: 58px;
+  min-height: 46px;
+  padding: 0 var(--sp-2);
+  border: 1.5px solid var(--border-base);
+  border-radius: var(--r-md);
+  background: var(--bg-overlay);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.btn-nivel[aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--green-bg);
+  font-weight: 700;
+}
+
 .producto-fila {
   display: flex;
   justify-content: space-between;
@@ -2950,14 +2984,46 @@ footer::before {
     width: 48.4mm;
   }
 
-  /* Los decimales crecen hacia la izquierda, asi quedan debajo del primer sector. */
   .planilla-doble .planilla-grupos div {
-    justify-content: flex-end;
     width: 22.2mm;
   }
 
-  .planilla-doble .planilla-decimal span {
-    padding-right: 19mm;
+  /* Una sola cantidad: casilleros, ½ y unidad, siempre en la misma columna. */
+  .planilla .planilla-total {
+    align-items: center;
+    gap: 1.5mm;
+    width: 48.4mm;
+  }
+
+  .planilla .planilla-categoria .planilla-total {
+    align-items: flex-start;
+  }
+
+  .planilla .planilla-total .planilla-medio {
+    width: 7mm;
+  }
+
+  .planilla .planilla-medio i {
+    color: #777;
+    font-size: 9pt;
+    font-style: normal;
+    line-height: 6.1mm;
+    text-align: center;
+  }
+
+  .planilla-fila em {
+    font-size: 8.5pt;
+    font-style: normal;
+  }
+
+  .planilla .planilla-nivel {
+    gap: 1.5mm;
+    width: auto;
+  }
+
+  .planilla .planilla-nivel div {
+    align-items: center;
+    width: auto;
   }
 
   .planilla-categoria span {
@@ -2987,11 +3053,6 @@ footer::before {
     width: 7mm;
     height: 6.6mm;
     border: 0.25mm solid #777;
-  }
-
-  .planilla-fila b {
-    align-self: flex-end;
-    font-size: 13pt;
   }
 
   .planilla-pie {

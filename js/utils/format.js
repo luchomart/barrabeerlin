@@ -1,3 +1,5 @@
+import { NIVELES, UNIDAD_NIVEL, UNIDADES } from "../config.js";
+
 export function normalizarTexto(texto) {
   return (texto || "")
     .toLowerCase()
@@ -29,6 +31,28 @@ export function leerCantidad(valor) {
 // Para mostrar: coma decimal y sin ceros de mas ("2,5", "3", "-0,25").
 export function formatearCantidad(valor) {
   return String(redondearCantidad(valor)).replace(".", ",");
+}
+
+export const esNivel = (producto) => producto?.unidad === UNIDAD_NIVEL;
+
+// "cajones" o, si es uno o menos, "cajón". Vacio si el producto no tiene unidad.
+export function nombreUnidad(unidad, cantidad = 2) {
+  if (!unidad || unidad === UNIDAD_NIVEL) return "";
+
+  const [singular, plural] = UNIDADES[unidad] || [unidad, unidad];
+
+  return cantidad > 0 && cantidad <= 1 ? singular : plural;
+}
+
+// Cantidad de un producto con su unidad: "2,5 cajones", "Pocos" o, sin unidad, "12".
+export function formatearStock(cantidad, unidad) {
+  if (unidad === UNIDAD_NIVEL) {
+    return NIVELES[Math.min(NIVELES.length - 1, Math.max(0, Math.round(Number(cantidad) || 0)))];
+  }
+
+  return [formatearCantidad(cantidad), nombreUnidad(unidad, Number(cantidad))]
+    .filter(Boolean)
+    .join(" ");
 }
 
 // "hoy 21:40", "ayer 21:40" o "18/11 21:40".

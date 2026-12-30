@@ -38,11 +38,23 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
   (con el estante de la cocina), Barra delante (exhibidoras y estantes de la barra) y Deposito Superior.
   - Sectores viejos sacados del codigo en `dev`. `registrar_venta` (sin uso) sigue con los nombres viejos.
   - Dentro de unas semanas, borrar las tablas `respaldo_fusion_*` (comando al final del SQL).
+- **Productos sin sector y unidades, hecho en `dev` el 2026-12-30.** Sale de la primera hoja completada a mano: hielo,
+  frutas, etc. no tienen sector ("hay lo que hay") y se anotaban afuera de los casilleros.
+  - Produccion y Deposito (`CATEGORIAS_SIN_SECTOR`) se cuentan una sola vez, en Camara. `productos.unidad` da la unidad.
+  - Medios: casillero ½ (solo en papel, en la app se escribe 2,5). Sorbetes: Nada / Pocos / Bien (0, 1, 2).
+  - El QR pasa a `SB2`. La hoja impresa con `SB1` es solo de prueba.
+  - SQL listo y SIN aplicar: `docs/sql/pendientes/sin-sector-2026-12-30.sql` (probado en PGlite, con rollback).
+  - Falta: elegir la unidad desde encargados (un producto nuevo queda sin unidad).
+- **Prueba en papel (2026-12-30):** las 4 marcas salen enteras. El QR se leyo en fotos con sombra y hoja curva, pero el de
+  la carilla 2 solo a 1500x2000: no achicar la foto antes de leerlo. Para la etapa 5: leer el numero sin importar en que
+  casillero cae (escribieron un 8 en el primero) y preguntar por los tachados sin numero nuevo.
+- Los navegadores no dejan pedir doble faz desde una pagina, y esta PC no tiene CUPS: se imprimio desde un PDF.
 - **Al retomar, en este orden:**
-  1. Avisarles a los chicos antes del proximo conteo: son 3 sectores, Camara incluye el estante de la cocina y Barra
-     delante incluye los estantes de la barra. El conteo pisa lo anterior.
-  2. Imprimir una hoja diaria doble faz al 100 %, completarla, revisar casilleros y las 4 marcas, y guardarla.
-  3. Publicar la etapa 4 (solo si Luciano lo pide) y seguir con la etapa 5 (prueba de lectura) usando esa hoja.
+  1. Luciano corre el SQL (`docs/sql/pendientes/pegar.html`), sin nadie contando y justo antes de publicar.
+  2. Probar en papel la hoja nueva y publicar (solo si Luciano lo pide). Hasta publicar, "Barra delante" sale en la app
+     con las categorias en el orden general.
+  3. Avisarles a los chicos: 3 sectores, y hielo, frutas, vasos y sorbetes se cuentan una vez, con Camara.
+  4. Etapa 5 (prueba de lectura) con las fotos de la hoja nueva.
 - Avisarles tambien de "El resto está en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
 - Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en
   lugar de "Supervisor".
