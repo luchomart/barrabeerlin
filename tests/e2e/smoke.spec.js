@@ -221,13 +221,13 @@ test("stock smoke: progreso por categoria y aviso de lo que queda en 0 y antes h
   const progreso = page.locator("#progreso-conteo");
   const total = await page.locator(".categoria-bloque").count();
 
-  await expect(progreso).toHaveText(`0 de ${total} categorías revisadas`);
+  await expect(progreso).toHaveText(`0 de ${total} categorías completas`);
 
-  // Abrir una categoria la marca como revisada.
+  // Abrir una categoria no la completa: hace falta cargar todo o decir que el resto esta en 0.
   const primera = page.locator(".categoria-bloque").first();
   await primera.locator(".categoria-titulo").click();
-  await expect(primera.locator(".categoria-estado")).toBeVisible();
-  await expect(progreso).toHaveText(`1 de ${total} categorías revisadas`);
+  await expect(primera.locator(".categoria-estado")).toBeHidden();
+  await expect(progreso).toHaveText(`0 de ${total} categorías completas`);
 
   // Se carga solo Gin: el resto de lo que habia queda en 0 y se avisa antes de guardar.
   await page.fill("#buscar-producto", "gin");
@@ -1043,7 +1043,7 @@ test("stock smoke: ¿Hay en stock? busca en todos los sectores", async ({ page }
   await expect(coca.locator("li")).toHaveText([/^Estantes Barra · hoy/, /^Camara · hoy/]);
 
   await page.fill("#buscar-consulta", "stout");
-  await expect(dialogo.locator(".consulta-item .consulta-estado")).toHaveText("No hay");
+  await expect(dialogo.locator(".consulta-item .consulta-estado")).toHaveText("Sin contar");
 
   await page.fill("#buscar-consulta", "fernet");
   await expect(dialogo).toContainText('No hay ningún producto con "fernet"');
@@ -1081,6 +1081,42 @@ test("stock smoke: ¿Hay en stock? arranca con lo buscado y avisa sin internet",
   await expect(page.locator("#dialogo-consulta .consulta-estado")).toHaveText("Hay");
 });
 
+test("stock smoke: el resto en 0 completa la categoria y avisa si antes habia", async ({ page }) => {
+  await mockAppServices(page);
+  await page.goto("/");
+  await page.selectOption("#select-empleado", { label: "Karen" });
+  await page.selectOption("#select-sector", { label: "Camara" });
+
+  // Barriles: antes habia IPA (4) y Red Ipa (2). Se carga solo IPA.
+  const barriles = page.locator(".categoria-bloque", { hasText: "Barriles (sin pinchar)" });
+  const contador = barriles.locator(".categoria-count");
+  await barriles.locator(".categoria-titulo").click();
+  const total = await barriles.locator("input[data-id]").count();
+  await page.locator('input[data-id="101"]').fill("3");
+  await expect(contador).toHaveText(`1 de ${total}`);
+
+  // Buscando no se ofrece: habria productos ocultos.
+  await page.fill("#buscar-producto", "ipa");
+  await expect(barriles.locator(".btn-resto")).toBeHidden();
+  await page.fill("#buscar-producto", "");
+  await barriles.locator(".categoria-titulo").click();
+
+  await barriles.locator(".btn-resto").click();
+  await expect(page.locator("#dialogo-pregunta li")).toHaveText(["Red Ipa (2)"]);
+  await responder(page, "revisar");
+  await expect(page.locator('input[data-id="108"]')).toBeFocused();
+  await expect(page.locator('input[data-id="108"]')).toHaveValue("");
+
+  await barriles.locator(".btn-resto").click();
+  await responder(page, "guardar-igual");
+  await expect(page.locator('input[data-id="108"]')).toHaveValue("0");
+  await expect(page.locator('input[data-id="101"]')).toHaveValue("3");
+  await expect(barriles.locator(".categoria-estado")).toBeVisible();
+  await expect(barriles.locator(".btn-resto")).toBeHidden();
+  await expect(page.locator("#progreso-conteo")).toContainText("1 de");
+  await expect(page.locator("#sin-guardar")).toContainText(`${total} productos`);
+});
+
 test("stock smoke: lo que no se cuenta siempre conserva su stock si queda vacio", async ({ page }) => {
   await mockAppServices(page);
   await page.addInitScript(() => {
@@ -1103,7 +1139,7 @@ test("stock smoke: lo que no se cuenta siempre conserva su stock si queda vacio"
   await expect(page.locator(".categoria-bloque")).toHaveCount(3);
   await expect(page.locator(".categoria-bloque").last()).toHaveClass(/categoria-opcional/);
   await expect(page.locator(".nota-opcionales")).toContainText("siguen como estaban");
-  await expect(page.locator("#progreso-conteo")).toHaveText("0 de 2 categorías revisadas");
+  await expect(page.locator("#progreso-conteo")).toHaveText("0 de 2 categorías completas");
 
   await page.locator(".categoria-titulo").first().click();
   await page.locator('input[data-id="201"]').fill("5");

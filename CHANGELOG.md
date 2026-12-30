@@ -8,12 +8,16 @@ Sin SQL nuevo.
 
 ### Added
 - Encargados: buscador de productos (sin importar mayusculas ni acentos).
+- Conteo: "El resto está en 0" completa lo vacio de una categoria. Si algo de eso antes tenia stock, pregunta.
 
 ### Changed
 - Encargados tiene pestañas (Resumen, Productos, Reglas de conteo, Equipo y categorías) en lugar del boton
   "Administrar". En PC usa el ancho de la pantalla, con el menu a la izquierda; en el celu van arriba.
 - Conteo en PC: mas ancho, productos en 2 columnas y pie en una sola fila. En el celu no cambia nada.
 - "Sin cambios" de Cambios de stock viene plegado.
+- Conteo: cada categoria muestra cuanto falta ("3 de 8") y dice "Completa" solo con todo cargado. Antes decia
+  "Revisada" con solo abrirla.
+- "¿Hay en stock?" dice "Sin contar" para lo que nunca se conto, en lugar de "No hay".
 - Encargados se actualiza sin tapar con "Cargando…" lo que ya se ve, y volver a la ventana no cierra lo abierto.
 
 ## v0.11.0 - 2026-12-30

@@ -167,17 +167,39 @@ const ICONO_FLECHA =
   '<path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="2" ' +
   'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-// Una categoria queda "revisada" cuando se abre o se toca alguno de sus productos.
-export function marcarCategoriaRevisada(bloque) {
-  if (!bloque || bloque.classList.contains("categoria-revisada")) return;
+// Cuanto falta en la categoria: "8" sin empezar, "3 de 8" a medias y "Completa" solo cuando
+// todos los productos tienen una cantidad (el 0 cuenta; vacio o ilegible, no).
+export function actualizarAvanceCategoria(bloque) {
+  if (!bloque) return false;
 
-  bloque.classList.add("categoria-revisada");
-
+  const inputs = [...bloque.querySelectorAll("input[data-id]")];
+  const total = inputs.length;
+  const cargados = inputs.filter(
+    (input) => input.value.trim() !== "" && !Number.isNaN(leerCantidadInput(input)),
+  ).length;
+  const completa = total > 0 && cargados === total;
+  const contador = bloque.querySelector(".categoria-count");
   const estado = bloque.querySelector(".categoria-estado");
+  const resto = bloque.querySelector(".btn-resto");
 
-  if (estado) {
-    estado.hidden = false;
+  bloque.classList.toggle("categoria-completa", completa);
+
+  if (contador) {
+    contador.textContent = cargados ? `${cargados} de ${total}` : String(total);
+    contador.setAttribute(
+      "aria-label",
+      cargados ? `${cargados} de ${total} productos cargados` : `${total} productos`,
+    );
   }
+
+  if (estado) estado.hidden = !completa;
+
+  if (resto) {
+    resto.hidden = completa;
+    resto.textContent = cargados ? "El resto está en 0" : "Está todo en 0";
+  }
+
+  return completa;
 }
 
 // Fila de un producto con su cantidad y los botones − / +.
@@ -318,7 +340,7 @@ export function renderProductos(
         <span class="categoria-nombre">${escapeHtml(categoria.nombre)}</span>
         <span class="categoria-count" aria-label="${productosCategoria.length} productos">${productosCategoria.length}</span>
       </span>
-      <span class="categoria-estado" hidden>${ICONO_CHECK}<span>Revisada</span></span>
+      <span class="categoria-estado" hidden>${ICONO_CHECK}<span>Completa</span></span>
     `;
 
     const productosDiv = document.createElement("div");
@@ -332,7 +354,6 @@ export function renderProductos(
       titulo.setAttribute("aria-expanded", String(!abierta));
 
       if (!abierta) {
-        marcarCategoriaRevisada(contenedor);
         onCategoriaAbierta(contenedor);
       }
     });
@@ -341,8 +362,18 @@ export function renderProductos(
       productosDiv.appendChild(crearFilaProducto(producto, { onInput, opcional }));
     });
 
+    // Los opcionales vacios conservan su stock: ahi no se ofrece ponerlos en 0.
+    if (!opcional) {
+      const resto = document.createElement("button");
+      resto.type = "button";
+      resto.className = "btn-resto";
+      resto.dataset.accion = "resto-en-cero";
+      productosDiv.appendChild(resto);
+    }
+
     contenedor.appendChild(titulo);
     contenedor.appendChild(productosDiv);
+    actualizarAvanceCategoria(contenedor);
 
     listaProductos.appendChild(contenedor);
   });
@@ -554,6 +585,12 @@ export function renderConsultaStock(
   const items = resultados
     .map((item) => {
       const hay = item.total > 0;
+      // Nunca contado no es lo mismo que "No hay": no se sabe.
+      const estado = hay
+        ? { clase: "hay", texto: "Hay" }
+        : item.ultimoConteo
+          ? { clase: "no-hay", texto: "No hay" }
+          : { clase: "sin-contar", texto: "Sin contar" };
       const detalle = hay
         ? item.sectores
             .map((s) => {
@@ -567,16 +604,14 @@ export function renderConsultaStock(
         : `<li class="consulta-fecha">${
             item.ultimoConteo
               ? `Último conteo: ${escapeHtml(formatearFechaConteo(item.ultimoConteo, ahora))}`
-              : "Todavía no se contó"
+              : "Todavía no se contó en ningún sector"
           }</li>`;
 
       return `
         <li class="consulta-item">
           <div class="consulta-item-cabecera">
             <span class="consulta-nombre">${escapeHtml(item.nombre)}</span>
-            <span class="consulta-estado consulta-${hay ? "hay" : "no-hay"}">${
-              hay ? "Hay" : "No hay"
-            }</span>
+            <span class="consulta-estado consulta-${estado.clase}">${estado.texto}</span>
           </div>
           <ul class="consulta-sectores">${detalle}</ul>
         </li>

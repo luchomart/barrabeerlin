@@ -22,6 +22,7 @@ import {
 } from "../../services/inventarioService.js";
 
 import {
+  actualizarAvanceCategoria,
   renderAvisoGuardar,
   renderAvisoStock,
   renderComprobante,
@@ -33,7 +34,6 @@ import {
   cerrarTecladoConEnter,
   desenfocarAlCerrarTeclado,
   leerCantidadInput,
-  marcarCategoriaRevisada,
   preguntar,
   validarInputCantidad,
   valorInputCantidad,
@@ -190,34 +190,27 @@ export function initStockApp() {
 
   // ---------- Progreso del conteo y aviso junto a Guardar ----------
 
-  function categoriasSinRevisar() {
-    return Array.from(
-      listaProductos.querySelectorAll(
-        ".categoria-bloque:not(.categoria-opcional):not(.categoria-revisada)",
-      ),
-    );
-  }
-
   function actualizarProgreso() {
-    const total = listaProductos.querySelectorAll(
-      ".categoria-bloque:not(.categoria-opcional)",
-    ).length;
+    const bloques = [
+      ...listaProductos.querySelectorAll(".categoria-bloque:not(.categoria-opcional)"),
+    ];
+    const total = bloques.length;
 
     if (!sectorRenderizado || !total) {
       progresoConteo.hidden = true;
       return;
     }
 
-    const revisadas = total - categoriasSinRevisar().length;
-    const completo = revisadas === total;
+    const completas = bloques.filter((bloque) =>
+      bloque.classList.contains("categoria-completa"),
+    ).length;
+    const completo = completas === total;
 
     progresoConteo.hidden = false;
     progresoConteo.classList.toggle("progreso-completo", completo);
     progresoConteo.textContent = completo
-      ? total === 1
-        ? "Revisaste la única categoría"
-        : `Revisaste las ${total} categorías`
-      : `${revisadas} de ${total} categorías revisadas`;
+      ? "Todas las categorías completas"
+      : `${completas} de ${total} categorías completas`;
   }
 
   function ocultarAvisoGuardar() {
@@ -375,7 +368,7 @@ export function initStockApp() {
 
   function manejarCambioInput(input) {
     input.classList.toggle("input-modificado", input.value.trim() !== "");
-    marcarCategoriaRevisada(input.closest(".categoria-bloque"));
+    actualizarAvanceCategoria(input.closest(".categoria-bloque"));
     appState.setCambiosPendientes(inputsCargados().length > 0);
     actualizarBorrador();
     ocultarAvisoGuardar();
@@ -423,7 +416,7 @@ export function initStockApp() {
       input.value = Number.isNaN(cantidad) ? valor : valorInputCantidad(input, cantidad);
       validarInputCantidad(input);
       input.classList.add("input-modificado");
-      marcarCategoriaRevisada(input.closest(".categoria-bloque"));
+      actualizarAvanceCategoria(input.closest(".categoria-bloque"));
       aplicados += 1;
     });
 
@@ -712,7 +705,6 @@ export function initStockApp() {
     const inputs = todos.filter((input) => !input.dataset.opcional);
     const vacios = inputs.filter((input) => input.value.trim() === "");
     const sectorNombre = obtenerNombreSectorSeleccionado();
-    const guardarIgual = { accion: "guardar-igual", texto: "Guardar igual" };
 
     if (vacios.length && !inputsCargados().length) {
       const accion = await preguntar(dialogoPregunta, {
@@ -729,7 +721,15 @@ export function initStockApp() {
       return accion === "guardar-igual";
     }
 
+    return confirmarPasanACero(vacios, anterior, "Guardar igual");
+  }
+
+  // Avisa que productos vacios van a quedar en 0 teniendo stock antes. true = seguir.
+  async function confirmarPasanACero(vacios, anterior, textoSeguir) {
     if (!vacios.length) return true;
+
+    const sectorNombre = obtenerNombreSectorSeleccionado();
+    const guardarIgual = { accion: "guardar-igual", texto: textoSeguir };
 
     if (!anterior) {
       const accion = await preguntar(dialogoPregunta, {
@@ -754,7 +754,10 @@ export function initStockApp() {
 
     const accion = await preguntar(dialogoPregunta, {
       titulo: "Quedan en 0 y antes había",
-      texto: `No cargaste ${enCero.length === 1 ? "este producto" : "estos productos"} en ${sectorNombre}. Si ya no hay, guardá igual.` + aclaracion,
+      texto:
+        `No cargaste ${enCero.length === 1 ? "este producto" : "estos productos"} en ${sectorNombre}. ` +
+        `Si ya no hay, tocá «${textoSeguir}».` +
+        aclaracion,
       lista: enCero.map(
         (input) =>
           `${nombreProducto(input)} (${formatearCantidad(anterior.cantidades.get(input.dataset.id))})`,
@@ -765,6 +768,34 @@ export function initStockApp() {
     if (accion === "revisar") irAProducto(enCero[0]);
 
     return accion === "guardar-igual";
+  }
+
+  // "El resto está en 0": completa con 0 lo vacio de la categoria. Como despues ya no queda
+  // vacio, la pregunta por lo que antes habia se hace aca y no al guardar.
+  async function ponerRestoEnCero(boton) {
+    if (guardando || dialogoPregunta.open) return;
+
+    const bloque = boton.closest(".categoria-bloque");
+    const sector = appState.sector;
+    const buscarVacios = () =>
+      [...bloque.querySelectorAll("input[data-id]")].filter((input) => input.value.trim() === "");
+
+    boton.disabled = true;
+
+    const anterior = await leerStockAnterior(sector);
+
+    boton.disabled = false;
+
+    // Mientras se esperaba se pudo cambiar de sector o cargar algo mas.
+    if (!bloque.isConnected || appState.sector !== sector || dialogoPregunta.open) return;
+    if (!(await confirmarPasanACero(buscarVacios(), anterior, "Poner en 0"))) return;
+
+    buscarVacios().forEach((input) => {
+      input.value = "0";
+      input.classList.add("input-modificado");
+    });
+
+    manejarCambioInput(bloque.querySelector("input[data-id]"));
   }
 
   // Devuelve true si el conteo quedo guardado (en Supabase o en la cola de este celular).
@@ -1526,6 +1557,13 @@ export function initStockApp() {
   });
 
   listaProductos.addEventListener("click", (event) => {
+    const resto = event.target.closest('[data-accion="resto-en-cero"]');
+
+    if (resto) {
+      ponerRestoEnCero(resto);
+      return;
+    }
+
     if (!event.target.closest("#btn-reintentar-carga")) return;
 
     listaProductos.innerHTML = '<div class="loader">Cargando productos…</div>';

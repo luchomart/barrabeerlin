@@ -490,6 +490,12 @@ header p {
   border: 1px solid var(--red-border);
 }
 
+.consulta-sin-contar {
+  color: var(--text-secondary);
+  background: var(--bg-overlay);
+  border: 1px solid var(--border-base);
+}
+
 .consulta-sectores {
   margin-top: var(--sp-1);
   font-size: 0.875rem;
@@ -671,7 +677,7 @@ header p {
   letter-spacing: 0;
 }
 
-/* Marca de "ya la miraste" */
+/* Todos sus productos tienen cantidad */
 .categoria-estado {
   display: inline-flex;
   align-items: center;
@@ -694,6 +700,39 @@ header p {
 }
 
 .categoria-cerrada {
+  display: none;
+}
+
+/* Completa con 0 lo que quedo vacio en la categoria */
+.btn-resto {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--sp-4);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--border-strong);
+}
+
+.btn-resto:active {
+  background: var(--bg-overlay);
+}
+
+.btn-resto:focus-visible {
+  outline-offset: -2px;
+}
+
+.btn-resto:disabled {
+  color: var(--text-muted);
+  cursor: wait;
+}
+
+/* Buscando no se ven todos los productos: ponerlos en 0 seria a ciegas */
+.btn-resto[hidden],
+#lista-productos.buscando .btn-resto {
   display: none;
 }
 
@@ -2484,6 +2523,10 @@ footer::before {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: var(--sp-5);
+  }
+
+  #lista-productos .btn-resto {
+    grid-column: 1 / -1;
   }
 
   /* Pie en una fila: guardar y stock total. Los avisos van arriba, a todo el ancho. */
