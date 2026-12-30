@@ -2,7 +2,7 @@
 
 Historial de cambios de Stock Barra.
 
-## Sin publicar
+## v0.13.0 - 2026-12-30
 
 Sin SQL nuevo.
 
