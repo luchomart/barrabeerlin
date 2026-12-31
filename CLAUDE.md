@@ -81,4 +81,7 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 - Lector de la planilla (`lectura/`): no subir fotos ni `datos/`. Usa su propio `.venv` (torch CPU), `.venv-gpu`
   (torch ROCm, 15 GB, para entrenar en la placa) y `node_modules`. Al instalar torch, `TMPDIR` en el disco: `/tmp` tiene cupo.
   CVL solo para medir (CC BY-NC). No juzgar un cambio solo con nuestras fotos: correr tambien `examen.py` y `aguante.mjs`.
+- Hoja nueva llenada a mano: copiar la foto a `lectura/fotos/`, cargarla en `verdad.py` con su version de `geo-vN.json`, correrlo y
+  despues `node hojas.mjs <foto>`. Si salen muchos "1" de mas, mirar la ubicacion con `ver.mjs` antes de culpar a la red.
+  Las fotos que Luciano manda desde el celu quedan en `~/.cache/tamacode/celu/`.
 - PDF de la planilla para imprimir: `lectura/hoja.mjs`. En esta PC no hay CUPS: Luciano imprime el PDF desde otro lado.
