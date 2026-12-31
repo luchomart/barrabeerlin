@@ -1,7 +1,11 @@
+import { CATEGORIAS_SIN_SECTOR, NIVELES } from "../config.js";
 import {
+  esNivel,
   formatearCantidad,
   formatearFechaConteo,
+  formatearStock,
   leerCantidad,
+  nombreUnidad,
   normalizarTexto,
   redondearCantidad,
 } from "../utils/format.js";
@@ -177,12 +181,50 @@ const ICONO_FLECHA =
   '<path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="2" ' +
   'stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+// Refleja el valor guardado en los botones Nada / Pocos / Bien (cambia tambien al recuperar un
+// borrador o al poner el resto en 0).
+function marcarNivel(input) {
+  input.parentElement.querySelectorAll("[data-nivel]").forEach((boton) => {
+    boton.setAttribute("aria-pressed", String(boton.dataset.nivel === input.value.trim()));
+  });
+}
+
+// Producto que no se cuenta: se elige una opcion. El valor va en un campo oculto, asi se guarda,
+// se recupera y se valida igual que las cantidades.
+function crearFilaNivel(fila, producto, { onInput, opcional }) {
+  const nombre = escapeHtml(producto.nombre);
+
+  fila.classList.add("producto-nivel");
+  fila.innerHTML = `
+    <span class="producto-nombre">${nombre}</span>
+    <span class="nivel-control" role="group" aria-label="Cuánto hay de ${nombre}">
+      ${NIVELES.map((nivel, valor) => `<button type="button" class="btn-nivel" data-nivel="${valor}" aria-pressed="false">${nivel}</button>`).join("")}
+      <input type="hidden" value="" data-unidad="${escapeHtml(producto.unidad)}"${opcional ? ' data-opcional="1"' : ""} data-id="${escapeHtml(producto.id)}">
+    </span>
+  `;
+
+  const input = fila.querySelector("input");
+
+  fila.querySelectorAll("[data-nivel]").forEach((boton) => {
+    boton.addEventListener("click", () => {
+      // Tocar de nuevo la elegida la saca.
+      input.value = input.value === boton.dataset.nivel ? "" : boton.dataset.nivel;
+      marcarNivel(input);
+      onInput(input);
+    });
+  });
+
+  return fila;
+}
+
 // Cuanto falta en la categoria: "8" sin empezar, "3 de 8" a medias y "Completa" solo cuando
 // todos los productos tienen una cantidad (el 0 cuenta; vacio o ilegible, no).
 export function actualizarAvanceCategoria(bloque) {
   if (!bloque) return false;
 
   const inputs = [...bloque.querySelectorAll("input[data-id]")];
+  inputs.forEach(marcarNivel);
+
   const total = inputs.length;
   const cargados = inputs.filter(
     (input) => input.value.trim() !== "" && !Number.isNaN(leerCantidadInput(input)),
@@ -223,16 +265,19 @@ export function crearFilaProducto(producto, { onInput = () => {}, opcional = fal
   // Los productos con decimales (admin) usan teclado decimal: acepta "1,5" y "1.5".
   // Todos son type="text": en type="number" Chrome de Android ignora enterkeyhint y la
   // tecla del teclado pasa al producto siguiente en vez de decir "Listo".
+  if (esNivel(producto)) return crearFilaNivel(fila, producto, { onInput, opcional });
+
+  const unidad = escapeHtml(nombreUnidad(producto.unidad));
   const conDecimales = producto.permite_decimales === true;
   const atributosInput = conDecimales
     ? 'type="text" inputmode="decimal" data-decimales="1"'
     : 'type="text" inputmode="numeric"';
   fila.innerHTML = `
-    <span class="producto-nombre">${nombre}</span>
+    <span class="producto-nombre">${nombre}${unidad ? ` <small class="producto-unidad">${unidad}</small>` : ""}</span>
     <span class="cantidad-control">
       <button type="button" class="btn-cantidad" data-paso="-1" aria-label="Restar uno a ${nombre}">${ICONO_MENOS}</button>
       <input ${atributosInput} value="" placeholder="–" autocomplete="off" enterkeyhint="done"${opcional ? ' data-opcional="1"' : ""}
-        data-id="${escapeHtml(producto.id)}" aria-label="Cantidad de ${nombre}">
+        data-unidad="${escapeHtml(producto.unidad || "")}" data-id="${escapeHtml(producto.id)}" aria-label="Cantidad de ${nombre}${unidad ? `, en ${unidad}` : ""}">
       <button type="button" class="btn-cantidad" data-paso="1" aria-label="Sumar uno a ${nombre}">${ICONO_MAS}</button>
     </span>
   `;
@@ -329,7 +374,21 @@ export function renderProductos(
   // Al final, los que no hace falta contar siempre (admin): vacios conservan su stock.
   const opcionales = bloques(true);
 
-  [...bloques(false), ...opcionales].forEach(({ categoria, opcional, productosCategoria }) => {
+  const esSinSector = ({ nombre }) => CATEGORIAS_SIN_SECTOR.includes(normalizarTexto(nombre));
+  const todos = [...bloques(false), ...opcionales];
+  const primeroSinSector = todos.find(({ categoria }) => esSinSector(categoria));
+
+  todos.forEach((datosBloque) => {
+    const { categoria, opcional, productosCategoria } = datosBloque;
+
+    if (datosBloque === primeroSinSector) {
+      const nota = document.createElement("p");
+      nota.className = "nota-opcionales nota-sin-sector";
+      nota.innerHTML =
+        "<strong>Sin sector.</strong> Contá todo lo que hay en el bar, esté donde esté.";
+      listaProductos.appendChild(nota);
+    }
+
     if (opcional && categoria === opcionales[0].categoria) {
       const nota = document.createElement("p");
       nota.className = "nota-opcionales";
@@ -804,8 +863,8 @@ export function renderSupervisorIngresos(container, ingresos = [], ahora = new D
           <ul class="ingreso-productos">
             ${ingreso.productos
               .map(
-                ({ nombre, cantidad }) =>
-                  `<li><span>${escapeHtml(nombre)}</span> <b>+${formatearCantidad(cantidad)}</b></li>`,
+                ({ nombre, cantidad, unidad }) =>
+                  `<li><span>${escapeHtml(nombre)}</span> <b>+${escapeHtml(formatearStock(cantidad, unidad))}</b></li>`,
               )
               .join("")}
           </ul>
@@ -873,14 +932,14 @@ export function renderStockEncargados(
       const items = grupo.productos
         .map((item) => {
           const total = item.ultimoConteo
-            ? `<b class="stock-total${item.total ? "" : " stock-total-cero"}">${formatearCantidad(item.total)}</b>`
+            ? `<b class="stock-total${item.total ? "" : " stock-total-cero"}">${escapeHtml(formatearStock(item.total, item.unidad))}</b>`
             : '<span class="consulta-estado consulta-sin-contar">Sin contar</span>';
           // Con un sector elegido, el total ya es el de ese sector.
           const detalle =
             sector || !item.sectores.length
               ? ""
               : `<ul class="consulta-sectores stock-sectores">${item.sectores
-                  .map((s) => `<li>${escapeHtml(s.sector)} <b>${formatearCantidad(s.cantidad)}</b></li>`)
+                  .map((s) => `<li>${escapeHtml(s.sector)} <b>${escapeHtml(formatearStock(s.cantidad, item.unidad))}</b></li>`)
                   .join("")}</ul>`;
 
           return `

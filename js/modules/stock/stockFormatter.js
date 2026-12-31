@@ -1,7 +1,9 @@
 import { getInventarioTotal } from "../../services/inventarioService.js";
 
 import {
+  esNivel,
   formatearCantidad,
+  formatearStock,
   normalizarTexto,
   redondearCantidad,
 } from "../../utils/format.js";
@@ -217,7 +219,10 @@ export function buildStockChangesReport(
   }
 
   const nombresPorProducto = construirMapaProductos(productos);
+  // "Pocos" y "Bien" no son cantidades: su diferencia no dice nada.
+  const idsNivel = new Set(productos.filter(esNivel).map(({ id }) => String(id)));
   const items = diferencias
+    .filter((item) => !idsNivel.has(String(item?.producto_id)))
     .map((item) => enriquecerCambioStock(item, nombresPorProducto))
     .filter((item) => Number.isFinite(item.producto_id))
     .sort((a, b) => {
@@ -290,7 +295,7 @@ export function formatWhatsappText(data, productos = [], fecha = new Date()) {
       const cantidad = Number(stockPorProducto[producto.id]) || 0;
 
       if (cantidad > 0) {
-        lineas.push(`${producto.nombre}: ${formatearCantidad(cantidad)}`);
+        lineas.push(`${producto.nombre}: ${formatearStock(cantidad, producto.unidad)}`);
         total = redondearCantidad(total + cantidad);
       } else if (producto.avisar_sin_stock !== false) {
         // Los marcados en el admin como "no avisar si estan en 0" no se listan.
@@ -302,7 +307,11 @@ export function formatWhatsappText(data, productos = [], fecha = new Date()) {
       const emoji = obtenerEmojiCategoria(categoria.nombre);
       const titulo = String(categoria.nombre || "").toUpperCase();
 
-      bloques.push(`${emoji} *${titulo}* · ${formatearCantidad(total)}\n${lineas.join("\n")}`);
+      // Sumar bolsas con cajones no dice nada: esas categorias van sin total.
+      const conUnidad = productosCategoria.some(({ unidad }) => unidad);
+      const textoTotal = conUnidad ? "" : ` · ${formatearCantidad(total)}`;
+
+      bloques.push(`${emoji} *${titulo}*${textoTotal}\n${lineas.join("\n")}`);
     }
   });
 
@@ -331,7 +340,7 @@ export function formatPlainText(data, productos) {
       const cantidad = Number(stockPorProducto[producto.id]) || 0;
 
       if (cantidad > 0) {
-        bloque += `${producto.nombre}: ${formatearCantidad(cantidad)}\n`;
+        bloque += `${producto.nombre}: ${formatearStock(cantidad, producto.unidad)}\n`;
       }
     });
 

@@ -2,6 +2,23 @@
 
 Historial de cambios de Stock Barra.
 
+## v0.14.0 - 2026-12-31
+
+SQL: `docs/sql/fusionar-sectores-2026-12-30.sql` (aplicado el 2026-12-30) y
+`docs/sql/sin-sector-2026-12-30.sql` (aplicado el 2026-12-31).
+
+### Added
+- Encargados: pestaña "Planillas" con hojas A4 para contar en papel, para imprimir o guardar como PDF. La de todos los
+  dias junta Camara y Barra delante en una hoja doble faz; los demas sectores tienen la suya. Siguen el orden de la app y llevan reglas, marcas en las esquinas y un QR con los productos de cada carilla.
+
+### Changed
+- Cafeteria, Produccion y Deposito ya no van por sector: se cuentan una sola vez, al contar Camara, y en la planilla llevan
+  "Cantidad total". Cada producto muestra su unidad (kg, cajones, bolsas...) en la app, encargados y WhatsApp.
+- Sorbetes no se cuenta: se elige Nada, Pocos o Bien.
+- Planilla: los medios se marcan en un casillero ½ en lugar de escribir decimales.
+- Quedan 3 sectores: Camara (incluye el estante de la cocina), Barra delante (exhibidoras y estantes de la barra) y
+  Deposito Superior.
+
 ## v0.13.0 - 2026-12-30
 
 Sin SQL nuevo.

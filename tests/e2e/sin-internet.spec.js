@@ -104,7 +104,7 @@ test("sin internet: abre, deja contar dos sectores y los envia al volver", async
 
   await page.selectOption("#select-empleado", { label: "Karen" });
 
-  for (const [sector, producto] of [["Camara", "101"], ["Estantes Barra", "301"]]) {
+  for (const [sector, producto] of [["Camara", "101"], ["Barra delante", "301"]]) {
     await page.selectOption("#select-sector", { label: sector });
     await page.fill("#buscar-producto", producto === "101" ? "ipa" : "gin");
     await page.locator(`input[data-id="${producto}"]`).fill("7");

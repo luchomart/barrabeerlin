@@ -1,6 +1,6 @@
 const MOCK_SECTORES = [
   { id: 1, nombre: "Camara" },
-  { id: 2, nombre: "Estantes Barra" },
+  { id: 2, nombre: "Barra delante" },
   { id: 3, nombre: "Deposito Cocina" },
 ];
 
@@ -73,7 +73,7 @@ const CONTEOS = [
     empleado: "Luciano",
     sector_id: "2",
     ultima_actualizacion: HACE_UNA_SEMANA,
-    sectores: { nombre: "Estantes Barra" },
+    sectores: { nombre: "Barra delante" },
   },
 ];
 
@@ -84,12 +84,12 @@ const INGRESOS = [
 
 const INVENTARIO_CON_SECTORES = [
   { producto_id: 101, cantidad: 4, sectores: { nombre: "Camara" } },
-  { producto_id: 201, cantidad: 8, sectores: { nombre: "Estantes Barra" } },
-  { producto_id: 302, cantidad: 1, sectores: { nombre: "Estantes Barra" } },
-  { producto_id: 303, cantidad: 1, sectores: { nombre: "Estantes Barra" } },
-  { producto_id: 304, cantidad: 2, sectores: { nombre: "Estantes Barra" } },
-  { producto_id: 305, cantidad: 2, sectores: { nombre: "Estantes Barra" } },
-  { producto_id: 306, cantidad: 1, sectores: { nombre: "Estantes Barra" } },
+  { producto_id: 201, cantidad: 8, sectores: { nombre: "Barra delante" } },
+  { producto_id: 302, cantidad: 1, sectores: { nombre: "Barra delante" } },
+  { producto_id: 303, cantidad: 1, sectores: { nombre: "Barra delante" } },
+  { producto_id: 304, cantidad: 2, sectores: { nombre: "Barra delante" } },
+  { producto_id: 305, cantidad: 2, sectores: { nombre: "Barra delante" } },
+  { producto_id: 306, cantidad: 1, sectores: { nombre: "Barra delante" } },
   { producto_id: 202, cantidad: 5, sectores: { nombre: "Deposito Cocina" } },
 ];
 

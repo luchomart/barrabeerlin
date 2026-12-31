@@ -849,6 +849,40 @@ header p {
   display: none;
 }
 
+.producto-unidad {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+/* Nada / Pocos / Bien, para lo que no se cuenta de a uno. */
+.producto-nivel {
+  flex-wrap: wrap;
+}
+
+.nivel-control {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-nivel {
+  min-width: 58px;
+  min-height: 46px;
+  padding: 0 var(--sp-2);
+  border: 1.5px solid var(--border-base);
+  border-radius: var(--r-md);
+  background: var(--bg-overlay);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.btn-nivel[aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--green-bg);
+  font-weight: 700;
+}
+
 .producto-fila {
   display: flex;
   justify-content: space-between;
@@ -2416,17 +2450,18 @@ footer::before {
   top: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: repeat(6, auto);
+  overflow-x: auto;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .pestanas button {
   min-height: 48px;
-  padding: 0 var(--sp-1);
+  padding: 0 2px;
   border-bottom: 2px solid transparent;
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -2760,5 +2795,274 @@ footer::before {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* =====================================================
+   PLANILLA A4 (encargados, para imprimir)
+   Medidas en mm: las de fila, categoria y nota van tambien en js/modules/supervisor/planilla.js.
+===================================================== */
+
+.planillas-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.planillas-acciones select {
+  flex: 1 1 200px;
+}
+
+#planillas-impresion {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  :root:has(.con-planillas) {
+    color-scheme: light;
+  }
+
+  body.con-planillas {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    color: #000;
+  }
+
+  .con-planillas > :not(#planillas-impresion) {
+    display: none !important;
+  }
+
+  .con-planillas #planillas-impresion {
+    display: block;
+  }
+
+  .planilla {
+    position: relative;
+    box-sizing: border-box;
+    width: 210mm;
+    height: 296mm; /* 1 mm menos que la hoja: si no, algunos navegadores agregan una en blanco */
+    padding: 7mm 10mm;
+    overflow: hidden;
+    break-after: page;
+    font-family: var(--font-sans);
+    line-height: 1.15;
+  }
+
+  .planilla:last-child {
+    break-after: auto;
+  }
+
+  /* Con borde y no con fondo: el navegador no imprime los fondos. */
+  .planilla-marca {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border: 2.5mm solid #000;
+  }
+
+  .planilla-marca-ai { top: 7mm; left: 7mm; }
+  .planilla-marca-ad { top: 7mm; right: 7mm; }
+  .planilla-marca-bi { bottom: 7mm; left: 7mm; }
+  .planilla-marca-bd { bottom: 7mm; right: 7mm; }
+
+  .planilla header {
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+    height: 43mm;
+    padding: 0 5mm;
+    border: 0;
+    background: none;
+  }
+
+  .planilla header > div {
+    flex: 1;
+  }
+
+  .planilla h1 {
+    margin: 0;
+    color: #000;
+    font-size: 17pt;
+    line-height: 1.1;
+  }
+
+  .planilla h1 small {
+    font-size: 11pt;
+    font-weight: 500;
+  }
+
+  .planilla-datos {
+    display: flex;
+    gap: 4mm;
+    margin: 3mm 0 2.5mm;
+    color: #000;
+    font-size: 9pt;
+  }
+
+  .planilla-datos span {
+    flex: 1;
+    height: 6mm;
+    border-bottom: 0.3mm solid #000;
+  }
+
+  .planilla-datos span:first-child {
+    flex: 2;
+  }
+
+  .planilla ol {
+    margin: 0;
+    padding-left: 4mm;
+    color: #000;
+    font-size: 8.5pt;
+    line-height: 1.2;
+  }
+
+  .planilla-qr {
+    flex: none;
+    width: 38mm;
+    height: 38mm;
+  }
+
+  .planilla-columnas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8mm;
+  }
+
+  .planilla-categoria {
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    height: 5.6mm;
+    margin: 0;
+    padding-top: 1.6mm;
+    color: #000;
+    font-size: 8.5pt;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .planilla-nota {
+    box-sizing: border-box;
+    height: 10mm;
+    margin: 0;
+    padding-top: 2.5mm;
+    color: #000;
+    font-size: 8pt;
+    line-height: 1.15;
+  }
+
+  .planilla-fila {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 0.6mm;
+    height: 7.6mm;
+    border-bottom: 0.15mm solid #bbb;
+    font-size: 9pt;
+    line-height: 1;
+  }
+
+  .planilla-grupos,
+  .planilla-grupos div {
+    display: flex;
+    flex: none;
+    gap: 0.6mm;
+  }
+
+  /* Dos sectores: ancho fijo, asi cada grupo queda siempre en la misma columna. */
+  .planilla-doble .planilla-grupos {
+    gap: 4mm;
+    width: 48.4mm;
+  }
+
+  .planilla-doble .planilla-grupos div {
+    width: 22.2mm;
+  }
+
+  /* Una sola cantidad: casilleros, ½ y unidad, siempre en la misma columna. */
+  .planilla .planilla-total {
+    align-items: center;
+    gap: 1.5mm;
+    width: 48.4mm;
+  }
+
+  .planilla .planilla-categoria .planilla-total {
+    align-items: flex-start;
+  }
+
+  .planilla .planilla-total .planilla-medio {
+    width: 7mm;
+  }
+
+  .planilla .planilla-medio i {
+    color: #777;
+    font-size: 9pt;
+    font-style: normal;
+    line-height: 6.1mm;
+    text-align: center;
+  }
+
+  .planilla-fila em {
+    font-size: 8.5pt;
+    font-style: normal;
+  }
+
+  .planilla .planilla-nivel {
+    gap: 1.5mm;
+    width: auto;
+  }
+
+  .planilla .planilla-nivel div {
+    align-items: center;
+    width: auto;
+  }
+
+  .planilla-categoria span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .planilla-grupos small {
+    width: 22.2mm;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .planilla-fila span {
+    flex: 1;
+    min-width: 0;
+    padding-right: 1mm;
+  }
+
+  .planilla-fila i {
+    box-sizing: border-box;
+    flex: none;
+    width: 7mm;
+    height: 6.6mm;
+    border: 0.25mm solid #777;
+  }
+
+  .planilla-pie {
+    position: absolute;
+    margin: 0;
+    right: 0;
+    bottom: 7mm;
+    left: 0;
+    color: #000;
+    font-size: 8pt;
+    text-align: center;
   }
 }

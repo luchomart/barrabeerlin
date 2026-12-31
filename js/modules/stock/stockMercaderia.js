@@ -7,7 +7,7 @@ import {
   validarInputCantidad,
 } from "../../ui/renderer.js";
 import { sumarStock } from "../../services/inventarioService.js";
-import { formatearCantidad, formatearFechaConteo, normalizarTexto } from "../../utils/format.js";
+import { formatearFechaConteo, formatearStock, normalizarTexto } from "../../utils/format.js";
 import { esErrorDeRed } from "./stockBorrador.js";
 
 // "Llego mercaderia": suma lo que llego a un sector sin tocar el resto del stock.
@@ -230,6 +230,15 @@ export function configurarMercaderia({ obtenerDatos, antesDeSumar, alSumar, dial
       return "Los barriles se cuentan en Cámara: elegí ese sector para sumarlos.";
     }
 
+    const sinSector =
+      !esCamara && cargados.find((input) => datos.idsSinSector.has(input.dataset.id));
+
+    if (sinSector) {
+      const nombre = sinSector.closest(".producto-fila").querySelector(".producto-nombre");
+
+      return `${nombre.firstChild.textContent.trim()} no va por sector: se suma aparte, eligiendo Cámara.`;
+    }
+
     return "";
   }
 
@@ -246,6 +255,7 @@ export function configurarMercaderia({ obtenerDatos, antesDeSumar, alSumar, dial
         id: input.dataset.id,
         cantidad: leerCantidadInput(input),
         nombre: datos.productos.find(({ id }) => String(id) === input.dataset.id).nombre,
+        unidad: input.dataset.unidad,
       }))
       .filter(({ cantidad }) => cantidad > 0);
     const ingreso = {
@@ -254,7 +264,9 @@ export function configurarMercaderia({ obtenerDatos, antesDeSumar, alSumar, dial
       sector_nombre: selectSector.selectedOptions[0].textContent,
       empleado: selectEmpleado.value,
       productos: Object.fromEntries(cargados.map(({ id, cantidad }) => [id, cantidad])),
-      detalle: cargados.map(({ nombre, cantidad }) => `${nombre}: +${formatearCantidad(cantidad)}`),
+      detalle: cargados.map(
+        ({ nombre, cantidad, unidad }) => `${nombre}: +${formatearStock(cantidad, unidad)}`,
+      ),
       creado: new Date().toISOString(),
     };
     const accion = await preguntar(dialogoPregunta, {

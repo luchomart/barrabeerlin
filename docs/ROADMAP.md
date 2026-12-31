@@ -1,8 +1,8 @@
 # Roadmap - Stock Barra
 
-Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
+Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
 
-## Donde quedamos (2026-12-30)
+## Donde quedamos (2026-12-31)
 
 - **v0.12.0 publicada en `main` (beerlin.online) el 2026-12-30.** Sin SQL. Junta encargados con pestañas, la vista de PC
   (encargados y conteo) y la pasada de diseño de abajo.
@@ -25,13 +25,87 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
     y `sectores.id` es numero. Los mocks de los smoke ahora imitan esos tipos.
   - Tests: 138 unitarios + 56 smoke OK. Buscador probado en el Moto G9 por adb con datos simulados.
   - Verificada con la sesion de Luciano y datos reales (sectores, 102 productos y un ingreso de mercaderia).
-- **Al retomar:** etapa 4 (planilla A4). Antes, avisarles a los chicos de "El resto está
-  en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
+- **v0.14.0 publicada en `main` (beerlin.online) el 2026-12-31:** planillas A4 y productos sin sector. SQL aplicado. Detalle en los dos puntos de abajo.
+- **Etapa 4 (planilla A4), en v0.14.0.** Pestaña "Planillas" en encargados. Decidido
+  el 2026-12-30: una hoja doble faz por dia (2 fotos) con Camara y Barra delante juntas (`SECTORES_PLANILLA_DIARIA`);
+  los demas sectores tienen su hoja aparte. Sin fecha de impresion, porque se imprimen muchas de una tirada.
+  - En la diaria, barriles y productos con decimales se cuentan solo en Camara. Entran unos 110 productos.
+  - Reglas impresas: por ahora dicen "pasá los números a la app"; lo de la foto se suma en la etapa 6.
+  - Los que no hace falta contar siempre van al final con su nota, igual que en la app.
+  - El QR (`textoQr` en `planilla.js`) dice sectores, carilla y cada renglon.
+  - Tests: 146 unitarios + 58 smoke OK al hacerla; hoy 151 + 59. Probada en papel.
+  - Probada en el Moto G9 el 2026-12-31 (catalogo real, servicios simulados): Android propone papel Carta y achica la hoja al 94 %.
+    La pestaña ahora avisa que hay que elegir A4. En A4 sale a tamaño real, 2 carillas; el lector ubica bien las dos versiones (medido en
+    el PDF, no en papel). El PDF se llama "Supervisor Stock": se podria mejorar.
+  - En el mismo recorrido, productos sin sector: unidades, 2,5, Nada/Pocos/Bien, la pregunta por lo que queda en 0 y guardar, bien.
+  - El tamaño de los casilleros se confirma en la etapa 5: no imprimir muchas todavia.
+- **Fusion de sectores aplicada el 2026-12-30** (`docs/sql/fusionar-sectores-2026-12-30.sql`, verificada). Quedan Camara
+  (con el estante de la cocina), Barra delante (exhibidoras y estantes de la barra) y Deposito Superior.
+  - Sectores viejos sacados del codigo en `dev`. `registrar_venta` (sin uso) sigue con los nombres viejos.
+  - Dentro de unas semanas, borrar las tablas `respaldo_fusion_*` (comando al final del SQL).
+- **Productos sin sector y unidades, en v0.14.0.** Sale de la primera hoja completada a mano: hielo,
+  frutas, etc. no tienen sector ("hay lo que hay") y se anotaban afuera de los casilleros.
+  - Cafeteria (sumada el 2026-12-31), Produccion y Deposito (`CATEGORIAS_SIN_SECTOR`) se cuentan una sola vez, en Camara. `productos.unidad` da la unidad.
+  - Medios: casillero ½ (solo en papel, en la app se escribe 2,5). Desde el 2026-12-31 Azucar, Banana y Menta no lo llevan. Sorbetes: Nada / Pocos / Bien (0, 1, 2).
+  - El QR pasa a `SB2`. La hoja impresa con `SB1` es solo de prueba.
+  - SQL aplicado por Luciano y verificado el 2026-12-31: `docs/sql/sin-sector-2026-12-30.sql`. Sorbetes quedo en 700 (se ve "Bien")
+    hasta el proximo conteo.
+  - Falta: elegir la unidad desde encargados (un producto nuevo queda sin unidad).
+- **Prueba en papel (2026-12-30), 2 hojas completadas por 2 personas:** las 4 marcas salen enteras y los numeros se
+  distinguen aun con sombra. Para la etapa 5:
+  - QR: `jsQR` fallo en 3 de 6 fotos; `zxing-wasm` leyo las 6 (30 de 30 variantes). Usar ZXing.
+  - Las fotos pueden venir giradas y sin dato de orientacion: enderezar con las marcas y el QR.
+  - Aparecen dos cifras en un casillero ("10"), numeros sueltos en el casillero del medio, ceros cruzados (Ø) y el ½
+    marcado con cruz, con circulo o pintado entero. Cruz o circulo valen ½; garabateado se pregunta.
+  - Tachado sin numero nuevo: preguntar, no adivinar.
+- **Etapa 5 (prueba de lectura): lector rehecho y reentrenado el 2026-12-30**, en `lectura/` (no es parte de la app; las fotos y
+  `datos/` no se suben: el repo es publico).
+  - Las redes viejas (solo MNIST) parecian buenas en nuestras fotos (162 de 165), pero con gente desconocida acertaban 93,1 %.
+  - Entrenamiento nuevo: EMNIST + trazos de UJI (60 personas de España, en casilleros) + Pendigits + Optdigits, deformados y
+    ensuciados como en la hoja. Cuatro redes grandes en la placa de video; dos chicas las imitan (`redes.bin`, 561 KB).
+  - Examen final con gente nunca vista (CVL, 17.243 digitos, mirado una sola vez), umbral 0,9: 97,9 % de aciertos; lee solo el
+    93,2 % y de eso 0,34 % queda mal sin avisar (1 de cada 290 digitos). Las viejas, con su umbral 0,6: 2,67 %.
+  - En nuestras 4 fotos: 119 de 138 cantidades bien solas, 19 preguntas (8 dudosas, 6 corridas, 5 raras), 0 mal sin avisar.
+    Es optimista: con esas fotos se encontraron las fallas de limpieza. El objetivo de menos de 10 dudosos cada 200 no se cumple.
+  - El 9 que se leia como 1 no era la red: la limpieza le borraba el ojo. Tambien cortaba la base de los 6 y 8 pegados al borde.
+  - `aguante.mjs` arruina las fotos a proposito. Movida, lavada o quemada: pide otra (`problemaDeFoto`). Tinta tenue: pregunta.
+    Queda ese mismo 9 finito, que en 3 de 13 variantes se lee 1 sin avisar. No ajustar sobre esa foto.
+  - Mas entrenamiento no suma: de una red a cuatro grandes, 97,7 % a 97,9 %. Lo que falla es letra ambigua. Lo que sigue
+    sirviendo es letra del bar y el aviso de "muy distinta del ultimo conteo" (falta programar).
+  - Reglas acordadas: se lee solo lo claro. Se pregunta con el recorte si el numero esta corrido, hay dos cifras juntas, esta
+    tachado, el ½ esta garabateado (`leerMedio`, limites sacados de 5 ejemplos) o hay salto raro. Nunca guarda sola.
+  - Licencias: CVL es CC BY-NC, solo para medir, NUNCA para entrenar. UJI, Pendigits y Optdigits son CC BY 4.0: citarlas.
+  - Orden para repetirla, desde `lectura/`: bajar las bases a `datos/bases/`, `bases.py`, `cvl.py`, `entrenar.py <semilla> 12000 48 datos/a`
+    (4 semillas), `destilar.py datos/a <semilla> 10000 16 datos/chicas` (2), `exportar.py datos/chicas redes.bin`. Medir:
+    `verdad.py`, `extraer.mjs`, `medir.py datos/chicas`, `examen.py datos/chicas` y `aguante.mjs redes.bin`.
+  - Decidido: `.venv-gpu` (15 GB) se queda hasta medir las hojas nuevas, por si hay que reentrenar.
+  - Velocidad en el Moto G9 (2026-12-31, `c1` y `c2`): 18 y 12 s por carilla, con los mismos resultados que en la PC. Casi todo se va en
+    ubicar (3 s), limpiar (6 s) y las redes (3 a 7 s); el QR tarda 0,3 s. Para la etapa 6: correrlo en Web Workers (si no, congela la
+    pantalla) y mostrar el avance. Falta sumar `zxing-wasm` (casi 1 MB) para el QR.
+  - En el PDF vacio y nitido, `ajustarGrupo` corre 1 mm unos pocos grupos (Jony Walker Red, Ron blanco, ½ de Frutilla) sin leer nada de mas.
+    Mirarlo con las hojas nuevas; no ajustar antes de medirlas.
+- **Primera hoja v3 medida el 2026-12-31** (`c1` y `c2`, letra de Luciano, papel curvado). La red no se toco.
+  - Asi como estaba, fallo: 18 cantidades mal sin avisar. No era la letra: encontraba 2 de las 4 marcas y tomaba los bordes por "1".
+  - Arreglado en `geometria.mjs`: busca las marcas mas lejos si no aparecen, estira e inclina cada grupo de casilleros y, si no
+    calzan, pide otra foto ("doblada").
+  - Ahora, en esa hoja: 51 cantidades bien solas, 8 preguntas, 0 mal sin avisar. Las 4 fotos viejas, igual que antes.
+    Para la ubicacion ya no es examen (con ella se arreglo): confirmar con otra hoja. `node hojas.mjs c1 c2` lo repite.
+  - En `aguante.mjs`, fuera del 9 finito conocido, 1 mal sin avisar: JPEG a calidad 15 (un 2 leido 7). No mandar las fotos muy comprimidas.
+  - Una raya "—" en el casillero (por "no hay") se pregunta. Decidir en la etapa 6 si vale 0.
+- Los navegadores no dejan pedir doble faz desde una pagina, y esta PC no tiene CUPS: se imprimio desde un PDF.
+- **Al retomar, en este orden:**
+  1. **Fotos de 1 o 2 hojas mas, de otras personas** (las trae Luciano), con `~/Descargas/planilla-diaria-stock-barra-v5.pdf` (Cafeteria
+     con cantidad total) o las v3 o v4 que queden. Medidas: `datos/geo-v5.json` (v4: `geo-v4.json`; sumar la version en `verdad.py`). Cargarlas en
+     `verdad.py` y medir con `hojas.mjs` ANTES de tocar nada. Si falla poco, seguir con la etapa 6; si falla bastante, sumar
+     letra del bar al entrenamiento (y medir con otras hojas) o el plan B (Gemini gratuito).
+  2. Avisarles a los chicos (v0.14.0): café, leche, chocolates, hielo, frutas, vasos y sorbetes se cuentan una sola vez, con Camara; los vasos en tiras. (Lo de los
+     3 sectores habia que avisarlo antes del conteo del 2026-12-30: confirmar con Luciano.)
+- Avisarles tambien de "El resto está en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
 - Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en
   lugar de "Supervisor".
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
-- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.13.0 (sirve desde v0.11.0); 2) recien ahi marcar
+- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.14.0 (sirve desde v0.11.0); 2) recien ahi marcar
   vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Los ingresos de
   mercaderia ya se ven en encargados.
 - **Camara:** se guardo de nuevo el 2026-12-30 a las 00:42 y quedo con 46 productos con stock (verificado en solo

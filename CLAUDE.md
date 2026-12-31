@@ -69,4 +69,19 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 - Smoke que falla cada tanto: leer `test-results/*/error-context.md` ANTES de repetir (cada corrida lo borra). Las dos veces
   que paso (2026-12-30) era una falla real de tiempos en la app, no del test.
 - Celu por adb: con un conteo sin guardar, cambiar de pagina abre "¿Deseas abandonar el sitio?" y cuelga el script de
-  DevTools. Al terminar, `localStorage.clear()` y cerrar la pestaña. Si esta bloqueado con clave, lo desbloquea Luciano.
+  DevTools. Al terminar, `localStorage.clear()` y cerrar la pestaña. Si esta bloqueado con clave, lo desbloquea Luciano
+  (mirarlo antes: `adb shell dumpsys window | grep isKeyguardShowing`).
+- Mostrarle a Luciano `dev` con datos reales en el celu: `python3 -m http.server 8094 --bind 127.0.0.1` + `adb reverse tcp:8094 tcp:8094`
+  y abrir `http://127.0.0.1:8094/supervisor.html`. El inicia sesion a mano; despues Claude puede leer el DOM por DevTools.
+  Al terminar, borrar `localStorage`, el service worker y la pestaña de ese origen.
+- Ids: las RPC de supervisor devuelven `sector_id` como texto y las tablas como numero: comparar siempre con `String()`.
+- Planilla A4: revisarla en PDF (`page.pdf({ preferCSSPageSize: true })` de Playwright), no en pantalla. Para leer el QR
+  desde el PDF, pasarlo a imagen a 150 dpi o mas. `style.css` tiene estilos globales de `footer`: no usar esa etiqueta en la hoja.
+- Smoke mas rapido: dos `npx playwright test --shard=N/2` a la vez, cada uno con su `PORT` y su `--output` (con el mismo puerto falla).
+- Lector de la planilla (`lectura/`): no subir fotos ni `datos/`. Usa su propio `.venv` (torch CPU), `.venv-gpu`
+  (torch ROCm, 15 GB, para entrenar en la placa) y `node_modules`. Al instalar torch, `TMPDIR` en el disco: `/tmp` tiene cupo.
+  CVL solo para medir (CC BY-NC). No juzgar un cambio solo con nuestras fotos: correr tambien `examen.py` y `aguante.mjs`.
+- Hoja nueva llenada a mano: copiar la foto a `lectura/fotos/`, cargarla en `verdad.py` con su version de `geo-vN.json`, correrlo y
+  despues `node hojas.mjs <foto>`. Si salen muchos "1" de mas, mirar la ubicacion con `ver.mjs` antes de culpar a la red.
+  Las fotos que Luciano manda desde el celu quedan en `~/.cache/tamacode/celu/`.
+- PDF de la planilla para imprimir: `lectura/hoja.mjs`. En esta PC no hay CUPS: Luciano imprime el PDF desde otro lado.

@@ -37,7 +37,9 @@ import {
   renderSupervisorLoader,
 } from "../../ui/renderer.js";
 
+import { renderPlanillas } from "../../ui/planillaRenderer.js";
 import { initAdminPanel } from "./adminController.js";
+import { buildOpcionesPlanilla, buildPlanilla } from "./planilla.js";
 import {
   buildEstadoSectores,
   buildIngresos,
@@ -114,6 +116,11 @@ export function initSupervisorApp() {
   const listaStock = document.getElementById("lista-stock");
   const buscarStock = document.getElementById("buscar-stock");
   const filtroSector = document.getElementById("filtro-sector");
+  const vistaPlanillas = document.getElementById("vista-planillas");
+  const planillaSector = document.getElementById("planilla-sector");
+  const planillasResumen = document.getElementById("planillas-resumen");
+  const btnImprimirPlanillas = document.getElementById("btn-imprimir-planillas");
+  const planillasImpresion = document.getElementById("planillas-impresion");
   const adminTitulo = document.getElementById("admin-titulo");
   const adminPanel = initAdminPanel({
     section: document.getElementById("seccion-admin"),
@@ -141,6 +148,7 @@ export function initSupervisorApp() {
   let ingresosCargados = false;
   let cambiosCargados = false;
   let datosStock = null;
+  let datosPlanillas = null;
   const categoriasAbiertas = new Set();
 
   function mostrarPestana(pestana) {
@@ -157,6 +165,8 @@ export function initSupervisorApp() {
 
     vistaResumen.hidden = pestana !== "resumen";
     vistaStock.hidden = pestana !== "stock";
+    vistaPlanillas.hidden = pestana !== "planillas";
+    limpiarImpresion();
 
     if (!TITULOS_ADMIN[pestana]) {
       adminPanel.ocultar();
@@ -178,6 +188,8 @@ export function initSupervisorApp() {
     } else {
       vistaResumen.hidden = true;
       vistaStock.hidden = true;
+      vistaPlanillas.hidden = true;
+      limpiarImpresion();
       adminPanel.ocultar();
     }
 
@@ -321,6 +333,63 @@ export function initSupervisorApp() {
     }
   }
 
+  function armarPlanillas() {
+    const { categorias, productos, opciones } = datosPlanillas;
+    const opcion = opciones.find(({ id }) => id === planillaSector.value);
+
+    return opcion ? buildPlanilla({ sectores: opcion.sectores, categorias, productos }) : [];
+  }
+
+  function mostrarResumenPlanillas() {
+    if (!datosPlanillas) return;
+
+    const cantidad = armarPlanillas().length;
+
+    btnImprimirPlanillas.disabled = cantidad === 0;
+    planillasResumen.textContent = cantidad
+      ? `${cantidad === 1 ? "Sale 1 carilla" : `Salen ${cantidad} carillas`}. Elegí papel A4 (el celu suele poner Carta)${cantidad > 1 ? ", doble faz" : ""}, al 100%, sin "ajustar a la página".`
+      : "No hay productos para imprimir.";
+  }
+
+  async function cargarPlanillas() {
+    try {
+      const [categorias, productos, sectores] = await Promise.all([
+        getCategorias(),
+        getProductos(),
+        getSectores(),
+      ]);
+
+      const opciones = buildOpcionesPlanilla(sectores);
+
+      if (!planillaSector.options.length) {
+        opciones.forEach(({ id, nombre }) => planillaSector.add(new Option(nombre, id)));
+      }
+
+      datosPlanillas = { categorias, productos, opciones };
+      mostrarResumenPlanillas();
+    } catch (error) {
+      console.error(error);
+      datosPlanillas = null;
+      btnImprimirPlanillas.disabled = true;
+      planillasResumen.textContent =
+        "No se pudieron cargar los productos. Se vuelve a intentar solo en unos segundos.";
+    }
+  }
+
+  // Las hojas quedan armadas despues de imprimir: en Android print() no espera a que termine.
+  function imprimirPlanillas() {
+    if (!datosPlanillas) return;
+
+    renderPlanillas(planillasImpresion, armarPlanillas());
+    document.body.classList.add("con-planillas");
+    window.print();
+  }
+
+  function limpiarImpresion() {
+    document.body.classList.remove("con-planillas");
+    planillasImpresion.innerHTML = "";
+  }
+
   async function cargarCambiosStock() {
     if (!cambiosCargados) {
       renderSupervisorLoader(listaCambiosStock, "Calculando cambios de stock…");
@@ -352,6 +421,8 @@ export function initSupervisorApp() {
       await Promise.all([cargarEstadoSectores(), cargarIngresos(), cargarCambiosStock()]);
     } else if (pestanaActual === "stock") {
       await cargarStock();
+    } else if (pestanaActual === "planillas") {
+      await cargarPlanillas();
     }
   }
 
@@ -566,6 +637,8 @@ export function initSupervisorApp() {
   });
   cerrarTecladoConEnter(buscarStock);
   filtroSector.addEventListener("change", dibujarStock);
+  planillaSector.addEventListener("change", mostrarResumenPlanillas);
+  btnImprimirPlanillas.addEventListener("click", imprimirPlanillas);
 
   // Que categorias dejo abiertas. Buscando estan todas desplegadas: eso no cuenta.
   // El click llega antes de que cambie `open`: queda abierta si todavia esta cerrada.

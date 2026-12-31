@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.13.0";
+export const APP_VERSION = "0.14.0";
 
 export const SUPABASE_URL = "https://bcfnqbhrfjaqjdcwynqw.supabase.co";
 
@@ -35,6 +35,9 @@ export const ORDEN_CATEGORIAS_SECTOR = {
     "Espumantes",
     "Vinos",
     "Destilados, licores y aperitivos",
+    "Cafeteria",
+    "Produccion",
+    "Deposito",
   ],
 
   "deposito superior": [
@@ -43,21 +46,39 @@ export const ORDEN_CATEGORIAS_SECTOR = {
     "Destilados, licores y aperitivos",
   ],
 
-  "estante cocina": ["Aguas", "Cervezas", "Gaseosas", "Aguas saborizadas"],
-
-  "estantes barra": [
-    "Destilados, licores y aperitivos",
-    "Aguas",
-    "Aguas saborizadas",
-    "Energ\u00E9ticas",
-  ],
-
-  exhibidoras: [
+  "barra delante": [
     "Gaseosas",
     "Aguas",
     "Aguas saborizadas",
     "Cervezas",
     "Energ\u00E9ticas",
     "Vinos",
+    "Destilados, licores y aperitivos",
   ],
 };
+
+// Sectores que van juntos en la planilla de todos los dias (una hoja doble faz). El primero que
+// exista marca el orden de los productos. Los demas sectores tienen su propia planilla.
+export const SECTORES_PLANILLA_DIARIA = ["camara", "barra delante"];
+
+// Categorias que no se reparten por sector: se cuenta todo lo que hay en el bar, una sola vez, y
+// se guarda en SECTOR_SIN_SECTOR. Los demas sectores no las muestran.
+export const CATEGORIAS_SIN_SECTOR = ["cafeteria", "produccion", "deposito"];
+export const SECTOR_SIN_SECTOR = "camara";
+
+// `productos.unidad` -> singular y plural. Una unidad que no esta aca se muestra tal cual.
+export const UNIDADES = {
+  kg: ["kg", "kg"],
+  cajon: ["cajón", "cajones"],
+  bolsa: ["bolsa", "bolsas"],
+  caja: ["caja", "cajas"],
+  unidad: ["unidad", "unidades"],
+  mazo: ["mazo", "mazos"],
+  placa: ["placa", "placas"],
+  lata: ["lata", "latas"],
+  tira: ["tira", "tiras"],
+};
+
+// Con unidad "nivel" no se cuenta: se elige una opcion y se guarda su posicion (0, 1 o 2).
+export const UNIDAD_NIVEL = "nivel";
+export const NIVELES = ["Nada", "Pocos", "Bien"];

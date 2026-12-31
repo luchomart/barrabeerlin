@@ -51,7 +51,7 @@ export function buildStockEncargados(
     ? inventario.filter((fila) => String(fila?.sector_id) === String(sectorId))
     : inventario;
   const items = new Map(
-    buildConsultaStock({ productos, sectores, inventario: filas }).map((item) => [
+    buildConsultaStock({ categorias, productos, sectores, inventario: filas }).map((item) => [
       String(item.id),
       item,
     ]),
@@ -72,6 +72,7 @@ export function buildStockEncargados(
 export function buildIngresos({ ingresos = [], productos = [], sectores = [] } = {}) {
   const nombres = (lista) => new Map(lista.map((item) => [String(item.id), item.nombre]));
   const nombresProducto = nombres(productos);
+  const unidades = new Map(productos.map(({ id, unidad }) => [String(id), unidad || ""]));
   const nombresSector = nombres(sectores);
   const porIngreso = new Map();
 
@@ -89,6 +90,7 @@ export function buildIngresos({ ingresos = [], productos = [], sectores = [] } =
     porIngreso.get(fila.ingreso_id).productos.push({
       nombre: nombresProducto.get(String(fila.producto_id)) || `Producto ${fila.producto_id}`,
       cantidad: redondearCantidad(fila.cantidad),
+      unidad: unidades.get(String(fila.producto_id)) || "",
     });
   });
 

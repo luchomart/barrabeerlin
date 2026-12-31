@@ -38,10 +38,11 @@ import {
   validarInputCantidad,
   valorInputCantidad,
 } from "../../ui/renderer.js";
-import { formatearCantidad, formatearFechaConteo, normalizarTexto } from "../../utils/format.js";
+import { esNivel, formatearFechaConteo, formatearStock, normalizarTexto } from "../../utils/format.js";
 import {
   buildCatalogoRenderizable,
   buildCatalogoStockTotal,
+  obtenerIdsSinSector,
   obtenerIdsCategoriasBarriles,
 } from "./stockCatalog.js";
 import {
@@ -708,15 +709,18 @@ export function initStockApp() {
 
     if (titulo && !titulo.classList.contains("categoria-abierta")) titulo.click();
 
-    input.focus({ preventScroll: true });
-    input.scrollIntoView({ block: "center" });
+    // Los que se eligen con botones ("Pocos") tienen el campo oculto.
+    const destino = input.type === "hidden" ? input.parentElement.querySelector("button") : input;
+
+    destino.focus({ preventScroll: true });
+    destino.scrollIntoView({ block: "center" });
   }
 
   function nombreProducto(input) {
-    return (
-      input.closest(".producto-fila")?.querySelector(".producto-nombre")?.textContent.trim() ||
-      "un producto"
-    );
+    const nombre = input.closest(".producto-fila")?.querySelector(".producto-nombre");
+
+    // Solo el nombre: al lado puede estar la unidad.
+    return nombre?.firstChild?.textContent.trim() || "un producto";
   }
 
   // Lo que queda vacio se guarda como 0: si antes habia, se pregunta. true = guardar.
@@ -780,7 +784,7 @@ export function initStockApp() {
         aclaracion,
       lista: enCero.map(
         (input) =>
-          `${nombreProducto(input)} (${formatearCantidad(anterior.cantidades.get(input.dataset.id))})`,
+          `${nombreProducto(input)} (${formatearStock(anterior.cantidades.get(input.dataset.id), input.dataset.unidad)})`,
       ),
       acciones: [{ accion: "revisar", texto: "Revisar", principal: true }, guardarIgual],
     });
@@ -1247,6 +1251,7 @@ export function initStockApp() {
         if (estePedido !== pedido) return;
 
         items = buildConsultaStock({
+          categorias: appState.categorias,
           productos: buildCatalogoStockTotal(appState.categorias, appState.productos).productos,
           sectores: appState.sectores,
           inventario,
@@ -1288,9 +1293,19 @@ export function initStockApp() {
       appState.productos,
     );
 
+    const idsSinSector = obtenerIdsSinSector(categorias);
+
     return {
-      productos: productos.filter((producto) =>
-        categorias.some(({ id }) => String(id) === String(producto.categoria_id)),
+      // "Pocos" o "Bien" no se suman: esos se actualizan al contar.
+      productos: productos.filter(
+        (producto) =>
+          !esNivel(producto) &&
+          categorias.some(({ id }) => String(id) === String(producto.categoria_id)),
+      ),
+      idsSinSector: new Set(
+        productos
+          .filter(({ categoria_id: id }) => idsSinSector.has(String(id)))
+          .map(({ id }) => String(id)),
       ),
       idsBarriles: new Set(
         productos

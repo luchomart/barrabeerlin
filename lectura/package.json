@@ -1,0 +1,7 @@
+{
+  "name": "lectura-planilla",
+  "private": true,
+  "type": "module",
+  "description": "Prueba de lectura de la planilla (etapa 5). No forma parte de la app publicada.",
+  "dependencies": { "sharp": "*", "zxing-wasm": "*" }
+}
