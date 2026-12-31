@@ -41,7 +41,7 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
 - **Productos sin sector y unidades, hecho en `dev` el 2026-12-30.** Sale de la primera hoja completada a mano: hielo,
   frutas, etc. no tienen sector ("hay lo que hay") y se anotaban afuera de los casilleros.
   - Cafeteria (sumada el 2026-12-31), Produccion y Deposito (`CATEGORIAS_SIN_SECTOR`) se cuentan una sola vez, en Camara. `productos.unidad` da la unidad.
-  - Medios: casillero ½ (solo en papel, en la app se escribe 2,5). Sorbetes: Nada / Pocos / Bien (0, 1, 2).
+  - Medios: casillero ½ (solo en papel, en la app se escribe 2,5). Desde el 2026-12-31 Azucar, Banana y Menta no lo llevan. Sorbetes: Nada / Pocos / Bien (0, 1, 2).
   - El QR pasa a `SB2`. La hoja impresa con `SB1` es solo de prueba.
   - SQL listo y SIN aplicar: `docs/sql/pendientes/sin-sector-2026-12-30.sql` (probado en PGlite, con rollback).
   - Falta: elegir la unidad desde encargados (un producto nuevo queda sin unidad).
@@ -84,8 +84,8 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
   - Una raya "—" en el casillero (por "no hay") se pregunta. Decidir en la etapa 6 si vale 0.
 - Los navegadores no dejan pedir doble faz desde una pagina, y esta PC no tiene CUPS: se imprimio desde un PDF.
 - **Al retomar, en este orden:**
-  1. **Fotos de 1 o 2 hojas mas, de otras personas** (las trae Luciano), con `~/Descargas/planilla-diaria-stock-barra-v4.pdf` (Cafeteria
-     con cantidad total) o las v3 que queden. Medidas: `datos/geo-v4.json` (sumar la version 4 en `verdad.py`). Cargarlas en
+  1. **Fotos de 1 o 2 hojas mas, de otras personas** (las trae Luciano), con `~/Descargas/planilla-diaria-stock-barra-v5.pdf` (Cafeteria
+     con cantidad total) o las v3 o v4 que queden. Medidas: `datos/geo-v5.json` (v4: `geo-v4.json`; sumar la version en `verdad.py`). Cargarlas en
      `verdad.py` y medir con `hojas.mjs` ANTES de tocar nada. Si falla poco, seguir con la etapa 6; si falla bastante, sumar
      letra del bar al entrenamiento (y medir con otras hojas) o el plan B (Gemini gratuito).
   2. **Publicar etapa 4 y productos sin sector** (solo si Luciano lo pide, a la tarde): primero corre el SQL

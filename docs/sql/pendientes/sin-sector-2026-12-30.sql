@@ -5,7 +5,7 @@
 -- Que hace:
 -- 1. Agrega la columna `productos.unidad` (texto, puede quedar vacia). La app vieja la ignora.
 -- 2. Le pone unidad a los 17 productos de Cafeteria, Produccion y Deposito, y les saca la unidad del nombre
---    ("azucar KG" pasa a "Azúcar", en kg). Banana pasa a contarse por unidad, sin decimales.
+--    ("azucar KG" pasa a "Azúcar", en kg). Banana pasa a contarse por unidad. Azúcar, Banana y Menta dejan de llevar medios.
 -- 3. Lo que haya de esos productos en otros sectores se suma a Camara, donde se guardan ahora.
 -- 4. Vasos descartables queda sin stock hasta el proximo conteo: habia 200 vasos y ahora se cuentan tiras.
 -- No toca ningun otro producto ni el historial de mercaderia.
@@ -57,7 +57,7 @@ update public.inventario set cantidad = 0
 where producto_id = 141 and (select unidad from public.productos where id = 141) is null;
 
 update public.productos p
-set nombre = c.ahora, unidad = c.unidad, permite_decimales = p.permite_decimales and c.id <> 133
+set nombre = c.ahora, unidad = c.unidad, permite_decimales = p.permite_decimales and c.id not in (132, 133, 134)
 from cambios_unidad c
 where c.id = p.id;
 
@@ -98,6 +98,6 @@ select
 --   (128, 'cajon limon'), (139, 'Maracuya'), (132, 'azucar KG'), (133, 'banana KG'), (129, 'bolsa sutil'),
 --   (142, 'Café x KG')) v(id, nombre)
 -- where p.id = v.id;
--- update public.productos set permite_decimales = true where id = 133;
+-- update public.productos set permite_decimales = true where id in (132, 133, 134);
 -- alter table public.productos drop column unidad;
 -- commit;
