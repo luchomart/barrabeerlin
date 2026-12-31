@@ -4,7 +4,7 @@
 // - La version nueva espera a que la pagina avise ("activar"): nunca cambia en medio de un conteo.
 // La lista la escribe `npm run sw`. No editarla a mano.
 /* ARCHIVOS */
-const VERSION = "79360332e471";
+const VERSION = "b7a0e42a1dd4";
 const ARCHIVOS = {
   "fonts/dm-mono-400.woff2": "sha256-4YlrE7KxuxEvrC+Vcb1sQOEYdG53pFEe2/Q/u0G/Ph4=",
   "fonts/dm-mono-500.woff2": "sha256-mWRgioSTlr0AxL/XA0r+A0hkadzyC09rjL390xA2mVE=",
@@ -24,7 +24,7 @@ const ARCHIVOS = {
   "js/modules/stock/stockMercaderia.js": "sha256-3TSmgoLz/t6vlNWaYcJl3h/vZN8oB67jChFKoiUSrT0=",
   "js/modules/supervisor/adminController.js": "sha256-LYqKHv/zARO9TqDUunVTTkNeTWbOUrMmxYtpDY5n83w=",
   "js/modules/supervisor/planilla.js": "sha256-8Zx16MG1wPMKd7IY3fnltgBrgb2WA4Czg7hoDK5Z+zU=",
-  "js/modules/supervisor/supervisorController.js": "sha256-Da8UqQ++kjGPl+yEcQcLuTEuJwV3epCTX/LoR22dwYQ=",
+  "js/modules/supervisor/supervisorController.js": "sha256-87vfGLqIwcUiIa0wW1vF/nJUdhnIOYkI6NWhLGrg3Mw=",
   "js/modules/supervisor/supervisorStock.js": "sha256-RSuEpYfJFwtz9izs7Tv+apg1v2DeqU1VSuB7lbr6LEE=",
   "js/services/adminService.js": "sha256-3zz0PqJ/1YXBxQ/f9AuMp10PSTQn32o121cGwlakdQY=",
   "js/services/authService.js": "sha256-YqrW5btPhygoTLCutX9hWig4Qw+F9eoz+LT8FHHYA/k=",

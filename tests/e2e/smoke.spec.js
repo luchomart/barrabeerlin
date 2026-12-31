@@ -1620,6 +1620,7 @@ test("supervisor smoke: Planillas arma las hojas A4 del sector y al imprimir se 
     "Deposito Cocina",
   ]);
   await expect(page.locator("#planillas-resumen")).toContainText("Sale 1 carilla");
+  await expect(page.locator("#planillas-resumen")).toContainText("Elegí papel A4");
   await page.click("#btn-imprimir-planillas");
   expect(await page.evaluate(() => globalThis.__impresiones)).toBe(1);
 

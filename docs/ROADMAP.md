@@ -32,7 +32,11 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
   - Reglas impresas: por ahora dicen "pasá los números a la app"; lo de la foto se suma en la etapa 6.
   - Los que no hace falta contar siempre van al final con su nota, igual que en la app.
   - El QR (`textoQr` en `planilla.js`) dice sectores, carilla y cada renglon.
-  - Tests: 146 unitarios + 58 smoke OK al hacerla; hoy 151 + 59. Probada en papel. Falta: probarla desde el celu y publicarla.
+  - Tests: 146 unitarios + 58 smoke OK al hacerla; hoy 151 + 59. Probada en papel. Falta publicarla.
+  - Probada en el Moto G9 el 2026-12-31 (catalogo real, servicios simulados): Android propone papel Carta y achica la hoja al 94 %.
+    La pestaña ahora avisa que hay que elegir A4. En A4 sale a tamaño real, 2 carillas; el lector ubica bien las dos versiones (medido en
+    el PDF, no en papel). El PDF se llama "Supervisor Stock": se podria mejorar.
+  - En el mismo recorrido, productos sin sector: unidades, 2,5, Nada/Pocos/Bien, la pregunta por lo que queda en 0 y guardar, bien.
   - El tamaño de los casilleros se confirma en la etapa 5: no imprimir muchas todavia.
 - **Fusion de sectores aplicada el 2026-12-30** (`docs/sql/fusionar-sectores-2026-12-30.sql`, verificada). Quedan Camara
   (con el estante de la cocina), Barra delante (exhibidoras y estantes de la barra) y Deposito Superior.
@@ -73,7 +77,11 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
     (4 semillas), `destilar.py datos/a <semilla> 10000 16 datos/chicas` (2), `exportar.py datos/chicas redes.bin`. Medir:
     `verdad.py`, `extraer.mjs`, `medir.py datos/chicas`, `examen.py datos/chicas` y `aguante.mjs redes.bin`.
   - Decidido: `.venv-gpu` (15 GB) se queda hasta medir las hojas nuevas, por si hay que reentrenar.
-  - Falta: medir la velocidad en el Moto G9, que estaba bloqueado (en la PC, 20 ms por casillero) y sumar `zxing-wasm` (casi 1 MB) para el QR.
+  - Velocidad en el Moto G9 (2026-12-31, `c1` y `c2`): 18 y 12 s por carilla, con los mismos resultados que en la PC. Casi todo se va en
+    ubicar (3 s), limpiar (6 s) y las redes (3 a 7 s); el QR tarda 0,3 s. Para la etapa 6: correrlo en Web Workers (si no, congela la
+    pantalla) y mostrar el avance. Falta sumar `zxing-wasm` (casi 1 MB) para el QR.
+  - En el PDF vacio y nitido, `ajustarGrupo` corre 1 mm unos pocos grupos (Jony Walker Red, Ron blanco, ½ de Frutilla) sin leer nada de mas.
+    Mirarlo con las hojas nuevas; no ajustar antes de medirlas.
 - **Primera hoja v3 medida el 2026-12-31** (`c1` y `c2`, letra de Luciano, papel curvado). La red no se toco.
   - Asi como estaba, fallo: 18 cantidades mal sin avisar. No era la letra: encontraba 2 de las 4 marcas y tomaba los bordes por "1".
   - Arreglado en `geometria.mjs`: busca las marcas mas lejos si no aparecen, estira e inclina cada grupo de casilleros y, si no

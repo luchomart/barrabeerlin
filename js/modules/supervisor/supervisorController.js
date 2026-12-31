@@ -347,7 +347,7 @@ export function initSupervisorApp() {
 
     btnImprimirPlanillas.disabled = cantidad === 0;
     planillasResumen.textContent = cantidad
-      ? `${cantidad === 1 ? "Sale 1 carilla" : `Salen ${cantidad} carillas`} A4. Imprimí ${cantidad > 1 ? "doble faz, " : ""}al 100%, sin "ajustar a la página".`
+      ? `${cantidad === 1 ? "Sale 1 carilla" : `Salen ${cantidad} carillas`}. Elegí papel A4 (el celu suele poner Carta)${cantidad > 1 ? ", doble faz" : ""}, al 100%, sin "ajustar a la página".`
       : "No hay productos para imprimir.";
   }
 
