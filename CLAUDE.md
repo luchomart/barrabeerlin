@@ -69,7 +69,8 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
 - Smoke que falla cada tanto: leer `test-results/*/error-context.md` ANTES de repetir (cada corrida lo borra). Las dos veces
   que paso (2026-12-30) era una falla real de tiempos en la app, no del test.
 - Celu por adb: con un conteo sin guardar, cambiar de pagina abre "¿Deseas abandonar el sitio?" y cuelga el script de
-  DevTools. Al terminar, `localStorage.clear()` y cerrar la pestaña. Si esta bloqueado con clave, lo desbloquea Luciano.
+  DevTools. Al terminar, `localStorage.clear()` y cerrar la pestaña. Si esta bloqueado con clave, lo desbloquea Luciano
+  (mirarlo antes: `adb shell dumpsys window | grep isKeyguardShowing`).
 - Mostrarle a Luciano `dev` con datos reales en el celu: `python3 -m http.server 8094 --bind 127.0.0.1` + `adb reverse tcp:8094 tcp:8094`
   y abrir `http://127.0.0.1:8094/supervisor.html`. El inicia sesion a mano; despues Claude puede leer el DOM por DevTools.
   Al terminar, borrar `localStorage`, el service worker y la pestaña de ese origen.

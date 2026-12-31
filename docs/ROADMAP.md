@@ -1,8 +1,8 @@
 # Roadmap - Stock Barra
 
-Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
+Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
 
-## Donde quedamos (2026-12-30)
+## Donde quedamos (2026-12-31)
 
 - **v0.12.0 publicada en `main` (beerlin.online) el 2026-12-30.** Sin SQL. Junta encargados con pestañas, la vista de PC
   (encargados y conteo) y la pasada de diseño de abajo.
@@ -72,11 +72,13 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
   - Orden para repetirla, desde `lectura/`: bajar las bases a `datos/bases/`, `bases.py`, `cvl.py`, `entrenar.py <semilla> 12000 48 datos/a`
     (4 semillas), `destilar.py datos/a <semilla> 10000 16 datos/chicas` (2), `exportar.py datos/chicas redes.bin`. Medir:
     `verdad.py`, `extraer.mjs`, `medir.py datos/chicas`, `examen.py datos/chicas` y `aguante.mjs redes.bin`.
-  - Falta: medir la velocidad en el Moto G9 (en la PC, 20 ms por casillero) y sumar `zxing-wasm` (casi 1 MB) para el QR.
+  - Decidido: `.venv-gpu` (15 GB) se queda hasta medir las hojas nuevas, por si hay que reentrenar.
+  - Falta: medir la velocidad en el Moto G9, que estaba bloqueado (en la PC, 20 ms por casillero) y sumar `zxing-wasm` (casi 1 MB) para el QR.
 - Los navegadores no dejan pedir doble faz desde una pagina, y esta PC no tiene CUPS: se imprimio desde un PDF.
 - **Al retomar, en este orden:**
   1. **Fotos de 2 o 3 hojas nuevas** (las trae Luciano): llenadas por personas distintas y casi completas, con
-     `~/Descargas/planilla-diaria-stock-barra-v3.pdf`. Son el examen del lector: cargarlas en `verdad.py` y medir ANTES de
+     `~/Descargas/planilla-diaria-stock-barra-v3.pdf` (revisado el 2026-12-30, igual al catalogo; tambien en Descargas del Moto G9).
+     Las deja en `lectura/fotos/`. Medidas de los casilleros: `datos/geo-v3.json` (sumar la version 3 en `verdad.py`). Son el examen del lector: cargarlas en `verdad.py` y medir ANTES de
      tocar nada. Si falla poco, seguir con la etapa 6; si falla bastante, sumar letra del bar al
      entrenamiento (y medir con otras hojas) o el plan B (Gemini gratuito).
   2. **Publicar etapa 4 y productos sin sector** (solo si Luciano lo pide, a la tarde): primero corre el SQL
