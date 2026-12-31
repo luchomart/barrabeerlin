@@ -70,7 +70,7 @@ Revisado con una consulta de solo lectura a `pg_proc`, `pg_policies` y permisos.
   Desde el 2026-12-30 (`docs/sql/fusionar-sectores-2026-12-30.sql`): `Estante Cocina` (2) paso a Camara, y `Estantes Barra` (3)
   y `Exhibidoras` (4) son `Barra delante`. Quedan las copias `respaldo_fusion_sectores`, `respaldo_fusion_inventario` y
   `respaldo_fusion_ingresos` (sin acceso desde la app), para borrar dentro de unas semanas.
-- Pendiente de aplicar: `productos.unidad` (`docs/sql/pendientes/sin-sector-2026-12-30.sql`). Los productos de Cafeteria,
+- Desde el 2026-12-31: `productos.unidad` (`docs/sql/sin-sector-2026-12-30.sql`, aplicado y verificado). Los productos de Cafeteria,
   Produccion y Deposito guardan su stock solo en Camara.
 - `registrar_venta` (sin uso en la app) todavia busca los sectores por los nombres viejos: corregirla antes de usarla.
 - Un usuario de Auth con `app_metadata.role = "supervisor"`.

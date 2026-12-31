@@ -2,10 +2,10 @@
 
 Historial de cambios de Stock Barra.
 
-## Sin publicar
+## v0.14.0 - 2026-12-31
 
 SQL: `docs/sql/fusionar-sectores-2026-12-30.sql` (aplicado el 2026-12-30) y
-`docs/sql/pendientes/sin-sector-2026-12-30.sql` (sin aplicar: correrlo antes de publicar).
+`docs/sql/sin-sector-2026-12-30.sql` (aplicado el 2026-12-31).
 
 ### Added
 - Encargados: pestaña "Planillas" con hojas A4 para contar en papel, para imprimir o guardar como PDF. La de todos los

@@ -4,7 +4,7 @@
 // - La version nueva espera a que la pagina avise ("activar"): nunca cambia en medio de un conteo.
 // La lista la escribe `npm run sw`. No editarla a mano.
 /* ARCHIVOS */
-const VERSION = "b7a0e42a1dd4";
+const VERSION = "6133422e3c49";
 const ARCHIVOS = {
   "fonts/dm-mono-400.woff2": "sha256-4YlrE7KxuxEvrC+Vcb1sQOEYdG53pFEe2/Q/u0G/Ph4=",
   "fonts/dm-mono-500.woff2": "sha256-mWRgioSTlr0AxL/XA0r+A0hkadzyC09rjL390xA2mVE=",
@@ -13,7 +13,7 @@ const ARCHIVOS = {
   "icons/icono-512.png": "sha256-b1JO7Fce9rMNq6WiaLtYgoFWhmAupMtMVu9aeFkZBSE=",
   "index.html": "sha256-C/5KFx90tfCbrOAKXqM54ON5Z7yg8ddaAxlPdQr1ygM=",
   "js/app.js": "sha256-OhoOeM2UmXV2bAh0Cqt1Jtn3IRIeZTxdgR89xUv1zE0=",
-  "js/config.js": "sha256-aQy0E4mv/PyVA2/1BTVQl/00onTUo93ucnl2nUXMQK4=",
+  "js/config.js": "sha256-Mz/QKBIxHJzD1N+usMSwlHkRD4YN4+0tRYDTICrPcpA=",
   "js/core/appState.js": "sha256-BOAUDTQ/kEd9G/ZiMivlW529yVEVhqAhRe/B7aryIWI=",
   "js/core/copiaLocal.js": "sha256-WJ6KV0D938SV+9LDlli1zEbTWRhrQC2gtUNqxB82lok=",
   "js/modules/stock/stockBorrador.js": "sha256-fZ9673q/lezX/ZyUd31Uo1WBfdFtYxPYdCyiv/d4cf8=",

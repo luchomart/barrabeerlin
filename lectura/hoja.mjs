@@ -10,9 +10,6 @@ const cfg=readFileSync(new URL("js/config.js",R),"utf8");
 const url=cfg.match(/https:\/\/\w+\.supabase\.co/)[0], key=cfg.match(/eyJ[\w.-]+|sb_publishable_[\w-]+/)[0];
 const get=async t=>(await fetch(`${url}/rest/v1/${t}`,{headers:{apikey:key,Authorization:`Bearer ${key}`}})).json();
 const [sec,cat,prod]=await Promise.all([get("sectores?select=*"),get("categorias?select=*"),get("productos?select=*")]);
-// Unidades del SQL pendiente sin-sector-2026-12-30.sql: borrar cuando este aplicado.
-const UN={136:["Frutilla","kg"],137:["Frutos rojos","kg"],134:["Menta","mazo"],130:["Ananá","lata"],131:["Durazno","lata"],127:["Naranja","cajon"],128:["Limón","cajon"],138:["Hielo","bolsa"],139:["Maracuyá","placa"],132:["Azúcar","kg"],133:["Banana","unidad"],129:["Bolsa sutil","bolsa"],140:["Sorbetes","nivel"],141:["Vasos descartables","tira"],142:["Café","kg"],143:["Leche","caja"],144:["Chocolates","unidad"]};
-for(const p of prod) if(UN[p.id]){[p.nombre,p.unidad]=UN[p.id]; if([132,133,134].includes(p.id))p.permite_decimales=false;}
 const b=await chromium.launch({executablePath:"/usr/bin/chromium"});
 const c=await b.newContext({serviceWorkers:"block"}); const p=await c.newPage();
 await mockAppServices(p,{authenticatedSupervisor:true});

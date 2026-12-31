@@ -25,14 +25,15 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
     y `sectores.id` es numero. Los mocks de los smoke ahora imitan esos tipos.
   - Tests: 138 unitarios + 56 smoke OK. Buscador probado en el Moto G9 por adb con datos simulados.
   - Verificada con la sesion de Luciano y datos reales (sectores, 102 productos y un ingreso de mercaderia).
-- **Etapa 4 (planilla A4) hecha en `dev`, sin publicar.** Pestaña "Planillas" en encargados. Decidido
+- **v0.14.0 publicada en `main` (beerlin.online) el 2026-12-31:** planillas A4 y productos sin sector. SQL aplicado. Detalle en los dos puntos de abajo.
+- **Etapa 4 (planilla A4), en v0.14.0.** Pestaña "Planillas" en encargados. Decidido
   el 2026-12-30: una hoja doble faz por dia (2 fotos) con Camara y Barra delante juntas (`SECTORES_PLANILLA_DIARIA`);
   los demas sectores tienen su hoja aparte. Sin fecha de impresion, porque se imprimen muchas de una tirada.
   - En la diaria, barriles y productos con decimales se cuentan solo en Camara. Entran unos 110 productos.
   - Reglas impresas: por ahora dicen "pasá los números a la app"; lo de la foto se suma en la etapa 6.
   - Los que no hace falta contar siempre van al final con su nota, igual que en la app.
   - El QR (`textoQr` en `planilla.js`) dice sectores, carilla y cada renglon.
-  - Tests: 146 unitarios + 58 smoke OK al hacerla; hoy 151 + 59. Probada en papel. Falta publicarla.
+  - Tests: 146 unitarios + 58 smoke OK al hacerla; hoy 151 + 59. Probada en papel.
   - Probada en el Moto G9 el 2026-12-31 (catalogo real, servicios simulados): Android propone papel Carta y achica la hoja al 94 %.
     La pestaña ahora avisa que hay que elegir A4. En A4 sale a tamaño real, 2 carillas; el lector ubica bien las dos versiones (medido en
     el PDF, no en papel). El PDF se llama "Supervisor Stock": se podria mejorar.
@@ -42,12 +43,13 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
   (con el estante de la cocina), Barra delante (exhibidoras y estantes de la barra) y Deposito Superior.
   - Sectores viejos sacados del codigo en `dev`. `registrar_venta` (sin uso) sigue con los nombres viejos.
   - Dentro de unas semanas, borrar las tablas `respaldo_fusion_*` (comando al final del SQL).
-- **Productos sin sector y unidades, hecho en `dev` el 2026-12-30.** Sale de la primera hoja completada a mano: hielo,
+- **Productos sin sector y unidades, en v0.14.0.** Sale de la primera hoja completada a mano: hielo,
   frutas, etc. no tienen sector ("hay lo que hay") y se anotaban afuera de los casilleros.
   - Cafeteria (sumada el 2026-12-31), Produccion y Deposito (`CATEGORIAS_SIN_SECTOR`) se cuentan una sola vez, en Camara. `productos.unidad` da la unidad.
   - Medios: casillero ½ (solo en papel, en la app se escribe 2,5). Desde el 2026-12-31 Azucar, Banana y Menta no lo llevan. Sorbetes: Nada / Pocos / Bien (0, 1, 2).
   - El QR pasa a `SB2`. La hoja impresa con `SB1` es solo de prueba.
-  - SQL listo y SIN aplicar: `docs/sql/pendientes/sin-sector-2026-12-30.sql` (probado en PGlite, con rollback).
+  - SQL aplicado por Luciano y verificado el 2026-12-31: `docs/sql/sin-sector-2026-12-30.sql`. Sorbetes quedo en 700 (se ve "Bien")
+    hasta el proximo conteo.
   - Falta: elegir la unidad desde encargados (un producto nuevo queda sin unidad).
 - **Prueba en papel (2026-12-30), 2 hojas completadas por 2 personas:** las 4 marcas salen enteras y los numeros se
   distinguen aun con sombra. Para la etapa 5:
@@ -96,17 +98,14 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
      con cantidad total) o las v3 o v4 que queden. Medidas: `datos/geo-v5.json` (v4: `geo-v4.json`; sumar la version en `verdad.py`). Cargarlas en
      `verdad.py` y medir con `hojas.mjs` ANTES de tocar nada. Si falla poco, seguir con la etapa 6; si falla bastante, sumar
      letra del bar al entrenamiento (y medir con otras hojas) o el plan B (Gemini gratuito).
-  2. **Publicar etapa 4 y productos sin sector** (solo si Luciano lo pide, a la tarde): primero corre el SQL
-     (`docs/sql/pendientes/pegar.html`), sin nadie contando, y enseguida se publica. Hasta entonces la app publicada muestra
-     "Barra delante" con las categorias en el orden general.
-  3. Al publicar, avisarles a los chicos: café, leche, chocolates, hielo, frutas, vasos y sorbetes se cuentan una sola vez, con Camara. (Lo de los
+  2. Avisarles a los chicos (v0.14.0): café, leche, chocolates, hielo, frutas, vasos y sorbetes se cuentan una sola vez, con Camara; los vasos en tiras. (Lo de los
      3 sectores habia que avisarlo antes del conteo del 2026-12-30: confirmar con Luciano.)
 - Avisarles tambien de "El resto está en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
 - Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en
   lugar de "Supervisor".
 - **v0.11.0 publicada en `main` (beerlin.online) el 2026-12-30.** Junta la etapa 2 (sin internet), los productos que
   no hace falta contar siempre y "Llegó mercadería". SQL aplicado. Detalle abajo.
-- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.13.0 (sirve desde v0.11.0); 2) recien ahi marcar
+- **En el bar:** 1) abrirla una vez con internet en cada celu y ver que abajo diga v0.14.0 (sirve desde v0.11.0); 2) recien ahi marcar
   vinos y espumantes en encargados; 3) probarla en un iPhone y un Samsung. Los ingresos de
   mercaderia ya se ven en encargados.
 - **Camara:** se guardo de nuevo el 2026-12-30 a las 00:42 y quedo con 46 productos con stock (verificado en solo
