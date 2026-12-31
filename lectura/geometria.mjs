@@ -125,12 +125,16 @@ export function ubicarHoja(img, qr, qrMm) {
     const mapa = homografia(pares);
     const marca = buscarMarca(img, mapa(...MARCAS[i]), pxmm, radio);
     marcas[i] = marca;
-    if (marca && marca.nota > 0.35) {
+    // La marca pegada al QR dice cuan negro es el negro en esta foto; las demas se comparan con ella.
+    if (marca && marca.nota > Math.max(0.12, 0.45 * (marcas[1]?.nota ?? 0.8))) {
       // Una marca pesa mas que las esquinas del QR, que estan todas juntas.
       for (let k = 0; k < 3; k += 1) pares.push([MARCAS[i], [marca.x, marca.y]]);
     }
   });
-  return { mapa: homografia(pares), pxmm, marcas };
+  // Cuanto se despega el negro impreso del papel (1 = negro perfecto). En una foto lavada baja mucho.
+  const notas = marcas.filter((m) => m && m.nota > 0.12).map((m) => m.nota).sort((a, b) => a - b);
+  const contraste = notas.length ? notas[notas.length >> 1] : 0;
+  return { mapa: homografia(pares), pxmm, marcas, contraste };
 }
 
 // El papel nunca esta plano: corre cada grupo de casilleros hasta que sus bordes impresos coincidan.
@@ -157,6 +161,32 @@ export function ajustarGrupo(img, mapa, pxmm, cajas, inicio = [0, 0]) {
     }
   });
   return mejor;
+}
+
+// Avisa si conviene sacar la foto de nuevo, antes de leer nada. null = sirve.
+export function problemaDeFoto(img, mapa, pxmm, contraste, grupos) {
+  if (contraste < 0.45) return "lavada";
+  if (nitidez(img, mapa, pxmm, contraste, grupos) < 0.27) return "movida";
+  // Papel tan claro que se comio la tinta (flash o mucho sol).
+  let quemados = 0, total = 0;
+  grupos.forEach(({ cajas, dx, dy }) => cajas.forEach(([x, y, w, h]) => {
+    for (const a of [0.2, 0.5, 0.8]) for (const b of [0.2, 0.5, 0.8]) { total += 1; if (img.en(...mapa(x + w * a + dx, y + h * b + dy)) >= 252) quemados += 1; }
+  }));
+  return quemados > total * 0.1 ? "quemada" : null;
+}
+
+// Que tan marcadas se ven las lineas impresas de los casilleros (finas, como la birome), de 0 a 1 y sin que
+// influya el contraste general. Si es baja la foto salio movida y los trazos finos desaparecen.
+export function nitidez(img, mapa, pxmm, contraste, grupos) {
+  const v = [];
+  grupos.forEach(({ cajas, dx, dy }) => cajas.forEach(([x, y, w, h]) => {
+    [[0.3, 0], [0.7, 0], [0.3, h], [0.7, h]].forEach(([t, b]) => {
+      let m = 0;
+      for (let k = -0.4; k <= 0.41; k += 0.1) m = Math.max(m, img.tinta(...mapa(x + w * t + dx, y + b + k + dy), pxmm * 2.5));
+      v.push(m / contraste);
+    });
+  }));
+  return v.sort((a, b) => a - b)[Math.floor(v.length * 0.25)];
 }
 
 // Recorte enderezado, en grises: `escala` pixeles por mm.

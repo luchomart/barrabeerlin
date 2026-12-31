@@ -9,4 +9,6 @@ docs/sql/pendientes/pegar.html
 lectura/fotos/
 lectura/datos/
 lectura/.venv/
+lectura/.venv-gpu/
+lectura/__pycache__/
 lectura/node_modules/

@@ -52,26 +52,33 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-30.
   - Aparecen dos cifras en un casillero ("10"), numeros sueltos en el casillero del medio, ceros cruzados (Ø) y el ½
     marcado con cruz, con circulo o pintado entero. Cruz o circulo valen ½; garabateado se pregunta.
   - Tachado sin numero nuevo: preguntar, no adivinar.
-- **Etapa 5 (prueba de lectura) empezada el 2026-12-30**, en `lectura/` (no es parte de la app; las fotos y los datos no se
-  suben: el repo es publico). Primera medicion con 4 fotos de 2 personas, 204 renglones:
-  - QR, marcas y casilleros ubicados en las 4. Vacio/escrito: sin errores en 1.123 casilleros.
-  - Tres redes chicas entrenadas con MNIST: 162 de 165 digitos. Por cantidad escrita (138), con umbral 0,6: 120 bien solas,
-    17 preguntas y 1 mal sin avisar (un 9 finito leido como 1).
-  - Ojo: las reglas y el entrenamiento se armaron mirando estas mismas fotos. Falta medir con hojas nuevas (minimo 200
-    cantidades escritas, varias letras) antes de decidir si se sigue.
+- **Etapa 5 (prueba de lectura): lector rehecho y reentrenado el 2026-12-30**, en `lectura/` (no es parte de la app; las fotos y
+  `datos/` no se suben: el repo es publico).
+  - Las redes viejas (solo MNIST) parecian buenas en nuestras fotos (162 de 165), pero con gente desconocida acertaban 93,1 %.
+  - Entrenamiento nuevo: EMNIST + trazos de UJI (60 personas de España, en casilleros) + Pendigits + Optdigits, deformados y
+    ensuciados como en la hoja. Cuatro redes grandes en la placa de video; dos chicas las imitan (`redes.bin`, 561 KB).
+  - Examen final con gente nunca vista (CVL, 17.243 digitos, mirado una sola vez), umbral 0,9: 97,9 % de aciertos; lee solo el
+    93,2 % y de eso 0,34 % queda mal sin avisar (1 de cada 290 digitos). Las viejas, con su umbral 0,6: 2,67 %.
+  - En nuestras 4 fotos: 119 de 138 cantidades bien solas, 19 preguntas (8 dudosas, 6 corridas, 5 raras), 0 mal sin avisar.
+    Es optimista: con esas fotos se encontraron las fallas de limpieza. El objetivo de menos de 10 dudosos cada 200 no se cumple.
+  - El 9 que se leia como 1 no era la red: la limpieza le borraba el ojo. Tambien cortaba la base de los 6 y 8 pegados al borde.
+  - `aguante.mjs` arruina las fotos a proposito. Movida, lavada o quemada: pide otra (`problemaDeFoto`). Tinta tenue: pregunta.
+    Queda ese mismo 9 finito, que en 3 de 13 variantes se lee 1 sin avisar. No ajustar sobre esa foto.
+  - Mas entrenamiento no suma: de una red a cuatro grandes, 97,7 % a 97,9 %. Lo que falla es letra ambigua. Lo que sigue
+    sirviendo es letra del bar y el aviso de "muy distinta del ultimo conteo" (falta programar).
   - Reglas acordadas: se lee solo lo claro. Se pregunta con el recorte si el numero esta corrido, hay dos cifras juntas, esta
-    tachado, el ½ esta garabateado o la cantidad es muy distinta del ultimo conteo. Nunca guarda sola.
-  - Reentrenar con digitos mas angostos no lo arreglo (161 de 165, mismo error): se descarto. Sospecha: los "1 con visera"
-    agregados al entrenamiento se parecen a un 9 angosto. No seguir ajustando sobre esa foto.
-  - Falta programar: el aviso de ½ garabateado y el de saltos raros. En la app, `zxing-wasm` pesa casi 1 MB.
-  - `hoja.mjs` genera el PDF para imprimir y las medidas de los casilleros. Las fotos estan en `lectura/fotos/`, solo en esta PC.
-  - Orden para repetirla: `verdad.py`, `extraer.mjs`, `entrenar.py <epocas> <semilla>`, `medir.py` (con `.venv` y `npm i`).
+    tachado, el ½ esta garabateado (`leerMedio`, limites sacados de 5 ejemplos) o hay salto raro. Nunca guarda sola.
+  - Licencias: CVL es CC BY-NC, solo para medir, NUNCA para entrenar. UJI, Pendigits y Optdigits son CC BY 4.0: citarlas.
+  - Orden para repetirla, desde `lectura/`: bajar las bases a `datos/bases/`, `bases.py`, `cvl.py`, `entrenar.py <semilla> 12000 48 datos/a`
+    (4 semillas), `destilar.py datos/a <semilla> 10000 16 datos/chicas` (2), `exportar.py datos/chicas redes.bin`. Medir:
+    `verdad.py`, `extraer.mjs`, `medir.py datos/chicas`, `examen.py datos/chicas` y `aguante.mjs redes.bin`.
+  - Falta: medir la velocidad en el Moto G9 (en la PC, 20 ms por casillero) y sumar `zxing-wasm` (casi 1 MB) para el QR.
 - Los navegadores no dejan pedir doble faz desde una pagina, y esta PC no tiene CUPS: se imprimio desde un PDF.
 - **Al retomar, en este orden:**
   1. **Fotos de 2 o 3 hojas nuevas** (las trae Luciano): llenadas por personas distintas y casi completas, con
      `~/Descargas/planilla-diaria-stock-barra-v3.pdf`. Son el examen del lector: cargarlas en `verdad.py` y medir ANTES de
-     tocar nada. Si falla poco, corregir lo puntual y medir con otra hoja; si falla bastante, proponer entrenar con letra
-     del bar o el plan B (Gemini gratuito).
+     tocar nada. Si falla poco, seguir con la etapa 6; si falla bastante, sumar letra del bar al
+     entrenamiento (y medir con otras hojas) o el plan B (Gemini gratuito).
   2. **Publicar etapa 4 y productos sin sector** (solo si Luciano lo pide, a la tarde): primero corre el SQL
      (`docs/sql/pendientes/pegar.html`), sin nadie contando, y enseguida se publica. Hasta entonces la app publicada muestra
      "Barra delante" con las categorias en el orden general.

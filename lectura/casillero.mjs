@@ -21,50 +21,66 @@ function extremo(d, w, h, r, signo) {
 }
 
 // Devuelve { cantidad: mm2 de tinta, imagen: Float32Array(784) | null, trazos }.
-export function limpiar(img, mapa, caja, corrimiento, radioMm = 0.7) {
+export function limpiar(img, mapa, caja, corrimiento, contraste = 0.8, radioMm = 1.4) {
   const [x, y, w, h] = caja;
-  const margen = 0.55; // deja afuera el borde impreso
   const extra = 2; // se mira mas alla del casillero para calcular bien el papel
-  const g = recortar(img, mapa, [x + margen - extra, y + margen - extra, w - 2 * margen + 2 * extra, h - 2 * margen + 2 * extra], corrimiento, E);
+  const g = recortar(img, mapa, [x - extra, y - extra, w + 2 * extra, h + 2 * extra], corrimiento, E);
   // Papel alrededor de cada punto. Maximo y despues minimo ("cierre"): borra los trazos finos de la
-  // birome pero conserva el salto de luz de una sombra, que si no pareceria tinta.
+  // birome pero conserva el salto de luz de una sombra, que si no pareceria tinta. Con un radio chico (0,7) se
+  // borraba el ojo de un 9 finito y quedaba un 1.
   const radio = Math.round(radioMm * E);
   const cierre = extremo(extremo(g.datos, g.ancho, g.alto, radio, 1), g.ancho, g.alto, radio, -1);
   const q = extra * E;
-  const ancho = g.ancho - 2 * q;
-  const alto = g.alto - 2 * q;
-  const tinta = new Float32Array(ancho * alto);
-  for (let j = 0; j < alto; j += 1) for (let i = 0; i < ancho; i += 1) {
-    const p = (j + q) * g.ancho + i + q;
-    tinta[j * ancho + i] = Math.min(1, Math.max(0, (1 - g.datos[p] / cierre[p] - 0.1) / 0.3));
-  }
-  // Manchas unidas; se descartan las chicas y los restos finos del borde.
-  const marca = new Int32Array(tinta.length);
-  const manchas = [];
-  for (let i = 0; i < tinta.length; i += 1) {
-    if (tinta[i] < 0.35 || marca[i]) continue;
-    const id = manchas.length + 1;
-    const pila = [i];
-    const m = { id, n: 0, x0: ancho, x1: 0, y0: alto, y1: 0 };
-    marca[i] = id;
-    while (pila.length) {
-      const p = pila.pop();
-      const px = p % ancho;
-      const py = (p - px) / ancho;
-      m.n += 1; m.x0 = Math.min(m.x0, px); m.x1 = Math.max(m.x1, px); m.y0 = Math.min(m.y0, py); m.y1 = Math.max(m.y1, py);
-      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-        const X = px + dx, Y = py + dy, q = Y * ancho + X;
-        if (X >= 0 && Y >= 0 && X < ancho && Y < alto && !marca[q] && tinta[q] >= 0.35) { marca[q] = id; pila.push(q); }
-      }
+  const escala = 0.8 / contraste; // en una foto lavada la tinta es gris: se mide contra el negro impreso
+  const nivel = (i, j) => Math.min(1, Math.max(0, ((1 - g.datos[j * g.ancho + i] / cierre[j * g.ancho + i]) * escala - 0.1) / 0.3));
+  // Donde termina el borde impreso de cada lado: desde donde la mediana de la linea ya es papel. Un margen fijo le
+  // cortaba la base a los 6 y 8 que tocan el borde.
+  const W0 = g.ancho - 2 * q, H0 = g.alto - 2 * q;
+  const margen = (largo, punto) => {
+    // De adentro hacia afuera: si el papel esta corrido, el borde puede aparecer recien a 0,5 mm.
+    for (let k = Math.round(0.75 * E); k >= 0.2 * E; k -= 1) {
+      const v = [];
+      for (let t = Math.round(largo * 0.1); t < largo * 0.9; t += 1) v.push(punto(t, k));
+      if (v.sort((a, b) => a - b)[v.length >> 1] >= 0.12) return k + 1;
     }
-    manchas.push(m);
-  }
-  const buenas = manchas.filter((m) => {
-    const W = m.x1 - m.x0 + 1, H = m.y1 - m.y0 + 1;
-    const borde = (m.x0 === 0 && m.x1 < 0.7 * E) || (m.x1 === ancho - 1 && m.x0 > ancho - 0.7 * E) || (m.y0 === 0 && m.y1 < 0.7 * E) || (m.y1 === alto - 1 && m.y0 > alto - 0.7 * E);
-    return !borde && Math.max(W, H) >= 1.1 * E && m.n >= 0.25 * E * E;
-  });
-  if (!buenas.length) return { cantidad: 0, imagen: null, trazos: 0 };
+    return Math.round(0.2 * E);
+  };
+  const izq = margen(H0, (t, k) => nivel(q + k, q + t)), der = margen(H0, (t, k) => nivel(q + W0 - 1 - k, q + t));
+  const arr = margen(W0, (t, k) => nivel(q + t, q + k)), aba = margen(W0, (t, k) => nivel(q + t, q + H0 - 1 - k));
+  const ancho = W0 - izq - der;
+  const alto = H0 - arr - aba;
+  const tinta = new Float32Array(ancho * alto);
+  for (let j = 0; j < alto; j += 1) for (let i = 0; i < ancho; i += 1) tinta[j * ancho + i] = nivel(i + q + izq, j + q + arr);
+  // Manchas unidas; se descartan las chicas y los restos del borde.
+  const F = Math.round(0.7 * E); // franja del borde: lo que no sale de ahi es resto del casillero impreso
+  const buscar = (corte, largoMin, areaMin) => {
+    const marca = new Int32Array(tinta.length);
+    const manchas = [];
+    for (let i = 0; i < tinta.length; i += 1) {
+      if (tinta[i] < corte || marca[i]) continue;
+      const id = manchas.length + 1;
+      const pila = [i];
+      const m = { id, n: 0, centro: 0, x0: ancho, x1: 0, y0: alto, y1: 0 };
+      marca[i] = id;
+      while (pila.length) {
+        const p = pila.pop();
+        const px = p % ancho;
+        const py = (p - px) / ancho;
+        m.n += 1;
+        if (px >= F && py >= F && px < ancho - F && py < alto - F) m.centro += 1;
+        m.x0 = Math.min(m.x0, px); m.x1 = Math.max(m.x1, px); m.y0 = Math.min(m.y0, py); m.y1 = Math.max(m.y1, py);
+        for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+          const X = px + dx, Y = py + dy, v = Y * ancho + X;
+          if (X >= 0 && Y >= 0 && X < ancho && Y < alto && !marca[v] && tinta[v] >= corte) { marca[v] = id; pila.push(v); }
+        }
+      }
+      manchas.push(m);
+    }
+    return { marca, buenas: manchas.filter((m) => m.centro > 0 && Math.max(m.x1 - m.x0, m.y1 - m.y0) + 1 >= largoMin * E && m.n >= areaMin * E * E) };
+  };
+  const { marca, buenas } = buscar(0.35, 1.1, 0.25);
+  // Sin trazos claros pero con algo tenue: no es seguro que este vacio, se pregunta.
+  if (!buenas.length) return { cantidad: 0, imagen: null, trazos: 0, tenue: buscar(0.1, 1.5, 0.35).buenas.length > 0 };
   const ids = new Set(buenas.map((m) => m.id));
   const x0 = Math.min(...buenas.map((m) => m.x0)), x1 = Math.max(...buenas.map((m) => m.x1)) + 1;
   const y0 = Math.min(...buenas.map((m) => m.y0)), y1 = Math.max(...buenas.map((m) => m.y1)) + 1;
