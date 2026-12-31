@@ -120,13 +120,21 @@ export function ubicarHoja(img, qr, qrMm) {
   const pares = [[x, y], [x + lado, y], [x + lado, y + lado], [x, y + lado]].map((mm, i) => [mm, qr[i]]);
   const pxmm = Math.hypot(qr[1][0] - qr[0][0], qr[1][1] - qr[0][1]) / lado;
   const marcas = [];
+  let halladas = 0;
   // De la mas cercana al QR a la mas lejana: cada una corrige la prediccion de la siguiente.
   [[1, 5], [0, 14], [2, 30], [3, 22]].forEach(([i, radio]) => {
     const mapa = homografia(pares);
-    const marca = buscarMarca(img, mapa(...MARCAS[i]), pxmm, radio);
-    marcas[i] = marca;
     // La marca pegada al QR dice cuan negro es el negro en esta foto; las demas se comparan con ella.
-    if (marca && marca.nota > Math.max(0.12, 0.45 * (marcas[1]?.nota ?? 0.8))) {
+    const minimo = Math.max(0.12, 0.45 * (marcas[1]?.nota ?? 0.8));
+    // Con el papel curvado la prediccion puede errar varios cm: si no aparece, se busca mas lejos.
+    let marca = null;
+    for (const veces of [1, 2, 3]) {
+      marca = buscarMarca(img, mapa(...MARCAS[i]), pxmm, radio * veces);
+      if (marca?.nota > minimo) break;
+    }
+    marcas[i] = marca;
+    if (marca?.nota > minimo) {
+      halladas += 1;
       // Una marca pesa mas que las esquinas del QR, que estan todas juntas.
       for (let k = 0; k < 3; k += 1) pares.push([MARCAS[i], [marca.x, marca.y]]);
     }
@@ -134,10 +142,11 @@ export function ubicarHoja(img, qr, qrMm) {
   // Cuanto se despega el negro impreso del papel (1 = negro perfecto). En una foto lavada baja mucho.
   const notas = marcas.filter((m) => m && m.nota > 0.12).map((m) => m.nota).sort((a, b) => a - b);
   const contraste = notas.length ? notas[notas.length >> 1] : 0;
-  return { mapa: homografia(pares), pxmm, marcas, contraste };
+  return { mapa: homografia(pares), pxmm, marcas, halladas, contraste };
 }
 
-// El papel nunca esta plano: corre cada grupo de casilleros hasta que sus bordes impresos coincidan.
+// El papel nunca esta plano: corre, estira e inclina cada grupo de casilleros hasta que sus bordes impresos coincidan.
+// Devuelve el corrimiento (sirve de inicio para el grupo de abajo), que tan bien calzo y las `cajas` ya en su lugar.
 export function ajustarGrupo(img, mapa, pxmm, cajas, inicio = [0, 0]) {
   const puntos = [];
   cajas.forEach(([x, y, w, h]) => {
@@ -145,32 +154,51 @@ export function ajustarGrupo(img, mapa, pxmm, cajas, inicio = [0, 0]) {
       puntos.push([x + w * t, y + 0.12], [x + w * t, y + h - 0.12], [x + 0.12, y + h * t], [x + w - 0.12, y + h * t]);
     }
   });
-  const nota = (dx, dy) =>
+  const centro = (cajas[0][0] + cajas.at(-1)[0] + cajas.at(-1)[2]) / 2;
+  const nota = (dx, dy, estira = 1, inclina = 0) =>
     puntos.reduce((s, [x, y]) => {
-      const [u, v] = mapa(x + dx, y + dy);
+      const [u, v] = mapa(centro + (x - centro) * estira + dx, y + dy + (x - centro) * inclina);
       return s + Math.min(0.35, img.tinta(u, v, pxmm * 2.5));
-    }, 0) / puntos.length - 0.004 * Math.hypot(dx - inicio[0], dy - inicio[1]);
-  let mejor = { dx: inicio[0], dy: inicio[1], nota: -1 };
+    }, 0) / puntos.length - 0.004 * Math.hypot(dx - inicio[0], dy - inicio[1]) - 0.1 * Math.abs(estira - 1) - 0.1 * Math.abs(inclina);
+  let mejor = { dx: inicio[0], dy: inicio[1], estira: 1, inclina: 0, nota: -1 };
+  const probar = (dx, dy, estira, inclina) => {
+    const n = nota(dx, dy, estira, inclina);
+    if (n > mejor.nota) mejor = { dx, dy, estira, inclina, nota: n };
+  };
   [[2.4, 0.3], [0.3, 0.1]].forEach(([rango, paso]) => {
     const { dx: cx, dy: cy } = mejor;
     for (let dy = -rango; dy <= rango + 1e-6; dy += paso) {
-      for (let dx = -rango; dx <= rango + 1e-6; dx += paso) {
-        const n = nota(cx + dx, cy + dy);
-        if (n > mejor.nota) mejor = { dx: cx + dx, dy: cy + dy, nota: n };
-      }
+      for (let dx = -rango; dx <= rango + 1e-6; dx += paso) probar(cx + dx, cy + dy, 1, 0);
     }
   });
-  return mejor;
+  // Un casillero solo (el ½) no alcanza para saber si la hoja se estiro.
+  for (let vuelta = 0; vuelta < 2 && cajas.length > 1; vuelta += 1) {
+    const m = mejor;
+    for (let e = 0.93; e <= 1.0701; e += 0.01) for (let k = -12; k <= 12; k += 2) probar(m.dx + k / 10, m.dy, e, m.inclina);
+    const q = mejor;
+    for (let i = -0.05; i <= 0.0501; i += 0.01) for (let k = -6; k <= 6; k += 1) probar(q.dx, q.dy + k / 10, q.estira, i);
+  }
+  return {
+    ...mejor,
+    cajas: cajas.map(([x, y, w, h]) => {
+      const medio = x + w / 2 - centro;
+      const ancho = w * mejor.estira;
+      return [centro + medio * mejor.estira + mejor.dx - ancho / 2, y + mejor.dy + medio * mejor.inclina, ancho, h];
+    }),
+  };
 }
 
-// Avisa si conviene sacar la foto de nuevo, antes de leer nada. null = sirve.
+// Avisa si conviene sacar la foto de nuevo, antes de leer nada. null = sirve. `grupos`: lo que devolvio ajustarGrupo.
 export function problemaDeFoto(img, mapa, pxmm, contraste, grupos) {
   if (contraste < 0.45) return "lavada";
+  // Los casilleros no estan donde deberian: hoja doblada o esquinas que no se ven. Bien ubicada da 0,35 o mas; mal, 0,2.
+  const calces = grupos.map(({ nota }) => nota / contraste).sort((a, b) => a - b);
+  if (calces[calces.length >> 1] < 0.27) return "doblada";
   if (nitidez(img, mapa, pxmm, contraste, grupos) < 0.27) return "movida";
   // Papel tan claro que se comio la tinta (flash o mucho sol).
   let quemados = 0, total = 0;
-  grupos.forEach(({ cajas, dx, dy }) => cajas.forEach(([x, y, w, h]) => {
-    for (const a of [0.2, 0.5, 0.8]) for (const b of [0.2, 0.5, 0.8]) { total += 1; if (img.en(...mapa(x + w * a + dx, y + h * b + dy)) >= 252) quemados += 1; }
+  grupos.forEach(({ cajas }) => cajas.forEach(([x, y, w, h]) => {
+    for (const a of [0.2, 0.5, 0.8]) for (const b of [0.2, 0.5, 0.8]) { total += 1; if (img.en(...mapa(x + w * a, y + h * b)) >= 252) quemados += 1; }
   }));
   return quemados > total * 0.1 ? "quemada" : null;
 }
@@ -179,10 +207,10 @@ export function problemaDeFoto(img, mapa, pxmm, contraste, grupos) {
 // influya el contraste general. Si es baja la foto salio movida y los trazos finos desaparecen.
 export function nitidez(img, mapa, pxmm, contraste, grupos) {
   const v = [];
-  grupos.forEach(({ cajas, dx, dy }) => cajas.forEach(([x, y, w, h]) => {
+  grupos.forEach(({ cajas }) => cajas.forEach(([x, y, w, h]) => {
     [[0.3, 0], [0.7, 0], [0.3, h], [0.7, h]].forEach(([t, b]) => {
       let m = 0;
-      for (let k = -0.4; k <= 0.41; k += 0.1) m = Math.max(m, img.tinta(...mapa(x + w * t + dx, y + b + k + dy), pxmm * 2.5));
+      for (let k = -0.4; k <= 0.41; k += 0.1) m = Math.max(m, img.tinta(...mapa(x + w * t, y + b + k), pxmm * 2.5));
       v.push(m / contraste);
     });
   }));

@@ -12,7 +12,7 @@ SQL: `docs/sql/fusionar-sectores-2026-12-30.sql` (aplicado el 2026-12-30) y
   dias junta Camara y Barra delante en una hoja doble faz; los demas sectores tienen la suya. Siguen el orden de la app y llevan reglas, marcas en las esquinas y un QR con los productos de cada carilla.
 
 ### Changed
-- Produccion y Deposito ya no van por sector: se cuentan una sola vez, al contar Camara, y en la planilla llevan
+- Cafeteria, Produccion y Deposito ya no van por sector: se cuentan una sola vez, al contar Camara, y en la planilla llevan
   "Cantidad total". Cada producto muestra su unidad (kg, cajones, bolsas...) en la app, encargados y WhatsApp.
 - Sorbetes no se cuenta: se elige Nada, Pocos o Bien.
 - Planilla: los medios se marcan en un casillero ½ en lugar de escribir decimales.

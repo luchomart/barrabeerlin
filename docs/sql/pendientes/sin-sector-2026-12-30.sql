@@ -4,7 +4,7 @@
 --
 -- Que hace:
 -- 1. Agrega la columna `productos.unidad` (texto, puede quedar vacia). La app vieja la ignora.
--- 2. Le pone unidad a los 14 productos de Produccion y Deposito, y les saca la unidad del nombre
+-- 2. Le pone unidad a los 17 productos de Cafeteria, Produccion y Deposito, y les saca la unidad del nombre
 --    ("azucar KG" pasa a "Azúcar", en kg). Banana pasa a contarse por unidad, sin decimales.
 -- 3. Lo que haya de esos productos en otros sectores se suma a Camara, donde se guardan ahora.
 -- 4. Vasos descartables queda sin stock hasta el proximo conteo: habia 200 vasos y ahora se cuentan tiras.
@@ -32,14 +32,17 @@ insert into cambios_unidad values
   (133, 'banana KG', 'Banana', 'unidad'),
   (129, 'bolsa sutil', 'Bolsa sutil', 'bolsa'),
   (140, 'Sorbetes', 'Sorbetes', 'nivel'),
-  (141, 'Vasos descartables', 'Vasos descartables', 'tira');
+  (141, 'Vasos descartables', 'Vasos descartables', 'tira'),
+  (142, 'Café x KG', 'Café', 'kg'),
+  (143, 'Leche', 'Leche', 'caja'),
+  (144, 'Chocolates', 'Chocolates', 'unidad');
 
 do $$
 begin
   if (
     select count(*) from public.productos p
     join cambios_unidad c on c.id = p.id and p.nombre in (c.antes, c.ahora)
-  ) <> 14 then
+  ) <> 17 then
     raise exception 'Los productos no estan como se esperaba: no se cambio nada.';
   end if;
 
@@ -74,8 +77,8 @@ where c.id = o.producto_id and o.sector_id <> 5;
 commit;
 
 -- =====================================================
--- Verificacion: deberia mostrar con_unidad = 14, fuera_de_camara = 0, latas = "29 y 13" si nadie
--- conto desde el 30/12, y la_app_puede_leer = true
+-- Verificacion: deberia mostrar con_unidad = 17, fuera_de_camara = 0, latas = "25 y 12" si nadie
+-- conto desde el 31/12, y la_app_puede_leer = true
 -- =====================================================
 
 select
@@ -92,7 +95,8 @@ select
 -- begin;
 -- update public.productos p set nombre = v.nombre
 -- from (values (134, 'menta x mazo'), (130, 'lata ananá'), (131, 'lata durazno'), (127, 'Cajon naranja'),
---   (128, 'cajon limon'), (139, 'Maracuya'), (132, 'azucar KG'), (133, 'banana KG'), (129, 'bolsa sutil')) v(id, nombre)
+--   (128, 'cajon limon'), (139, 'Maracuya'), (132, 'azucar KG'), (133, 'banana KG'), (129, 'bolsa sutil'),
+--   (142, 'Café x KG')) v(id, nombre)
 -- where p.id = v.id;
 -- update public.productos set permite_decimales = true where id = 133;
 -- alter table public.productos drop column unidad;

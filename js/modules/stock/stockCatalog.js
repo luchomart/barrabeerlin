@@ -8,7 +8,7 @@ import {
 } from "../../config.js";
 import { normalizarTexto } from "../../utils/format.js";
 
-// Ids de las categorias que se cuentan una sola vez para todo el bar (hielo, frutas, vasos).
+// Ids de las categorias que se cuentan una sola vez para todo el bar (café, hielo, frutas, vasos).
 export function obtenerIdsSinSector(categorias = []) {
   return new Set(
     (Array.isArray(categorias) ? categorias : [])

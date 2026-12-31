@@ -40,7 +40,7 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
   - Dentro de unas semanas, borrar las tablas `respaldo_fusion_*` (comando al final del SQL).
 - **Productos sin sector y unidades, hecho en `dev` el 2026-12-30.** Sale de la primera hoja completada a mano: hielo,
   frutas, etc. no tienen sector ("hay lo que hay") y se anotaban afuera de los casilleros.
-  - Produccion y Deposito (`CATEGORIAS_SIN_SECTOR`) se cuentan una sola vez, en Camara. `productos.unidad` da la unidad.
+  - Cafeteria (sumada el 2026-12-31), Produccion y Deposito (`CATEGORIAS_SIN_SECTOR`) se cuentan una sola vez, en Camara. `productos.unidad` da la unidad.
   - Medios: casillero ½ (solo en papel, en la app se escribe 2,5). Sorbetes: Nada / Pocos / Bien (0, 1, 2).
   - El QR pasa a `SB2`. La hoja impresa con `SB1` es solo de prueba.
   - SQL listo y SIN aplicar: `docs/sql/pendientes/sin-sector-2026-12-30.sql` (probado en PGlite, con rollback).
@@ -74,17 +74,24 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
     `verdad.py`, `extraer.mjs`, `medir.py datos/chicas`, `examen.py datos/chicas` y `aguante.mjs redes.bin`.
   - Decidido: `.venv-gpu` (15 GB) se queda hasta medir las hojas nuevas, por si hay que reentrenar.
   - Falta: medir la velocidad en el Moto G9, que estaba bloqueado (en la PC, 20 ms por casillero) y sumar `zxing-wasm` (casi 1 MB) para el QR.
+- **Primera hoja v3 medida el 2026-12-31** (`c1` y `c2`, letra de Luciano, papel curvado). La red no se toco.
+  - Asi como estaba, fallo: 18 cantidades mal sin avisar. No era la letra: encontraba 2 de las 4 marcas y tomaba los bordes por "1".
+  - Arreglado en `geometria.mjs`: busca las marcas mas lejos si no aparecen, estira e inclina cada grupo de casilleros y, si no
+    calzan, pide otra foto ("doblada").
+  - Ahora, en esa hoja: 51 cantidades bien solas, 8 preguntas, 0 mal sin avisar. Las 4 fotos viejas, igual que antes.
+    Para la ubicacion ya no es examen (con ella se arreglo): confirmar con otra hoja. `node hojas.mjs c1 c2` lo repite.
+  - En `aguante.mjs`, fuera del 9 finito conocido, 1 mal sin avisar: JPEG a calidad 15 (un 2 leido 7). No mandar las fotos muy comprimidas.
+  - Una raya "—" en el casillero (por "no hay") se pregunta. Decidir en la etapa 6 si vale 0.
 - Los navegadores no dejan pedir doble faz desde una pagina, y esta PC no tiene CUPS: se imprimio desde un PDF.
 - **Al retomar, en este orden:**
-  1. **Fotos de 2 o 3 hojas nuevas** (las trae Luciano): llenadas por personas distintas y casi completas, con
-     `~/Descargas/planilla-diaria-stock-barra-v3.pdf` (revisado el 2026-12-30, igual al catalogo; tambien en Descargas del Moto G9).
-     Las deja en `lectura/fotos/`. Medidas de los casilleros: `datos/geo-v3.json` (sumar la version 3 en `verdad.py`). Son el examen del lector: cargarlas en `verdad.py` y medir ANTES de
-     tocar nada. Si falla poco, seguir con la etapa 6; si falla bastante, sumar letra del bar al
-     entrenamiento (y medir con otras hojas) o el plan B (Gemini gratuito).
+  1. **Fotos de 1 o 2 hojas mas, de otras personas** (las trae Luciano), con `~/Descargas/planilla-diaria-stock-barra-v4.pdf` (Cafeteria
+     con cantidad total) o las v3 que queden. Medidas: `datos/geo-v4.json` (sumar la version 4 en `verdad.py`). Cargarlas en
+     `verdad.py` y medir con `hojas.mjs` ANTES de tocar nada. Si falla poco, seguir con la etapa 6; si falla bastante, sumar
+     letra del bar al entrenamiento (y medir con otras hojas) o el plan B (Gemini gratuito).
   2. **Publicar etapa 4 y productos sin sector** (solo si Luciano lo pide, a la tarde): primero corre el SQL
      (`docs/sql/pendientes/pegar.html`), sin nadie contando, y enseguida se publica. Hasta entonces la app publicada muestra
      "Barra delante" con las categorias en el orden general.
-  3. Al publicar, avisarles a los chicos: hielo, frutas, vasos y sorbetes se cuentan una sola vez, con Camara. (Lo de los
+  3. Al publicar, avisarles a los chicos: café, leche, chocolates, hielo, frutas, vasos y sorbetes se cuentan una sola vez, con Camara. (Lo de los
      3 sectores habia que avisarlo antes del conteo del 2026-12-30: confirmar con Luciano.)
 - Avisarles tambien de "El resto está en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
 - Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en

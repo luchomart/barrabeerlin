@@ -7,7 +7,7 @@ for (const [foto, v] of Object.entries(verdad)) {
   const f = await abrirFoto(`fotos/${foto}.webp`); const geo = JSON.parse(readFileSync(`datos/geo-v${v.geo}.json`))[v.pagina]; const previo = {};
   geo.filas.forEach((fila, n) => fila.grupos.forEach((g, gi) => {
     const k = `${g.cajas[0][0] > 105}${gi}`; const a = ajustarGrupo(f.img, f.mapa, f.pxmm, g.cajas, previo[k] || [0, 0]); previo[k] = [a.dx, a.dy];
-    g.cajas.forEach((c, i) => { const r = limpiar(f.img, f.mapa, c, previo[k], f.contraste); todo.push({ foto, fila: fila.nombre, n, grupo: gi, i, tipo: g.medio ? "medio" : g.nivel ? "nivel" : "digito", verdad: v.filas[n].verdad[gi][i], ...r, imagen: r.imagen && Array.from(r.imagen, (x) => +x.toFixed(3)) }); });
+    a.cajas.forEach((c, i) => { const r = limpiar(f.img, f.mapa, c, [0, 0], f.contraste); todo.push({ foto, fila: fila.nombre, n, grupo: gi, i, tipo: g.medio ? "medio" : g.nivel ? "nivel" : "digito", verdad: v.filas[n].verdad[gi][i], ...r, imagen: r.imagen && Array.from(r.imagen, (x) => +x.toFixed(3)) }); });
   }));
 }
 writeFileSync("datos/casilleros.json", JSON.stringify(todo));

@@ -7,11 +7,13 @@ import { formatearStock } from "../../js/utils/format.js";
 const categorias = [
   { id: 2, nombre: "Gaseosas" },
   { id: 27, nombre: "Producción" },
+  { id: 29, nombre: "Cafetería" },
   { id: 28, nombre: "Deposito" },
 ];
 const productos = [
   { id: 1, nombre: "Coca Cola", categoria_id: 2 },
   { id: 127, nombre: "Naranja", categoria_id: 27, unidad: "cajon" },
+  { id: 142, nombre: "Café", categoria_id: 29 },
   { id: 138, nombre: "Hielo", categoria_id: 27, unidad: "bolsa" },
   { id: 140, nombre: "Sorbetes", categoria_id: 28, unidad: "nivel" },
 ];
@@ -19,10 +21,10 @@ const nombres = (catalogo) => catalogo.productos.map(({ nombre }) => nombre);
 
 describe("productos sin sector", () => {
   it("se cuentan solo en Camara y estan en el stock total", () => {
-    expect(nombres(buildCatalogoSector("Cámara", categorias, productos))).toHaveLength(4);
+    expect(nombres(buildCatalogoSector("Cámara", categorias, productos))).toHaveLength(5);
     expect(nombres(buildCatalogoSector("Barra delante", categorias, productos))).toEqual(["Coca Cola"]);
     expect(nombres(buildCatalogoSector("Deposito Superior", categorias, productos))).toEqual(["Coca Cola"]);
-    expect(nombres(buildCatalogoStockTotal(categorias, productos))).toHaveLength(4);
+    expect(nombres(buildCatalogoStockTotal(categorias, productos))).toHaveLength(5);
   });
 
   it("la cantidad lleva su unidad, en singular o plural", () => {

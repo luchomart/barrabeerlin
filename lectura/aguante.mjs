@@ -31,9 +31,9 @@ if (isMainThread) {
       const f = await abrirFoto(png); if (!f) { r.sinHoja += 1; continue; }
       const geo = JSON.parse(readFileSync(`datos/geo-v${v.geo}.json`))[v.pagina]; const previo = {}; const grupos = []; const parcial = { bien: 0, pregunta: 0, mal: [], vaciosMal: 0 };
       geo.filas.forEach((fila, n) => fila.grupos.forEach((g, gi) => {
-        const k = `${g.cajas[0][0] > 105}${gi}`; const a = ajustarGrupo(f.img, f.mapa, f.pxmm, g.cajas, previo[k] || [0, 0]); previo[k] = [a.dx, a.dy]; grupos.push({ cajas: g.cajas, ...a });
+        const k = `${g.cajas[0][0] > 105}${gi}`; const a = ajustarGrupo(f.img, f.mapa, f.pxmm, g.cajas, previo[k] || [0, 0]); previo[k] = [a.dx, a.dy]; grupos.push(a);
         if (g.medio || g.nivel) return;
-        const era = v.filas[n].verdad[gi].replace(/^\.+|\.+$/g, ""); const l = leerNumero(redes, g.cajas.map((c) => limpiar(f.img, f.mapa, c, previo[k], f.contraste)), workerData.umbral);
+        const era = v.filas[n].verdad[gi].replace(/^\.+|\.+$/g, ""); const l = leerNumero(redes, a.cajas.map((c) => limpiar(f.img, f.mapa, c, [0, 0], f.contraste)), workerData.umbral);
         if (l.texto === null) { if (era) parcial.pregunta += 1; else parcial.vaciosMal += 1; } else if (l.texto !== era) parcial.mal.push(`${foto} ${fila.nombre} ${era || "vacio"}>${l.texto || "vacio"}`); else if (era) parcial.bien += 1;
       }));
       // Una foto rechazada no se lee: se pide otra.

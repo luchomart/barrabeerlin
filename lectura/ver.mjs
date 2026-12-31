@@ -14,7 +14,7 @@ const rects = []; let previo = {}; let peor = [9]; const difs = [];
 for (const fila of geo.filas) for (const [i, g] of fila.grupos.entries()) {
   const k = `${g.cajas[0][0] > 105}${i}`; const a = ajustarGrupo(f.img, f.mapa, f.pxmm, g.cajas, previo[k] || [0, 0]);
   previo[k] = [a.dx, a.dy]; if (a.nota < peor[0]) peor = [a.nota, fila.nombre]; difs.push(Math.hypot(a.dx, a.dy));
-  for (const [x, y, w, h] of g.cajas) rects.push(`<rect x="${(x + a.dx) * E}" y="${(y + a.dy) * E}" width="${w * E}" height="${h * E}"/>`);
+  for (const [x, y, w, h] of a.cajas) rects.push(`<rect x="${x * E}" y="${y * E}" width="${w * E}" height="${h * E}"/>`);
 }
 console.log("ajuste peor", peor[0].toFixed(3), peor[1], "corrimiento max mm", Math.max(...difs).toFixed(1), "ms", Date.now() - t);
 await sharp(Buffer.from(Uint8Array.from(hoja.datos)), { raw: { width: hoja.ancho, height: hoja.alto, channels: 1 } }).toColourspace("srgb")

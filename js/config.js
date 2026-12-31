@@ -63,7 +63,7 @@ export const SECTORES_PLANILLA_DIARIA = ["camara", "barra delante"];
 
 // Categorias que no se reparten por sector: se cuenta todo lo que hay en el bar, una sola vez, y
 // se guarda en SECTOR_SIN_SECTOR. Los demas sectores no las muestran.
-export const CATEGORIAS_SIN_SECTOR = ["produccion", "deposito"];
+export const CATEGORIAS_SIN_SECTOR = ["cafeteria", "produccion", "deposito"];
 export const SECTOR_SIN_SECTOR = "camara";
 
 // `productos.unidad` -> singular y plural. Una unidad que no esta aca se muestra tal cual.
@@ -71,6 +71,7 @@ export const UNIDADES = {
   kg: ["kg", "kg"],
   cajon: ["cajón", "cajones"],
   bolsa: ["bolsa", "bolsas"],
+  caja: ["caja", "cajas"],
   unidad: ["unidad", "unidades"],
   mazo: ["mazo", "mazos"],
   placa: ["placa", "placas"],
