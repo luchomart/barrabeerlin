@@ -100,6 +100,9 @@ Roadmap actualizado segun el estado real del proyecto al 2026-12-31.
      letra del bar al entrenamiento (y medir con otras hojas) o el plan B (Gemini gratuito).
   2. Avisarles a los chicos (v0.14.0): café, leche, chocolates, hielo, frutas, vasos y sorbetes se cuentan una sola vez, con Camara; los vasos en tiras. (Lo de los
      3 sectores habia que avisarlo antes del conteo del 2026-12-30: confirmar con Luciano.)
+  3. Despues del primer conteo con v0.14.0, mirar (solo lectura) que los 17 productos sin sector sigan solo en Camara y que Sorbetes haya pasado
+     de 700 a 0, 1 o 2. Si aparecen en otro sector, algun celu quedo con la version vieja.
+  4. Etapa 6 (cargar el stock desde la foto), si las hojas nuevas salen bien.
 - Avisarles tambien de "El resto está en 0" y de que "Llegó mercadería" queda dentro de `Cambiar` mientras se cuenta.
 - Ideas sueltas de la revision de diseño, sin decidir: sectores como botones al abrir la app y decir "Encargados" en
   lugar de "Supervisor".

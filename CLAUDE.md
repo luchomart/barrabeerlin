@@ -85,3 +85,9 @@ El plan y "Dónde quedamos" están en `docs/ROADMAP.md`.
   despues `node hojas.mjs <foto>`. Si salen muchos "1" de mas, mirar la ubicacion con `ver.mjs` antes de culpar a la red.
   Las fotos que Luciano manda desde el celu quedan en `~/.cache/tamacode/celu/`.
 - PDF de la planilla para imprimir: `lectura/hoja.mjs`. En esta PC no hay CUPS: Luciano imprime el PDF desde otro lado.
+- SQL Editor de Supabase: avisa "Potential issues" con cualquier `delete` y con tablas temporales sin RLS. Si la tabla es `temporary`, va
+  "Run without RLS". Avisarselo a Luciano antes de que lo corra. Los valores esperados que dependan del stock cambian si alguien conto.
+- Imprimir desde el celu: Android propone papel Carta aunque la hoja sea A4. El cuadro de impresion y el de guardar no se ven por DevTools:
+  leerlos con `adb shell uiautomator dump` (da textos y coordenadas).
+- Probar en el celu con el catalogo real y servicios simulados: reemplazar las listas del mock de `catalogoService.js`. Camara es el sector 5
+  (en el mock es 1): para que tenga stock previo, `globalThis.__mockInventarioSector = { 5: [...] }`.
